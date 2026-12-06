@@ -1648,7 +1648,21 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1303,"openedCount"
       $('#mapStatusTxt').textContent = '기본 지도 표시 중 (카카오맵 키 도메인 미등록)';
       $('#mapStatus').classList.add('on');
       setTimeout(function () { $('#mapStatus').classList.remove('on'); }, 4000);
-      setTimeout(function () { try { MAP.leaf.invalidateSize(); } catch (e) {} }, 200);
+      setTimeout(function () {
+        try { MAP.leaf.invalidateSize(); } catch (e) {}
+        if (MAP.mode === 'leaf') fitAll();
+      }, 260);
+      if (!MAP.__resizeBound) {
+        MAP.__resizeBound = true;
+        var rt = null;
+        window.addEventListener('resize', function () {
+          clearTimeout(rt);
+          rt = setTimeout(function () {
+            if (MAP.mode === 'leaf' && MAP.leaf) { MAP.leaf.invalidateSize(); fitAll(); }
+            else if (MAP.mode === 'kakao' && MAP.map) { try { MAP.map.relayout(); fitAll(); } catch (e) {} }
+          }, 220);
+        });
+      }
       return true;
     } catch (e) { return false; }
   }
