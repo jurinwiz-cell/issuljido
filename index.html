@@ -1497,6 +1497,13 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1322,"openedCount"
     return '<span class="tag age" title="인허가일 기준">' + label + (age >= 2 ? ' · ' + age + '년' : '') + '</span>';
   }
 
+  function footLabel(p, c) {
+    if (c.label === p.sub_category) {
+      return (p.source || '').indexOf('haebom') === 0 ? '해봄 사경단체' : '카카오 로컬';
+    }
+    return c.label;
+  }
+
   function cardHTML(p) {
     var c = CAT[p.category] || { label: p.category, color: '#666' };
     var tel = p.phone ? '<a href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">' + esc(p.phone) + '</a>' : '<span class="muted">전화 없음</span>';
@@ -1510,7 +1517,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1322,"openedCount"
       '<div class="line"><span class="k">주소</span><span>' + hl(p.address || '주소 미확인', STATE.q) + '</span></div>' +
       '<div class="line"><span class="k">전화</span><span>' + tel + '</span></div>' +
       (tags ? '<div class="tags">' + tags + '</div>' : '') +
-      '<div class="pcard-foot"><span class="muted">' + esc(c.label) + '</span>' +
+      '<div class="pcard-foot"><span class="muted">' + esc(footLabel(p, c)) + '</span>' +
       (p.kakao_url ? '<a class="kakao" href="' + esc(p.kakao_url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">카카오맵 ↗</a>' : '') +
       '</div></article>';
   }
