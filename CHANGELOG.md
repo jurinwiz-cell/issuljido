@@ -64,7 +64,7 @@
   반응 누적·localStorage, 마이페이지 관심 설정·맞춤 필터·찜·최근 본·고정·기록·
   JSON 백업/복원·새로 열어도 유지, 모바일·폴백·콘솔 오류 0.
 - 로컬 **185/185 통과**, 라이브(`https://jurinwiz-cell.github.io/issuljido/`)에서도
-  같은 테스트를 통과했습니다. 스크린샷: `preview-desktop-v2.png`, `preview-mobile-v2.png`,
+  폴백 지도 항목을 뺀 **180/180**을 통과했습니다(카카오맵 모드, 콘솔 오류 0). 스크린샷: `preview-desktop-v2.png`, `preview-mobile-v2.png`,
   `shot-desktop-mypage-v2.png`, `shot-live-legend.png`, `shot-live-markers.png`,
   `shot-live-ongage.png`, `shot-mobile-mypage-v2.png`.
 
