@@ -65,7 +65,8 @@
   JSON 백업/복원·새로 열어도 유지, 모바일·폴백·콘솔 오류 0.
 - 로컬 **185/185 통과**, 라이브(`https://jurinwiz-cell.github.io/issuljido/`)에서도
   같은 테스트를 통과했습니다. 스크린샷: `preview-desktop-v2.png`, `preview-mobile-v2.png`,
-  `shot-desktop-mypage-v2.png`, `shot-desktop-legend.png`, `shot-desktop-markers.png`.
+  `shot-desktop-mypage-v2.png`, `shot-live-legend.png`, `shot-live-markers.png`,
+  `shot-live-ongage.png`, `shot-mobile-mypage-v2.png`.
 
 ## 2026-12-07 · 「온가게」 시안 통합과 온가게 이쓸지도로 개명
 
