@@ -84,7 +84,11 @@ svg{display:block}
 .hero h1 small{font-size:13px;font-weight:600;letter-spacing:-.02em;color:rgba(255,255,255,.72)}
 .hero p.lead{margin:6px 0 0;font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.8);max-width:64ch}
 .hstats{display:flex;gap:8px;flex:none}
-.hstat{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:9px 13px;min-width:82px;text-align:center}
+.hstat{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:9px 13px;min-width:82px;text-align:center;color:inherit;font:inherit;font-family:inherit;cursor:pointer;transition:background .14s,border-color .14s,transform .12s}
+.hstat:hover{background:rgba(255,255,255,.20);border-color:rgba(255,255,255,.42)}
+.hstat:active{transform:scale(.97)}
+.hstat:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hstat[aria-pressed="true"]{background:rgba(255,255,255,.26);border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.28)}
 .hstat b{display:block;font-size:20px;font-weight:800;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums}
 .hstat span{display:block;font-size:10.5px;color:rgba(255,255,255,.72);margin-top:2px;white-space:nowrap}
 
@@ -377,7 +381,23 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 .og-intro p{font-size:12.5px;color:var(--ink-2);line-height:1.7;margin-top:5px;max-width:64ch}
 .og-intro .mini-hint{margin-top:8px;font-size:11px;color:var(--muted)}
 .og-stats{display:flex;gap:8px;flex-wrap:wrap}
-.og-stat{background:var(--accent-50);border:1px solid #F2DFCD;border-radius:12px;padding:8px 12px;text-align:center;min-width:78px}
+.og-stat{background:var(--accent-50);border:1px solid #F2DFCD;border-radius:12px;padding:8px 12px;text-align:center;min-width:78px;color:inherit;font:inherit;font-family:inherit;cursor:pointer;transition:background .14s,border-color .14s,transform .12s}
+.og-stat:hover{border-color:#E2C4A6;background:#FCEFDF}
+.og-stat:active{transform:scale(.97)}
+.og-stat:focus-visible{outline:2px solid var(--brand-700,#0F6B43);outline-offset:2px}
+.og-stat[aria-pressed="true"]{border-color:#C98A4E;box-shadow:0 0 0 2px rgba(201,138,78,.22);background:#FBE6D0}
+/* 생활 분야별 숫자 박스 */
+.og-field-card{padding:14px 16px;margin-top:14px}
+.og-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.og-field{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;text-align:left;color:var(--ink);font:inherit;font-family:inherit;transition:border-color .14s,background .14s,transform .12s,box-shadow .14s}
+.og-field:hover{border-color:#BFD3C4;background:var(--surface-2);transform:translateY(-1px)}
+.og-field:active{transform:translateY(0) scale(.985)}
+.og-field:focus-visible{outline:2px solid var(--brand-700,#0F6B43);outline-offset:2px}
+.og-field[aria-pressed="true"]{border-color:var(--brand-700,#0F6B43);background:#F1F7F2;box-shadow:0 0 0 2px rgba(15,107,67,.16)}
+.og-field-heart{display:inline-flex;flex:none}
+.og-field-t{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.og-field-t b{font-size:16px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.og-field-t i{font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .og-stat b{display:block;font-size:18px;font-weight:800;color:#8A5124;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
 .og-stat span{display:block;font-size:10px;color:#9A6A42;margin-top:1px;white-space:nowrap}
 .og-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px;align-items:start}
@@ -465,6 +485,7 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
   .og-grid{grid-template-columns:1fr}
   .og-intro{grid-template-columns:1fr;gap:10px;padding:14px}
   .og-stats{justify-content:flex-start}
+  .og-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:720px){
   .picks{gap:6px}
@@ -537,7 +558,10 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 .lg-cat{display:inline-flex;align-items:center;gap:5px;min-width:98px;font-size:11px;font-weight:800;color:var(--ink-2)}
 .lg-detail{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:99px;padding:1px 7px 1px 4px}
 .lg-detail i{width:9px;height:9px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(15,35,24,.12);flex:none}
+.lg-detail--heart{padding:1px 7px 1px 3px}
+.lg-heart{display:inline-flex;flex:none}
 .legend .legend-note{font-size:10.5px;color:var(--muted)}
+.legend .legend-note--heart{color:var(--ink-2);background:#F3F8F3;border:1px solid #DDEADF;border-radius:9px;padding:6px 8px}
 
 /* ============================================================ 카테고리 고정 핀 */
 .chip-cell{display:inline-flex;align-items:center;position:relative;flex:none}
@@ -1514,6 +1538,14 @@ window.__KAKAO_READY__ = false;
         <div class="og-stats" id="ogStats"></div>
       </div>
 
+      <div class="card og-field-card">
+        <div class="og-card-h">
+          <h3>생활 분야별 온가게</h3>
+          <span class="sub">숫자 박스를 누르면 바로 그 분야만 보입니다 · 다시 누르면 해제</span>
+        </div>
+        <div class="og-fields" id="ogFieldStats" role="group" aria-label="생활 분야별 온가게 수"></div>
+      </div>
+
       <div class="og-grid">
         <div class="card og-card">
           <div class="og-card-h">
@@ -1882,10 +1914,10 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
   /* ---------------------------------------------------------------- 분야 */
   var CATS = [
     { key: 'health', label: '건강·의료', icon: '🏥', color: '#E05252', short: '건강·의료' },
-    { key: 'care', label: '돌봄', icon: '🤝', color: '#2E7CD6', short: '돌봄' },
+    { key: 'care', label: '돌봄', icon: '🫶', color: '#2E7CD6', short: '돌봄' },
     { key: 'repair', label: '집수리·청소', icon: '🔧', color: '#8B5CF6', short: '집수리·청소' },
     { key: 'shop', label: '동네가게', icon: '🏪', color: '#D97742', short: '동네가게' },
-    { key: 'se', label: '온가게(사경단체)', icon: '🌱', color: '#0F6B43', short: '온가게' }
+    { key: 'se', label: '온가게(사경단체)', icon: '❤️', color: '#0F6B43', short: '온가게' }
   ];
   var CAT = {};
   CATS.forEach(function (c) { CAT[c.key] = c; });
@@ -1946,18 +1978,51 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     return (DETAIL_RULES[cat] || []).map(function (r) { return { key: r[1], label: r[1], color: r[2] }; });
   }
 
-  /* 대분류 = 아이콘 모양. 흰색 아이콘을 마커 원 안에 그린다. */
+  /* 대분류 = 아이콘 모양. 흰색 아이콘을 마커 원 안에 그린다.
+     온가게(se)만 예외로 원 대신 하트를 쓰고, 하트 안쪽에 업종 기호를 넣는다. */
   var ICONS = {
     health: '<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" fill="#fff"/>',
-    care: '<path d="M12 20.7 10.4 19.2C5.6 14.9 2.5 12.1 2.5 8.6 2.5 5.7 4.8 3.5 7.6 3.5c1.6 0 3.1.7 4.4 2.1 1.3-1.4 2.8-2.1 4.4-2.1 2.8 0 5.1 2.2 5.1 5.1 0 3.5-3.1 6.3-7.9 10.6Z" fill="#fff"/>',
+    /* 돌봄 = 손하트(🫶): 두 손이 아래에서 하트를 감싼 모양 */
+    care: '<g fill="#fff"><path d="M12 15.4C12 15.4 5.4 11.2 5.4 6.8 5.4 4.4 7.3 2.5 9.5 2.5 10.8 2.5 11.7 3.4 12 4.4 12.3 3.4 13.2 2.5 14.5 2.5 16.7 2.5 18.6 4.4 18.6 6.8 18.6 11.2 12 15.4 12 15.4Z"/>' +
+      '<path d="M3.3 10.9c-.3 2.9 1 5.6 3.4 7.2M20.7 10.9c.3 2.9-1 5.6-3.4 7.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M8.3 18.1 7.3 20.9M15.7 18.1 16.7 20.9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>',
     repair: '<path d="M12 3 2.8 11.2h2.6V21h5.2v-4.7h2.8V21h5.2v-9.8h2.6L12 3Z" fill="#fff"/>',
     shop: '<path d="M6.2 8.4h11.6a1 1 0 0 1 1 1l-.8 9.4a2 2 0 0 1-2 1.8H8a2 2 0 0 1-2-1.8L5.2 9.4a1 1 0 0 1 1-1Z" fill="#fff"/><path d="M9.2 8.4V6.6a2.8 2.8 0 0 1 5.6 0v1.8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',
-    se: '<g fill="#fff"><rect x="11" y="11.4" width="2" height="9.6" rx="1"/><path d="M12 13.2c0-3.4-2.8-6-6.2-6 0 3.4 2.8 6 6.2 6Z"/><path d="M12.6 11.6c0-3.8 3-6.9 6.8-6.9 0 3.8-3 6.9-6.8 6.9Z"/></g>'
+    se: '<path d="' + 'M15 27.4C15 27.4 2.4 18.9 2.4 11.1 2.4 6.4 5.9 3 9.6 3 12.1 3 14.3 4.5 15 6.4 15.7 4.5 17.9 3 20.4 3 24.1 3 27.6 6.4 27.6 11.1 27.6 18.9 15 27.4 15 27.4Z' + '" fill="#fff"/>'
   };
 
-  function markerInline(p, size) {
-    var d = detailOf(p);
+  /* 하트 마커(온가게) — 꽉 찬 하트 + 안쪽 업종 기호 */
+  var HEART_PATH = 'M15 27.4C15 27.4 2.4 18.9 2.4 11.1 2.4 6.4 5.9 3 9.6 3 12.1 3 14.3 4.5 15 6.4 15.7 4.5 17.9 3 20.4 3 24.1 3 27.6 6.4 27.6 11.1 27.6 18.9 15 27.4 15 27.4Z';
+  /* 온가게 생활 분야(업종) 6종 미니 기호 — 12×12 좌표계 */
+  var OG_SYMBOLS = {
+    '먹거리': '<path d="M1.2 5.5h9.6c0 3-2.15 5.4-4.8 5.4S1.2 8.5 1.2 5.5Z"/>' +
+      '<path d="M2.8 5.1c0-1.9 1.4-3.4 3.2-3.4s3.2 1.5 3.2 3.4" fill="none" stroke-width="1.2" stroke-linecap="round"/>',
+    '돌봄·건강': '<circle cx="6" cy="3.5" r="2"/>' +
+      '<path d="M6 6.4c-2.1 0-3.8 1.7-3.8 3.8 0 .9.7 1.6 1.6 1.6h4.4c.9 0 1.6-.7 1.6-1.6 0-2.1-1.7-3.8-3.8-3.8Z"/>',
+    '교육·문화': '<path d="M5.7 3.1C4.5 2.3 2.9 1.9 1.3 1.9v7.4c1.6 0 3.2.4 4.4 1.2V3.1Z"/>' +
+      '<path d="M6.3 3.1c1.2-.8 2.8-1.2 4.4-1.2v7.4c-1.6 0-3.2.4-4.4 1.2V3.1Z"/>',
+    '환경·생활': '<path d="M10.5 1.5C5.6 1.5 1.8 4.5 1.8 8.3c0 1.2.9 2.1 2.1 2.1 3.8 0 6.6-3.7 6.6-8.9Z"/>' +
+      '<path d="M1.9 11.4c1.3-2.9 3.2-5.2 5.9-7" fill="none" stroke-width="1.2" stroke-linecap="round"/>',
+    '일·디지털': '<rect x="2.2" y="2.4" width="7.6" height="5.6" rx="1.1"/>' +
+      '<rect x=".9" y="9" width="10.2" height="1.7" rx=".85"/>',
+    '그 밖에': '<circle cx="2.6" cy="6" r="1.15"/><circle cx="6" cy="6" r="1.15"/><circle cx="9.4" cy="6" r="1.15"/>'
+  };
+
+  function heartSVG(color, size, symbol, ring) {
     var s = size || 30;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '" viewBox="0 0 30 30" aria-hidden="true">' +
+      '<path d="' + HEART_PATH + '" fill="' + color + '" stroke="#fff" stroke-width="' + (ring || 2.2) + '" stroke-linejoin="round"/>' +
+      (symbol ? '<g transform="translate(10.4 7.9) scale(.78)" fill="#fff" stroke="#fff" stroke-width="0">' + symbol + '</g>' : '') +
+      '</svg>';
+  }
+
+  function markerInline(p, size) {
+    var s = size || 30;
+    if (p.category === 'se') {
+      var g = pGroups(p)[0];
+      return heartSVG(groupColor(g), s, OG_SYMBOLS[g] || OG_SYMBOLS['그 밖에']);
+    }
+    var d = detailOf(p);
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '" viewBox="0 0 30 30" aria-hidden="true">' +
       '<circle cx="15" cy="15" r="13" fill="' + d.color + '" stroke="#fff" stroke-width="2.6"/>' +
       '<g transform="translate(6.8 6.8) scale(.68)">' + (ICONS[p.category] || ICONS.shop) + '</g></svg>';
@@ -2043,6 +2108,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
   var STATE = {
     mode: 'ongage', cat: 'all', dong: '', sub: '', sort: 'category', q: '', page: 1, sel: null,
     ogGroup: '', ogDong: '', ogQ: '', pick: '', ogPage: 1, mine: false,
+    openOnly: false, ogStory: false, ogVerified: false,
     chipSort: lsGet(CHIPKEY, 'react')
   };
   var PAGE = 40;
@@ -2104,6 +2170,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       return SE_PLACES.filter(function (p) {
         if (STATE.ogGroup && pGroups(p).indexOf(STATE.ogGroup) < 0) return false;
         if (STATE.ogDong && p.dong !== STATE.ogDong) return false;
+        if (STATE.ogStory && !(p.og && p.og.story)) return false;
+        if (STATE.ogVerified && (p.og && p.og.approx)) return false;
         if (!mineOk(p)) return false;
         if (ot.length) {
           for (var i = 0; i < ot.length; i++) { if (p.__ogHay.indexOf(ot[i]) < 0) return false; }
@@ -2116,6 +2184,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       if (STATE.cat !== 'all' && p.category !== STATE.cat) return false;
       if (STATE.dong && p.dong !== STATE.dong) return false;
       if (STATE.sub && p.sub_category !== STATE.sub) return false;
+      if (STATE.openOnly && !p.opened_at) return false;
       if (!mineOk(p)) return false;
       if (toks.length) {
         for (var i = 0; i < toks.length; i++) { if (p.__hay.indexOf(toks[i]) < 0) return false; }
@@ -2376,10 +2445,13 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       if (STATE.ogGroup) out.push(['og', STATE.ogGroup]);
       if (STATE.ogDong) out.push(['ogdong', STATE.ogDong]);
       if (STATE.ogQ) out.push(['ogq', '"' + STATE.ogQ + '"']);
+      if (STATE.ogStory) out.push(['ogstory', '이야기 있는 곳']);
+      if (STATE.ogVerified) out.push(['ogverified', '위치 확인된 곳']);
     } else {
       if (STATE.cat !== 'all') out.push(['cat', CAT[STATE.cat].label]);
       if (STATE.dong) out.push(['dong', STATE.dong]);
       if (STATE.sub) out.push(['sub', STATE.sub]);
+      if (STATE.openOnly) out.push(['open', '개업일 확인']);
       if (STATE.q) out.push(['q', '"' + STATE.q + '"']);
     }
     el.innerHTML = out.map(function (o) {
@@ -2874,11 +2946,26 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     if (!el) return;
     var withStory = SE_PLACES.filter(function (p) { return p.og && p.og.story; }).length;
     var verified = SE_PLACES.filter(function (p) { return !(p.og && p.og.approx); }).length;
+    var onAll = STATE.mode === 'ongage' && !STATE.ogGroup && !STATE.ogDong && !STATE.ogQ && !STATE.ogStory && !STATE.ogVerified;
     el.innerHTML =
-      '<div class="og-stat"><b>' + fmt(SE_PLACES.length) + '</b><span>온가게</span></div>' +
-      '<div class="og-stat"><b>' + fmt(withStory) + '</b><span>올라온 이야기</span></div>' +
-      '<div class="og-stat"><b>' + fmt(verified) + '</b><span>위치 확인</span></div>';
+      '<button class="og-stat" type="button" data-kpi="og" aria-pressed="' + onAll + '" title="온가게 전체 보기"><b>' + fmt(SE_PLACES.length) + '</b><span>온가게</span></button>' +
+      '<button class="og-stat" type="button" data-kpi="story" aria-pressed="' + (STATE.mode === 'ongage' && STATE.ogStory) + '" title="이야기가 올라온 온가게만 보기"><b>' + fmt(withStory) + '</b><span>올라온 이야기</span></button>' +
+      '<button class="og-stat" type="button" data-kpi="verified" aria-pressed="' + (STATE.mode === 'ongage' && STATE.ogVerified) + '" title="위치가 확인된 온가게만 보기"><b>' + fmt(verified) + '</b><span>위치 확인</span></button>';
   }
+
+  /* 온가게 생활 분야(업종)별 숫자 박스 — 누르면 바로 그 분야로 걸러 봅니다. */
+  function ogFieldStats() {
+    var el = $('#ogFieldStats');
+    if (!el) return;
+    el.innerHTML = GROUPS.map(function (g) {
+      var on = STATE.mode === 'ongage' && STATE.ogGroup === g;
+      return '<button class="og-field" type="button" data-kpi-group="' + esc(g) + '" aria-pressed="' + on + '" title="' + esc(g) + ' 온가게만 보기">' +
+        '<span class="og-field-heart" aria-hidden="true">' + heartSVG(groupColor(g), 22, OG_SYMBOLS[g] || OG_SYMBOLS['그 밖에'], 2.6) + '</span>' +
+        '<span class="og-field-t"><b>' + fmt(ogGroupCount(g)) + '</b><i>' + esc(g) + '</i></span></button>';
+    }).join('');
+  }
+
+  function renderDash() { hero(); ogStats(); ogFieldStats(); }
 
   function renderStories() {
     var el = $('#ogStories');
@@ -3045,7 +3132,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     }
     else if (name === 'ongage') {
       STATE.ogPage = 1;
-      renderOgChips(); ogStats(); renderStories(); renderNews(); renderMarks(); renderSurvey();
+      renderOgChips(); renderStories(); renderNews(); renderMarks(); renderSurvey();
       legend();
       apply({});
     } else {
@@ -3087,10 +3174,65 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       STATE.page = 1;
       renderChips(); renderSubSelect(); renderDongSelect();
     }
+    renderDash();
     renderList();
     updateMarkers();
     if (MAP.mode === 'kakao' || MAP.mode === 'leaf') fitAll();
     else renderDongMap();
+  }
+
+  /* 대시보드 숫자 박스 → 바로 그 구분으로 걸러 보기 */
+  function resetAllFilters() {
+    ['#q', '#ogQ'].forEach(function (s) { var el = $(s); if (el) el.value = ''; });
+    ['#qClear', '#ogQClear'].forEach(function (s) { var el = $(s); if (el) el.classList.remove('on'); });
+    var ss = $('#sortSel'); if (ss) ss.value = 'category';
+    STATE.q = ''; STATE.ogQ = ''; STATE.cat = 'all'; STATE.dong = ''; STATE.sub = '';
+    STATE.ogGroup = ''; STATE.ogDong = ''; STATE.mine = false; STATE.sort = 'category';
+    STATE.openOnly = false; STATE.ogStory = false; STATE.ogVerified = false;
+  }
+
+  function scrollToResults() {
+    var el = $('#mapLayout');
+    if (!el) return;
+    setTimeout(function () {
+      var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 58;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }, 130);
+  }
+
+  function kpiClick(kind) {
+    if (kind === 'all') {
+      resetAllFilters();
+      switchTab('map');
+      apply({});
+    } else if (kind === 'se' || kind === 'og') {
+      resetAllFilters();
+      switchTab('ongage');
+      apply({});
+    } else if (kind === 'opened') {
+      var v = !STATE.openOnly;
+      if (STATE.mode !== 'all') { resetAllFilters(); switchTab('map'); }
+      STATE.openOnly = v;
+      apply({});
+    } else if (kind === 'story') {
+      var v2 = !STATE.ogStory;
+      if (STATE.mode !== 'ongage') { resetAllFilters(); switchTab('ongage'); }
+      STATE.ogStory = v2;
+      apply({});
+    } else if (kind === 'verified') {
+      var v3 = !STATE.ogVerified;
+      if (STATE.mode !== 'ongage') { resetAllFilters(); switchTab('ongage'); }
+      STATE.ogVerified = v3;
+      apply({});
+    }
+    scrollToResults();
+  }
+
+  function kpiGroupClick(g) {
+    var next = STATE.ogGroup === g ? '' : g;
+    if (STATE.mode !== 'ongage') { resetAllFilters(); switchTab('ongage'); }
+    apply({ ogGroup: next });
+    scrollToResults();
   }
 
   function bind() {
@@ -3154,12 +3296,22 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     $('#sortSel').addEventListener('change', function (e) { STATE.sort = e.target.value; STATE.page = 1; renderList(); });
     $('#resetBtn').addEventListener('click', function () {
       $('#q').value = ''; $('#qClear').classList.remove('on');
-      apply({ cat: 'all', dong: '', sub: '', sort: 'category', q: '' });
+      apply({ cat: 'all', dong: '', sub: '', sort: 'category', q: '', openOnly: false });
       $('#sortSel').value = 'category';
     });
     $('#ogResetBtn').addEventListener('click', function () {
       $('#ogQ').value = ''; $('#ogQClear').classList.remove('on');
-      apply({ ogGroup: '', ogDong: '', ogQ: '' });
+      apply({ ogGroup: '', ogDong: '', ogQ: '', ogStory: false, ogVerified: false });
+    });
+    ['#heroStats', '#ogStats', '#ogFieldStats'].forEach(function (sel) {
+      var el = $(sel);
+      if (!el) return;
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-kpi],[data-kpi-group]');
+        if (!b) return;
+        if (b.dataset.kpiGroup != null) kpiGroupClick(b.dataset.kpiGroup);
+        else kpiClick(b.dataset.kpi);
+      });
     });
     $('#filterTags').addEventListener('click', function (e) {
       var b = e.target.closest('[data-clear]'); if (!b) return;
@@ -3171,6 +3323,9 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       else if (k === 'og') patch.ogGroup = '';
       else if (k === 'ogdong') patch.ogDong = '';
       else if (k === 'ogq') patch.ogQ = '';
+      else if (k === 'open') patch.openOnly = false;
+      else if (k === 'ogstory') patch.ogStory = false;
+      else if (k === 'ogverified') patch.ogVerified = false;
       else patch[k] = '';
       apply(patch);
     });
@@ -3521,10 +3676,12 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
 
   /* ---------------------------------------------------------------- 시작 */
   function hero() {
+    var allOn = STATE.mode === 'all' && STATE.cat === 'all' && !STATE.dong && !STATE.sub && !STATE.q && !STATE.openOnly;
+    var seOn = STATE.mode === 'ongage' && !STATE.ogGroup && !STATE.ogDong && !STATE.ogQ && !STATE.ogStory && !STATE.ogVerified;
     $('#heroStats').innerHTML =
-      '<div class="hstat"><b>' + fmt(PLACES.length) + '</b><span>등록 장소</span></div>' +
-      '<div class="hstat"><b>' + fmt(SE_PLACES.length) + '</b><span>온가게</span></div>' +
-      '<div class="hstat"><b>' + fmt(META.openedCount || 0) + '</b><span>개업일 확인</span></div>';
+      '<button class="hstat" type="button" data-kpi="all" aria-pressed="' + allOn + '" title="생활지도 전체 보기"><b>' + fmt(PLACES.length) + '</b><span>등록 장소</span></button>' +
+      '<button class="hstat" type="button" data-kpi="se" aria-pressed="' + seOn + '" title="온가게 전체 보기"><b>' + fmt(SE_PLACES.length) + '</b><span>온가게</span></button>' +
+      '<button class="hstat" type="button" data-kpi="opened" aria-pressed="' + (STATE.mode === 'all' && STATE.openOnly) + '" title="개업일이 확인된 곳만 보기"><b>' + fmt(META.openedCount || 0) + '</b><span>개업일 확인</span></button>';
     $('#tabMapNum').textContent = fmt(PLACES.length);
     $('#tabOgNum').textContent = fmt(SE_PLACES.length);
     $('#ftCount').textContent = fmt(PLACES.length);
@@ -3535,6 +3692,9 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
 
   function iconMini(cat) {
     var c = CAT[cat] || { color: '#0F6B43' };
+    if (cat === 'se') {
+      return '<span class="lg-ico" data-cat="se" aria-hidden="true">' + heartSVG(c.color, 17, null, 2.6) + '</span>';
+    }
     return '<span class="lg-ico" data-cat="' + cat + '" aria-hidden="true">' +
       '<svg width="17" height="17" viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="' + c.color + '" stroke="#fff" stroke-width="2"/>' +
       '<g transform="translate(6.8 6.8) scale(.68)">' + (ICONS[cat] || ICONS.shop) + '</g></svg></span>';
@@ -3544,15 +3704,21 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     var el = $('#mapLegend');
     if (!el) return;
     var rows = CATS.map(function (c) {
-      return '<div class="lg-row"><span class="lg-cat">' + iconMini(c.key) + esc(c.label) + '</span>' +
-        detailList(c.key).map(function (d) {
-          return '<span class="lg-detail"><i style="background:' + d.color + '"></i>' + esc(d.label) + '</span>';
-        }).join('') + '</div>';
+      var details = detailList(c.key).map(function (d) {
+        if (c.key === 'se') {
+          return '<span class="lg-detail lg-detail--heart" title="' + esc(d.label) + '">' +
+            '<span class="lg-heart">' + heartSVG(d.color, 14, OG_SYMBOLS[d.key] || OG_SYMBOLS['그 밖에'], 2.6) + '</span>' +
+            esc(d.label) + '</span>';
+        }
+        return '<span class="lg-detail"><i style="background:' + d.color + '"></i>' + esc(d.label) + '</span>';
+      }).join('');
+      return '<div class="lg-row"><span class="lg-cat">' + iconMini(c.key) + esc(c.label) + '</span>' + details + '</div>';
     }).join('');
     var icons = CATS.map(function (c) { return iconMini(c.key); }).join('');
     el.innerHTML = '<details class="disc disc--guide legend-disc" id="legendDisc" data-kind="guide">' +
       '<summary><span class="dk">📋 이용·제보 안내</span><span class="dt">지도 범례</span>' + icons + '<span class="chev" aria-hidden="true">▾</span></summary>' +
-      '<div class="disc-body"><p class="legend-note" style="margin-bottom:7px"><b>아이콘 모양 = 대분류</b>, <b>원의 색 = 상세구분</b>입니다. 색을 펼쳐 보세요.</p>' + rows +
+      '<div class="disc-body"><p class="legend-note" style="margin-bottom:7px"><b>아이콘 모양 = 대분류</b>, <b>원의 색 = 상세구분</b>입니다. 색을 펼쳐 보세요.</p>' +
+      '<p class="legend-note legend-note--heart" style="margin:-2px 0 7px"><b>온가게(하트) · 안쪽 기호 = 업종</b> — 하트 안의 작은 기호가 생활 분야(먹거리·돌봄·건강·교육·문화·환경·생활·일·디지털·그 밖에)를 나타냅니다. 돌봄은 <b>손하트(🫶)</b> 모양입니다.</p>' + rows +
       '<p class="legend-note" style="margin-top:6px">핀을 누르면 상세, 여럿이 모이면 숫자로 묶입니다.</p></div></details>';
   }
 
@@ -3560,7 +3726,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     if (STATE.chipSort !== 'react' && STATE.chipSort !== 'count' && STATE.chipSort !== 'base') STATE.chipSort = 'react';
     ['#catSortSel', '#ogCatSortSel'].forEach(function (s) { var x = $(s); if (x) x.value = STATE.chipSort; });
     hero(); legend(); renderChips(); renderOgChips(); renderDongSelect(); renderSubSelect(); renderList(); renderReports();
-    renderStories(); renderNews(); renderMarks(); renderSurvey(); ogStats();
+    renderStories(); renderNews(); renderMarks(); renderSurvey(); renderDash();
     var dl = $('#ogPlaceList');
     if (dl) dl.innerHTML = SE_PLACES.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join('');
     bind();
@@ -3595,6 +3761,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     /* 아래는 화면에서 확인하기 어려운 구조를 시험·문서에서 읽기 위한 창구 */
     detail: function (id) { var p = findPlace(id); return p ? detailOf(p) : null; },
     markerSVG: function (id) { var p = findPlace(id); return p ? markerDataURI(p, 30) : ''; },
+    inlineOf: function (id, size) { var p = findPlace(id); return p ? markerInline(p, size || 30) : ''; },
     sampleDetail: function (cat, sub) {
       var p = PLACES.filter(function (x) { return x.category === cat && (!sub || x.sub_category === sub); })[0];
       return p ? { id: p.id, name: p.name, detail: detailOf(p), inline: markerInline(p, 30) } : null;
