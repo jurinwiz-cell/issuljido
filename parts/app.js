@@ -864,7 +864,7 @@
       GM.kakao = cells.map(function (c) {
         var cir = new kakao.maps.Circle({
           center: new kakao.maps.LatLng(c.lat, c.lng),
-          radius: Math.max(24, c.cell * 111000 * 0.5),
+          radius: Math.min(260, Math.max(30, c.cell * 111000 * 0.5)),
           strokeWeight: 0, fillColor: '#C2410C', fillOpacity: 0.42
         });
         cir.setMap(MAP.map);
