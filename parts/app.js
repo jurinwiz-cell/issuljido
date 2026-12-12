@@ -643,7 +643,7 @@
     var tel = p.phone ? '<a href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">' + esc(p.phone) + '</a>' : '<span class="muted">전화 없음</span>';
     var tags = '';
     if (p.opened_at) tags += openAge(p);
-    (p.features || []).slice(0, 4).forEach(function (f) { tags += '<span class="tag">' + esc(f) + '</span>'; });
+    (p.features || []).filter(function (f) { return f !== '동 대표좌표'; }).slice(0, 4).forEach(function (f) { tags += '<span class="tag">' + esc(f) + '</span>'; });
     var top = '<span class="badge ' + p.category + '">' + esc(p.category === 'se' ? '온가게' : p.sub_category) + '</span>';
     if (p.category === 'se') top += '<span class="badge ogc">' + esc(p.sub_category) + '</span>';
     if (p.gmoney) top += '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>';
@@ -657,12 +657,12 @@
     var works = (p.og && p.og.works && p.og.works.length) ? p.og.works[0] : '';
     var line = works
       ? '<div class="line"><span class="k">하는 일</span><span>' + hl(works, STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</span></div>'
-      : '<div class="line"><span class="k">주소</span><span>' + hl(p.address || '주소 미확인 (동 대표좌표)', STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</span></div>';
+      : '<div class="line"><span class="k">주소</span><span>' + hl(p.address || '주소 미확인', STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</span></div>';
     return '<article class="pcard" role="button" tabindex="0" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 상세 보기">' +
       '<div class="pcard-top">' + top + '</div>' +
       '<h3>' + hl(p.name, STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</h3>' +
       line +
-      (works ? '<div class="line"><span class="k">주소</span><span>' + esc(p.address || '동 대표좌표 (주소 미확인)') + '</span></div>' : '') +
+      (works ? '<div class="line"><span class="k">주소</span><span>' + esc(p.address || '주소 미확인') + '</span></div>' : '') +
       '<div class="line"><span class="k">전화</span><span>' + tel + '</span></div>' +
       (tags ? '<div class="tags">' + tags + '</div>' : '') +
       '<div class="pcard-foot"><span class="muted">' + esc(footLabel(p, c)) + '</span>' +
@@ -1156,7 +1156,7 @@
       (og && og.mark ? '<span class="badge og">온가게</span>' : '') +
       (og && !og.mark ? '<span class="badge ogc">온가게 후보</span>' : '') +
       (p.gmoney ? '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>' : '') +
-      (p.verified ? '' : '<span class="badge" style="background:#FBF1E8;color:#8A5124">동 대표좌표</span>');
+      '';
     $('#mTitle').textContent = p.name;
     $('#mSub').innerHTML = '<span>' + esc(p.dong || '동 미확인') + '</span><span>' + esc(p.address || '주소 미확인') + '</span>';
 
@@ -1206,9 +1206,10 @@
         (used ? ' 지금 이 브라우저에서 <b>연결됨</b>으로 표시되어 있습니다.' : '') + '</p></div>';
     }
 
-    if ((p.features || []).length) {
+    var featShown = (p.features || []).filter(function (f) { return f !== '동 대표좌표'; });
+    if (featShown.length) {
       html += '<div class="sec"><h3>특징</h3><div class="tags">' +
-        p.features.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div></div>';
+        featShown.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div></div>';
     }
     if (p.summary) html += '<div class="sec"><h3>소개</h3><p style="font-size:12.5px;line-height:1.7;color:var(--ink-2)">' + esc(p.summary) + '</p></div>';
     html += '<div class="sec"><h3>길찾기·원문</h3>' + dirLinks(p) + '</div>';
@@ -1270,7 +1271,7 @@
         '<h4>' + esc(r.name) + (r.opened_at ? ' <span class="tag age">' + esc(r.opened_at) + ' 개업</span>' : '') + '</h4>' +
         (r.address ? '<p class="muted" style="font-size:11.5px">' + esc(r.address) + '</p>' : '') +
         (r.phone ? '<p style="font-size:11.5px"><a href="tel:' + esc(r.phone.replace(/[^0-9+]/g, '')) + '">' + esc(r.phone) + '</a></p>' : '') +
-        (r.features && r.features.length ? '<div class="tags" style="margin-top:5px">' + r.features.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div>' : '') +
+        ((r.features || []).filter(function (f) { return f !== '동 대표좌표'; }).length ? '<div class="tags" style="margin-top:5px">' + r.features.filter(function (f) { return f !== '동 대표좌표'; }).map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div>' : '') +
         '<p>' + esc(r.text) + '</p>' +
         '<div class="rep-meta"><span>' + esc(r.when) + '</span><button class="rep-del" type="button" data-del="' + esc(r.id) + '">삭제</button></div>' +
         '</div>';
@@ -1971,7 +1972,7 @@
       $('#ogQ').value = ''; $('#ogQClear').classList.remove('on');
       apply({ ogGroup: '', ogDong: '', ogQ: '', ogStory: false, ogVerified: false });
     });
-    ['#heroStats', '#ogStats', '#ogFieldStats'].forEach(function (sel) {
+    ['#ogStats', '#ogFieldStats'].forEach(function (sel) {
       var el = $(sel);
       if (!el) return;
       el.addEventListener('click', function (e) {
@@ -2529,12 +2530,6 @@
 
   /* ---------------------------------------------------------------- 시작 */
   function hero() {
-    var allOn = STATE.mode === 'all' && STATE.cat === 'all' && !STATE.dong && !STATE.sub && !STATE.q && !STATE.openOnly;
-    var seOn = STATE.mode === 'ongage' && !STATE.ogGroup && !STATE.ogDong && !STATE.ogQ && !STATE.ogStory && !STATE.ogVerified;
-    $('#heroStats').innerHTML =
-      '<button class="hstat" type="button" data-kpi="all" aria-pressed="' + allOn + '" title="생활지도 전체 보기"><b>' + fmt(PLACES.length) + '</b><span>등록 장소</span></button>' +
-      '<button class="hstat" type="button" data-kpi="se" aria-pressed="' + seOn + '" title="온가게 전체 보기"><b>' + fmt(SE_PLACES.length) + '</b><span>온가게</span></button>' +
-      '<button class="hstat" type="button" data-kpi="opened" aria-pressed="' + (STATE.mode === 'all' && STATE.openOnly) + '" title="개업일이 확인된 곳만 보기"><b>' + fmt(META.openedCount || 0) + '</b><span>개업일 확인</span></button>';
     $('#tabMapNum').textContent = fmt(PLACES.length);
     $('#tabOgNum').textContent = fmt(SE_PLACES.length);
     $('#ftCount').textContent = fmt(PLACES.length);

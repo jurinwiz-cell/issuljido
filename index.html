@@ -89,7 +89,8 @@ svg{display:block}
 /* ============================================================ hero */
 .hero{color:var(--pastel-ink);position:relative;overflow:hidden;background:radial-gradient(130% 170% at 4% -30%,#FFFDF8 0,rgba(255,253,248,0) 58%),radial-gradient(120% 150% at 100% -10%,#FFD2B4 0,rgba(255,210,180,0) 62%),linear-gradient(135deg,var(--pastel-1) 0,var(--pastel-2) 46%,var(--pastel-3) 100%)}
 .hero::before{content:"";position:absolute;inset:0;opacity:.075;pointer-events:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420' viewBox='0 0 420 420'><g fill='none' stroke='%23C2470F' stroke-width='1.1'><path d='M-20 90 C 80 40, 150 150, 235 110 S 380 30, 460 80'/><path d='M-20 150 C 80 100, 150 210, 235 170 S 380 90, 460 140'/><path d='M-20 210 C 80 160, 150 270, 235 230 S 380 150, 460 200'/><path d='M-20 270 C 80 220, 150 330, 235 290 S 380 210, 460 260'/><circle cx='330' cy='320' r='60'/><circle cx='330' cy='320' r='92'/></g></svg>");background-size:420px 420px}
-.hero-in{position:relative;display:flex;align-items:center;gap:26px;padding:16px 20px 15px}
+.hero-in{position:relative;display:flex;align-items:center;gap:26px;padding:18px 20px}
+.hero h2{margin:8px 0 0;font-size:18px;line-height:1.35;letter-spacing:-.02em;font-weight:800}
 .hero-l{min-width:0;flex:1}
 .eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;letter-spacing:.01em;color:#8C3B12;background:rgba(255,255,255,.74);border:1px solid rgba(194,71,15,.22);padding:4px 11px;border-radius:99px;box-shadow:0 1px 2px rgba(160,80,30,.06)}
 .hero h1{margin:7px 0 0;font-size:clamp(21px,2.2vw,27px);line-height:1.24;letter-spacing:-.035em;font-weight:800;display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
@@ -672,16 +673,16 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 body[data-tab="ask"] .story-banner,body[data-tab="ask"] .hero,
 body[data-tab="my"] .story-banner,body[data-tab="my"] .hero,
 body[data-tab="report"] .story-banner,body[data-tab="report"] .hero{display:none}
-.sb-in{display:flex;align-items:center;gap:18px;padding:14px 20px}
+.sb-in{display:flex;align-items:center;gap:28px;padding:38px 20px}
+.sb-art{flex:none;width:210px;max-width:30vw}
+.sb-art svg{display:block;width:100%;height:auto}
 .sb-l{min-width:0;flex:1}
-.sb-kicker{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;letter-spacing:.02em;color:#8C3B12;background:rgba(255,255,255,.76);border:1px solid rgba(194,71,15,.18);padding:3px 9px;border-radius:99px}
-.sb-l h2{margin:6px 0 0;font-size:clamp(18px,1.7vw,22px);font-weight:800;letter-spacing:-.03em;line-height:1.3;color:var(--pastel-ink)}
-.sb-l p{margin:4px 0 0;font-size:13px;line-height:1.55;color:var(--pastel-ink-2);max-width:70ch}
+.sb-kicker{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;letter-spacing:.02em;color:#8C3B12;background:rgba(255,255,255,.76);border:1px solid rgba(194,71,15,.18);padding:6px 12px;border-radius:99px}
+.sb-l h2{margin:14px 0 0;font-size:clamp(27px,3.2vw,38px);font-weight:800;letter-spacing:-.035em;line-height:1.32;color:var(--pastel-ink)}
+.sb-l p{margin:14px 0 0;font-size:16px;line-height:1.72;color:var(--pastel-ink-2);max-width:62ch}
 .sb-l p b{color:#8C2F07}
-.sb-link{margin-top:5px !important;font-size:12px;color:var(--pastel-ink-3)}
-.sb-link a{color:var(--brand);font-weight:800}
-.sb-r{display:flex;gap:7px;flex-wrap:wrap;flex:none;justify-content:flex-end}
-.sb-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:11px;font-size:13.5px;font-weight:800;letter-spacing:-.01em;background:rgba(255,255,255,.76);border:1px solid rgba(194,71,15,.2);color:#8C3B12;transition:.14s;white-space:nowrap}
+.sb-r{display:flex;gap:9px;flex-wrap:wrap;flex:none;justify-content:flex-end;max-width:240px}
+.sb-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:50px;padding:0 20px;border-radius:14px;font-size:15px;font-weight:800;letter-spacing:-.01em;background:rgba(255,255,255,.76);border:1px solid rgba(194,71,15,.2);color:#8C3B12;transition:.14s;white-space:nowrap}
 .sb-btn:hover{background:#fff;border-color:rgba(194,71,15,.38)}
 .sb-btn:active{transform:scale(.98)}
 .sb-btn-primary{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 6px 16px rgba(194,71,15,.24)}
@@ -796,14 +797,14 @@ oscta-l img,.sign-hero img{max-width:100%;height:auto}
   .owner-grid{grid-template-columns:1fr}
 }
 @media (max-width:720px){
-  /* 모바일은 지도가 첫 화면에 보이도록 배너를 한 줄 띠로 줄인다. */
-  .sb-in{display:flex;align-items:center;gap:8px;padding:8px 14px}
-  .sb-l{flex:1;min-width:0}
-  .sb-l h2,.sb-l p{display:none}
-  .sb-kicker{font-size:11.5px;padding:2px 8px}
-  .sb-r{display:flex;gap:5px;margin:0;flex:none;flex-wrap:nowrap}
-  .sb-btn{height:32px;padding:0 9px;font-size:12px;border-radius:9px}
-  .sb-btn-ghost{display:none}
+  .sb-in{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:28px 16px}
+  .sb-l{flex:1 1 230px;min-width:0}
+  .sb-l h2{display:block;font-size:25px}
+  .sb-l p{display:block;font-size:14.5px}
+  .sb-art{width:128px;max-width:38vw}
+  .sb-kicker{font-size:12px;padding:5px 10px}
+  .sb-r{display:flex;gap:7px;margin:0;flex:1 1 100%;flex-wrap:wrap;justify-content:flex-start;max-width:none}
+  .sb-btn{height:44px;padding:0 14px;font-size:13.5px;border-radius:12px}
   .ask-intro{grid-template-columns:1fr;gap:8px;padding:13px}
   .ask-side{flex-direction:row;align-items:center;flex-wrap:wrap}
   .sign-kinds{grid-template-columns:1fr}
@@ -1537,9 +1538,23 @@ window.__KAKAO_READY__ = false;
     <div class="wrap sb-in">
       <div class="sb-l">
         <span class="sb-kicker">🫶 온가게 스토리</span>
-        <h2>왜 이 가게들은 이익보다 이웃을 먼저 생각할까요?</h2>
-        <p>가게 주인이 직접 들려주는 세 가지 — <b>시작한 계기</b> · <b>이루고 싶은 가치</b> · <b>주민에게 전하는 한마디</b>. 한두 줄이면 충분합니다.</p>
-        <p class="sb-link">가게 이야기 모음 <a href="https://tinyurl.com/ongage" target="_blank" rel="noopener">tinyurl.com/ongage ↗</a></p>
+        <h2>안녕하세요, 이웃님.<br>오늘도 따뜻한 가게 이야기로 인사드립니다.</h2>
+        <p>이익보다 이웃을 먼저 생각하는 가게들이 있습니다. 가게 주인이 직접 들려주는 <b>시작한 계기</b> · <b>이루고 싶은 가치</b> · <b>주민에게 전하는 한마디</b>를 천천히 만나 보세요.</p>
+      </div>
+      <div class="sb-art" aria-hidden="true">
+        <svg viewBox="0 0 220 150" fill="none" role="presentation">
+          <circle cx="178" cy="34" r="22" fill="#FFC98A"/>
+          <circle cx="178" cy="34" r="32" fill="#FFDDB4" opacity=".55"/>
+          <path d="M18 118h184" stroke="#E8B98F" stroke-width="5" stroke-linecap="round"/>
+          <path d="M34 118V76l30-24 30 24v42" fill="#FFFDF8" stroke="#D98A5B" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M26 78l38-32 38 32" stroke="#C2470F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="54" y="92" width="20" height="26" rx="9" fill="#F4A261"/>
+          <path d="M112 118V84l26-20 26 20v34" fill="#FFF3E2" stroke="#D98A5B" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M106 86l32-26 32 26" stroke="#E07A3C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="128" y="96" width="18" height="22" rx="8" fill="#C2470F"/>
+          <path d="M182 96c-8-12-28-6-28 7 0 11 15 17 28 27 13-10 28-16 28-27 0-13-20-19-28-7Z" fill="#E76F51" transform="translate(-22 -18) scale(.82)"/>
+          <circle cx="42" cy="42" r="5" fill="#F4A261"/><circle cx="96" cy="30" r="4" fill="#E76F51"/><circle cx="126" cy="48" r="3.5" fill="#F4A261"/>
+        </svg>
       </div>
       <div class="sb-r">
         <button class="sb-btn sb-btn-primary" id="sbStory" type="button">📖 가게 이야기 보기</button>
@@ -1556,13 +1571,9 @@ window.__KAKAO_READY__ = false;
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-5.6 7-11.2A7 7 0 0 0 5 9.8C5 15.4 12 21 12 21Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
           광명시 생활지도 <span id="heroDate">2026.12</span>
         </span>
-        <h1><span class="og-word">온가게</span> 이쓸지도<span class="q">?</span> <small>우리 동네에 이런 곳이</small></h1>
-        <details class="disc disc--info hero-disc" id="heroDisc" data-kind="info">
-          <summary><span class="dk">ℹ️ 가치·소개</span><span class="dt">이 지도에 담긴 곳</span><span class="chev" aria-hidden="true">▾</span></summary>
-          <div class="disc-body"><p>병원·약국부터 방문돌봄, 집수리, 단골 가게, 그리고 이익보다 이웃을 먼저 생각하는 <b>온가게</b>까지 — 한 장의 지도에서 찾아보고, 아는 곳은 직접 채워 주세요.</p></div>
-        </details>
+        <h2>지도 이용 안내</h2>
+        <p class="lead">아래 탭에서 온가게와 생활지도를 고르고, 동·분류 필터나 검색으로 가까운 곳을 찾아보세요. 카드를 누르면 자세한 정보를 볼 수 있습니다.</p>
       </div>
-      <div class="hstats" id="heroStats"></div>
     </div>
   </section>
 
@@ -2933,7 +2944,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     var tel = p.phone ? '<a href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">' + esc(p.phone) + '</a>' : '<span class="muted">전화 없음</span>';
     var tags = '';
     if (p.opened_at) tags += openAge(p);
-    (p.features || []).slice(0, 4).forEach(function (f) { tags += '<span class="tag">' + esc(f) + '</span>'; });
+    (p.features || []).filter(function (f) { return f !== '동 대표좌표'; }).slice(0, 4).forEach(function (f) { tags += '<span class="tag">' + esc(f) + '</span>'; });
     var top = '<span class="badge ' + p.category + '">' + esc(p.category === 'se' ? '온가게' : p.sub_category) + '</span>';
     if (p.category === 'se') top += '<span class="badge ogc">' + esc(p.sub_category) + '</span>';
     if (p.gmoney) top += '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>';
@@ -2947,12 +2958,12 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     var works = (p.og && p.og.works && p.og.works.length) ? p.og.works[0] : '';
     var line = works
       ? '<div class="line"><span class="k">하는 일</span><span>' + hl(works, STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</span></div>'
-      : '<div class="line"><span class="k">주소</span><span>' + hl(p.address || '주소 미확인 (동 대표좌표)', STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</span></div>';
+      : '<div class="line"><span class="k">주소</span><span>' + hl(p.address || '주소 미확인', STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</span></div>';
     return '<article class="pcard" role="button" tabindex="0" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 상세 보기">' +
       '<div class="pcard-top">' + top + '</div>' +
       '<h3>' + hl(p.name, STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</h3>' +
       line +
-      (works ? '<div class="line"><span class="k">주소</span><span>' + esc(p.address || '동 대표좌표 (주소 미확인)') + '</span></div>' : '') +
+      (works ? '<div class="line"><span class="k">주소</span><span>' + esc(p.address || '주소 미확인') + '</span></div>' : '') +
       '<div class="line"><span class="k">전화</span><span>' + tel + '</span></div>' +
       (tags ? '<div class="tags">' + tags + '</div>' : '') +
       '<div class="pcard-foot"><span class="muted">' + esc(footLabel(p, c)) + '</span>' +
@@ -3446,7 +3457,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       (og && og.mark ? '<span class="badge og">온가게</span>' : '') +
       (og && !og.mark ? '<span class="badge ogc">온가게 후보</span>' : '') +
       (p.gmoney ? '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>' : '') +
-      (p.verified ? '' : '<span class="badge" style="background:#FBF1E8;color:#8A5124">동 대표좌표</span>');
+      '';
     $('#mTitle').textContent = p.name;
     $('#mSub').innerHTML = '<span>' + esc(p.dong || '동 미확인') + '</span><span>' + esc(p.address || '주소 미확인') + '</span>';
 
@@ -3496,9 +3507,10 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
         (used ? ' 지금 이 브라우저에서 <b>연결됨</b>으로 표시되어 있습니다.' : '') + '</p></div>';
     }
 
-    if ((p.features || []).length) {
+    var featShown = (p.features || []).filter(function (f) { return f !== '동 대표좌표'; });
+    if (featShown.length) {
       html += '<div class="sec"><h3>특징</h3><div class="tags">' +
-        p.features.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div></div>';
+        featShown.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div></div>';
     }
     if (p.summary) html += '<div class="sec"><h3>소개</h3><p style="font-size:12.5px;line-height:1.7;color:var(--ink-2)">' + esc(p.summary) + '</p></div>';
     html += '<div class="sec"><h3>길찾기·원문</h3>' + dirLinks(p) + '</div>';
@@ -3560,7 +3572,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
         '<h4>' + esc(r.name) + (r.opened_at ? ' <span class="tag age">' + esc(r.opened_at) + ' 개업</span>' : '') + '</h4>' +
         (r.address ? '<p class="muted" style="font-size:11.5px">' + esc(r.address) + '</p>' : '') +
         (r.phone ? '<p style="font-size:11.5px"><a href="tel:' + esc(r.phone.replace(/[^0-9+]/g, '')) + '">' + esc(r.phone) + '</a></p>' : '') +
-        (r.features && r.features.length ? '<div class="tags" style="margin-top:5px">' + r.features.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div>' : '') +
+        ((r.features || []).filter(function (f) { return f !== '동 대표좌표'; }).length ? '<div class="tags" style="margin-top:5px">' + r.features.filter(function (f) { return f !== '동 대표좌표'; }).map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div>' : '') +
         '<p>' + esc(r.text) + '</p>' +
         '<div class="rep-meta"><span>' + esc(r.when) + '</span><button class="rep-del" type="button" data-del="' + esc(r.id) + '">삭제</button></div>' +
         '</div>';
@@ -4261,7 +4273,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       $('#ogQ').value = ''; $('#ogQClear').classList.remove('on');
       apply({ ogGroup: '', ogDong: '', ogQ: '', ogStory: false, ogVerified: false });
     });
-    ['#heroStats', '#ogStats', '#ogFieldStats'].forEach(function (sel) {
+    ['#ogStats', '#ogFieldStats'].forEach(function (sel) {
       var el = $(sel);
       if (!el) return;
       el.addEventListener('click', function (e) {
@@ -4819,12 +4831,6 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
 
   /* ---------------------------------------------------------------- 시작 */
   function hero() {
-    var allOn = STATE.mode === 'all' && STATE.cat === 'all' && !STATE.dong && !STATE.sub && !STATE.q && !STATE.openOnly;
-    var seOn = STATE.mode === 'ongage' && !STATE.ogGroup && !STATE.ogDong && !STATE.ogQ && !STATE.ogStory && !STATE.ogVerified;
-    $('#heroStats').innerHTML =
-      '<button class="hstat" type="button" data-kpi="all" aria-pressed="' + allOn + '" title="생활지도 전체 보기"><b>' + fmt(PLACES.length) + '</b><span>등록 장소</span></button>' +
-      '<button class="hstat" type="button" data-kpi="se" aria-pressed="' + seOn + '" title="온가게 전체 보기"><b>' + fmt(SE_PLACES.length) + '</b><span>온가게</span></button>' +
-      '<button class="hstat" type="button" data-kpi="opened" aria-pressed="' + (STATE.mode === 'all' && STATE.openOnly) + '" title="개업일이 확인된 곳만 보기"><b>' + fmt(META.openedCount || 0) + '</b><span>개업일 확인</span></button>';
     $('#tabMapNum').textContent = fmt(PLACES.length);
     $('#tabOgNum').textContent = fmt(SE_PLACES.length);
     $('#ftCount').textContent = fmt(PLACES.length);
