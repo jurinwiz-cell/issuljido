@@ -9,6 +9,48 @@
 - 이름의 유래: 광명 시민참여 소셜리빙랩 6팀(C-2)의 「온가게」 시안과 이 프로젝트의 옛 이름
   「있을지도」를 합쳐 **온가게 이쓸지도**로 부릅니다. 저장소·폴더명은 계속 `issuljido`를 씁니다.
 
+## 2026-12-12 (2차) — 상단 파스텔 톤 · 있을지도_참여DB 연결
+
+채준배 님 요청 `#119`(상단 그라데이션이 어둡고 강하다 → 파스텔)와 `#120`(참여DB Apps Script
+웹앱 주소 연결)을 반영했습니다. `data/config.json` 의 `sheet_endpoint` 를 새 배포본
+(`AKfycbzbDqhe3s-ta3lQFX6YJMtLSPPFwybn8Fh-A0xk5WJubVv7qvrRpWKTEwOFjFdbYmR9`)으로 바꾸고,
+헤더 아래 두 띠(스토리 배너·히어로)를 밝은 파스텔 톤으로 다시 짰습니다.
+
+### 가) 상단 파스텔 톤 (`.story-banner` · `.hero`)
+
+- 크림 `#FFF8F0` → 연한 피치 `#FFEEDD` → 살구 `#FFDFC6` 로 이어지는 밝은 그라데이션에
+  흰빛·복숭아빛 라디얼 광을 얹었습니다(어두운 갈색 `#472312`·진한 테라코타 그라데이션 제거).
+- 글자는 진한 브라운 `#42220F`(본문 `#6B4326`, 보조 `#8A6144`)로 바꿔 파스텔 배경 위에서
+  대비를 확보했습니다. 배지·버튼은 반투명 화이트 바탕 + 테라코타 테두리, 주 버튼만 테라코타
+  채움. 히어로 통계 카드는 흰 카드(테라코타 테두리)로 떠 보이게 했습니다.
+- 히어로 소개의 `ℹ️ 가치·소개` 알약과 펼침 본문도 흰 바탕 + 브랜드 텍스트로 바꿔 묻히지 않게
+  했습니다(이전에는 흰 글자여서 파스텔 배경에서 보이지 않았음).
+- 파형 텍스처는 흰 선 → 테라코타 선(불투명도 7.5%)으로 바꿔 은은한 결만 남겼습니다.
+- 실측 대비(WCAG): 스토리 제목 13.7:1, 스토리 본문 8.2:1, 히어로 제목 13.7:1,
+  히어로 부제 7.1:1, 배지 7.6:1, 통계 숫자 14.3:1, 통계 라벨 5.4:1, 소개 알약 8.3:1,
+  주 버튼(흰 글자/테라코타) 5.0:1 — 모두 4.5:1 이상입니다.
+
+### 나) 있을지도_참여DB 연결 결과 (`2026-12-12 20:2x` 실측)
+
+시트: `있을지도_참여DB` (`1kaxKOzrt13GPUJ9AbT3_8CNDPIQfe4zoTLa5EyBMVKE`, jurinwiz@gmail.com 소유,
+탭 `오늘소식`·`마크투표`·`시민설문`·`정보제보`·`가게패스_찜`·`안내판QR신청`).
+
+| 요청 | 응답 |
+| --- | --- |
+| `GET ?type=ping` | `{"ok":true,"pong":true,"sheet":"있을지도_참여DB","time":"2026-12-12 20:25"}` |
+| `GET ?type=news` / `vote` / `favorite` / `owner_pass` | `{"ok":true,"items":[]}` (연결 전 빈 시트) |
+| `GET ?type=survey` / `report` / `sign_request` | `{"ok":false,"error":"private type: GET not allowed"}` — 개인정보 보호로 막힌 상태(의도된 동작) |
+| `GET` (타입 없음) | `{"ok":true,"sheet":"있을지도_참여DB","types":[…]}` |
+| `POST` `{type,payload,ts}` | `302` → `{"ok":true,"id":"…","sheet":"가게패스_찜","dropped":[]}` (CORS `access-control-allow-origin: *`) |
+| `POST` 알 수 없는 타입 | `{"ok":false,"error":"unknown type: …"}` (행을 쓰지 않음) |
+
+### 다) 테스트가 실제 참여DB를 건드리지 않게
+
+`test_app.py` 에 `mock_store(ctx)` 를 넣어 `https://script.google.com/**` 를 가짜 응답으로
+가로챕니다. 엔드포인트가 채워진 뒤로는 화면 조작만으로도 실제 시트에 행이 쌓이기 때문입니다.
+저장 어댑터 테스트는 `data/config.json` 상태에 따라 기본 모드(로컬/서버)를 판단합니다.
+실제 `/exec` 응답은 `curl -sSL "<sheet_endpoint>?type=ping"` 처럼 따로 확인합니다.
+
 ## 무엇이 바뀌었나 (2026-12-12, 4대 개선 · 마이페이지 강화)
 
 채준배 님이 셋톡 방에서 확정한 4대 개선 + 마이페이지 강화입니다. 첫 화면을 가볍게 하고,
@@ -49,9 +91,9 @@
 
 | 설정 | 값 예 | 동작 |
 | --- | --- | --- |
-| `sheet_endpoint` | `https://script.google.com/macros/s/…/exec` | 그 주소로 POST/GET |
+| `sheet_endpoint` | `https://script.google.com/macros/s/…/exec` | 그 주소로 POST/GET (지금은 `있을지도_참여DB` 배포본이 들어가 있음) |
 | `api_base_url` | `https://ongage.example` | `<api_base_url>/api/store` 로 POST/GET |
-| 둘 다 비움 (기본) | — | 이 브라우저(localStorage)에만 저장 |
+| 둘 다 비움 | — | 이 브라우저(localStorage)에만 저장 |
 
 - 찜(♥)도 같은 길로 `favorite`(add/remove, 익명 uid)을 보냅니다. 모든 참여는 **먼저 localStorage 에 저장**하고(오프라인에서도 화면이 그대로 동작),
   서버 주소가 있으면 같은 payload 를 보냅니다. 규격은
@@ -61,6 +103,8 @@
   보냅니다. 마이페이지 오른쪽 위 **저장 위치 배지**(`#syncBadge`)가 `이 브라우저` /
   `서버 저장됨` / `서버 연결 대기(n건)` 를 보여 줍니다.
 - 읽기(GET)는 지금 가게주인 마이페이지의 **찜 기록**(`?type=favorite`)만 받아 옵니다.
+  `?type=survey`·`report`·`sign_request` 는 개인정보 보호를 위해 서버가 GET 조회를 막아 두었습니다
+  (`{"ok":false,"error":"private type: GET not allowed"}`).
 - 코드 창구: `window.__ISSULJIDO_APP__.store.status() / pending() / setEndpoint(url) /
   pull('favorite') / save(type, payload)`.
 

@@ -8,6 +8,11 @@
   ① 구조·브랜딩(해봄 요소 제거, 있을지도 통일) ② 분야/동네/세부/검색/정렬 필터
   ③ 지도 3단계(카카오 → 기본 도로지도 Leaflet → 동 SVG) ④ 카드·상세 모달·전화/카카오 링크
   ⑤ 정보 보완·제보 폼(모달 프리필, 저장, JSON 내보내기) ⑥ 모바일 레이아웃 ⑦ 콘솔 오류
+
+저장 엔드포인트는 mock_store() 로 가로챈다 — data/config.json 의 시트 웹앱이 살아 있어도
+테스트가 실제 참여DB에 행을 쓰지 않는다. 실제 /exec 응답(ping·news·vote·favorite 등)은
+    curl -sSL "<sheet_endpoint>?type=ping"
+처럼 따로 확인한다.
 """
 import asyncio
 import functools
@@ -54,6 +59,25 @@ async def wait_map(pg, ms=12000):
     await pg.wait_for_timeout(900)
 
 
+async def mock_store(ctx):
+    """저장 엔드포인트(구글 시트 웹앱)를 가로채 실제 참여DB에 쓰지 않게 한다.
+
+    data/config.json 에 sheet_endpoint 가 들어간 뒤로는 화면 조작만으로도 실제 시트에
+    행이 쌓인다. 테스트는 언제나 빈 응답을 돌려주는 가짜 서버로 검증하고, 실제 응답
+    확인은 curl 로 따로 한다(test_app.py 문서 참고).
+    """
+    async def handler(route):
+        if route.request.method == "POST":
+            body = '{"ok":true,"dropped":[]}'
+        else:
+            body = '{"ok":true,"items":[]}'
+        await route.fulfill(status=200, body=body,
+                            headers={"Access-Control-Allow-Origin": "*",
+                                     "Content-Type": "application/json"})
+
+    await ctx.route("https://script.google.com/**", handler)
+
+
 async def reset(pg):
     await pg.evaluate("""(() => {
       const A = window.__ISSULJIDO_APP__; if (!A) return;
@@ -68,6 +92,7 @@ async def reset(pg):
 async def run_desktop(b):
     ctx = await b.new_context(viewport={"width": 1440, "height": 900}, device_scale_factor=2,
                               locale="ko-KR", accept_downloads=True)
+    await mock_store(ctx)
     pg = await ctx.new_page()
     errs = []
     pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
@@ -805,6 +830,7 @@ async def run_fallback(b):
 async def run_adapter(b):
     """저장 어댑터 — 기본 localStorage, 시트(서버) 전환, 실패 시 대기열 폴백."""
     ctx = await b.new_context(viewport={"width": 1280, "height": 900}, locale="ko-KR")
+    await mock_store(ctx)
     pg = await ctx.new_page()
     page_errs = []
     pg.on("pageerror", lambda e: page_errs.append(str(e)))
@@ -826,8 +852,20 @@ async def run_adapter(b):
             headers={"Access-Control-Allow-Origin": "*", "Content-Type": "application/json"})
 
     await ctx.route("https://sheet.example/**", ok_post)
-    ok("어댑터: 기본은 이 브라우저", await pg.evaluate("window.__ISSULJIDO_APP__.store.status().mode") == "local")
-    ok("어댑터: 저장 위치 배지", "이 브라우저" in await pg.evaluate("window.__ISSULJIDO_APP__.syncBadge()"))
+    # 기본 저장 위치는 data/config.json 이 정한다 — 엔드포인트가 비어 있으면 이 브라우저,
+    # 채워져 있으면 그 서버(시트)가 기본이 된다. 두 상태 모두를 검증한다.
+    cfg = await pg.evaluate("window.__ISSULJIDO_CONFIG__ || {}")
+    mode_now = await pg.evaluate("window.__ISSULJIDO_APP__.store.status().mode")
+    if (cfg.get("sheet_endpoint") or "") or (cfg.get("api_base_url") or ""):
+        ok("어댑터: 기본은 설정된 서버(시트)", mode_now == "remote", mode_now)
+        ok("어댑터: 저장 위치 배지", "서버" in await pg.evaluate("window.__ISSULJIDO_APP__.syncBadge()"),
+           await pg.evaluate("window.__ISSULJIDO_APP__.syncBadge()"))
+        ok("어댑터: 설정된 주소로 연결",
+           await pg.evaluate("window.__ISSULJIDO_APP__.store.status().endpoint") ==
+           (cfg.get("sheet_endpoint") or (cfg.get("api_base_url", "").rstrip("/") + "/api/store")))
+    else:
+        ok("어댑터: 기본은 이 브라우저", mode_now == "local", mode_now)
+        ok("어댑터: 저장 위치 배지", "이 브라우저" in await pg.evaluate("window.__ISSULJIDO_APP__.syncBadge()"))
     ok("어댑터: 규격 type 7종", await pg.evaluate("window.__ISSULJIDO_APP__.store.types()")
        == ["news", "vote", "survey", "report", "owner_pass", "sign_request", "favorite"])
 
@@ -901,6 +939,7 @@ async def run_adapter(b):
 async def run_mobile(b):
     ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3,
                               is_mobile=True, has_touch=True, locale="ko-KR")
+    await mock_store(ctx)
     pg = await ctx.new_page()
     errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
