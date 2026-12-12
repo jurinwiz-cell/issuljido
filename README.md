@@ -53,9 +53,9 @@
 | `api_base_url` | `https://ongage.example` | `<api_base_url>/api/store` 로 POST/GET |
 | 둘 다 비움 (기본) | — | 이 브라우저(localStorage)에만 저장 |
 
-- 모든 참여는 **먼저 localStorage 에 저장**하고(오프라인에서도 화면이 그대로 동작),
+- 찜(♥)도 같은 길로 `favorite`(add/remove, 익명 uid)을 보냅니다. 모든 참여는 **먼저 localStorage 에 저장**하고(오프라인에서도 화면이 그대로 동작),
   서버 주소가 있으면 같은 payload 를 보냅니다. 규격은
-  `POST {type:"news|vote|survey|report|owner_pass|sign_request", payload, ts}`,
+  `POST {type:"news|vote|survey|report|owner_pass|sign_request|favorite", payload, ts}`,
   `Content-Type: text/plain;charset=utf-8`(Apps Script 의 CORS 사전요청 회피).
 - 전송에 실패하면 `issuljido.queue.v1` 대기열에 쌓아 두고 다음 저장이나 새로 열 때 다시
   보냅니다. 마이페이지 오른쪽 위 **저장 위치 배지**(`#syncBadge`)가 `이 브라우저` /
@@ -95,8 +95,8 @@
 - `python3 -m unittest discover -s tests -p "test_*.py"` → **30개 통과** (기존 24 + 설정·새 UI 6).
   새 `tests/test_build_config.py` 가 config 주입(빈 값/시트/팀서버), 어댑터 규격 문자열,
   새 화면 마크업, 공식 로고 파일을 확인합니다.
-- `LD_LIBRARY_PATH=/workspace/.browser-libs python3 test_app.py` → **270개 통과·0개 실패**
-  (기존 213 → 270). 새로 넣은 검증: 배너·스토리 이동·예시 카드 3장·3문항 가이드·이야기 저장,
+- `LD_LIBRARY_PATH=/workspace/.browser-libs python3 test_app.py` → **271개 통과·0개 실패**
+  (기존 213 → 271). 새로 넣은 검증: 배너·스토리 이동·예시 카드 3장·3문항 가이드·이야기 저장,
   안내판 신청(필수값·저장·목록·로고 로드), 가게주인 모드(찜 목록·패스 저장·상세 노출·카드 배지),
   고객 다중 선택 삭제·패스 연결 카운트, 어댑터(로컬→시트 POST 규격·GET 찜 기록·실패 시 대기열).
 - 모바일 390px·데스크톱 1440px 스크린샷으로 가로 넘침·겹침을 확인했습니다.
@@ -332,7 +332,7 @@ build.py                parts/ → index.html (REST 키·브랜드 표기 assert
 parts/head.html         스타일(설명 3종·아이콘 마커·마이페이지·광명사랑화폐 배지) + 카카오 JS SDK 로더
 parts/body.html         마크업(온가게·생활지도·제보·마이페이지 4탭)
 parts/app.js            지도·필터·상세색/아이콘 마커·하트+업종 마커·대시보드 숫자 필터·반응 칩/고정·카드·모달·제보·온가게·마이페이지·광명사랑화폐 레이어
-test_app.py             Playwright 전수 테스트 (로컬 270 통과)
+test_app.py             Playwright 전수 테스트 (로컬 271 통과)
 tests/                  표준 unittest — 가맹점 정제·매칭·빌드·시트설정(네트워크 없이 30개 통과)
 .github/workflows/sync-gmoney.yml  매일 03:00 KST 가맹점 자동 반영
 ```

@@ -137,7 +137,7 @@
         return { mode: remote() ? 'remote' : 'local', endpoint: endpoint(), state: S.status,
           pending: q().length, sent: S.sent, error: S.error };
       },
-      types: function () { return ['news', 'vote', 'survey', 'report', 'owner_pass', 'sign_request']; }
+      types: function () { return ['news', 'vote', 'survey', 'report', 'owner_pass', 'sign_request', 'favorite']; }
     };
   })();
   function setSyncBadge() { try { STORE.paint(); } catch (e) {} }
@@ -325,6 +325,16 @@
 
   function getFavs() { return lsGet(FAVKEY, []).filter(function (id) { return !!findPlace(id); }); }
   function isFav(id) { return getFavs().indexOf(id) >= 0; }
+  /* 이 브라우저를 구분하는 익명 id — 시트에서 찜을 사람별로 세기 위해 쓴다(이름·연락처 아님). */
+  function guestId() {
+    var id = String(lsGet('issuljido.uid.v1', '') || '');
+    if (!id) { id = 'g' + Math.random().toString(36).slice(2, 10); lsSet('issuljido.uid.v1', id); }
+    return id;
+  }
+  function syncFav(id, action) {
+    var p = findPlace(id);
+    STORE.save('favorite', { placeId: id, name: p ? p.name : '', action: action, uid: guestId(), when: nowText() });
+  }
   function toggleFav(id) {
     var list = getFavs();
     var i = list.indexOf(id);
@@ -332,10 +342,16 @@
     lsSet(FAVKEY, list);
     var p = findPlace(id);
     if (p) bump('cat', p.category, 3);
+    syncFav(id, i < 0 ? 'add' : 'remove');
     return i < 0;
   }
   function getRecent() { return lsGet(RECKEY, []).filter(function (id) { return !!findPlace(id); }); }
-  function setFavs(list) { lsSet(FAVKEY, (list || []).filter(function (id) { return !!findPlace(id); })); }
+  function setFavs(list) {
+    var before = getFavs();
+    var next = (list || []).filter(function (id) { return !!findPlace(id); });
+    lsSet(FAVKEY, next);
+    before.forEach(function (id) { if (next.indexOf(id) < 0) syncFav(id, 'remove'); });
+  }
   /* 온가게 패스 — 가게주인 설정(OPKEY)과 고객 사용/방문 체크(PSUKEY)를 따로 둔다. */
   function getOwnerPass() {
     var v = lsGet(OPKEY, {});
@@ -1501,7 +1517,7 @@
 
   function ownerFavorites(pid) {
     var sync = lsGet('issuljido.favsync.v1', []);
-    var rows = (Array.isArray(sync) ? sync : []).filter(function (r) { return r && r.placeId === pid; });
+    var rows = (Array.isArray(sync) ? sync : []).filter(function (r) { return r && r.placeId === pid && r.action !== 'remove'; });
     if (rows.length) return { source: 'sheet', rows: rows, total: rows.length };
     var mine = isFav(pid) ? [{ nick: '나(이 브라우저)', memo: '이 브라우저에서 찜했습니다', demo: false, when: '' }] : [];
     var demo = demoFavs(pid);

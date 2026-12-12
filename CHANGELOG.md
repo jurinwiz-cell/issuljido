@@ -34,7 +34,7 @@
   둘 다 비우면 지금처럼 이 브라우저에만 저장합니다. `build.py` 가 값을
   `window.__ISSULJIDO_CONFIG__` 로 심고, 빌드 로그에 `store=local|sheet|api` 를 남깁니다.
 - 규격 `POST {type, payload, ts}` · `Content-Type: text/plain;charset=utf-8`
-  (Apps Script CORS 사전요청 회피). `type` 은 `news|vote|survey|report|owner_pass|sign_request`.
+  (Apps Script CORS 사전요청 회피). `type` 은 `news|vote|survey|report|owner_pass|sign_request|favorite`.
 - 먼저 localStorage 에 쓰고 서버로 보냅니다. 실패하면 `issuljido.queue.v1` 에 쌓아 두고
   다음 저장·새로 열 때 재전송. 마이페이지의 `#syncBadge` 가 저장 위치와 대기 건수를 보여 줍니다.
 - 읽기(GET)는 가게주인 찜 기록(`?type=favorite`)만 받아 `issuljido.favsync.v1` 에 둡니다.
@@ -64,8 +64,8 @@
 
 - `python3 -m unittest discover -s tests` → **30개 통과**(기존 24 + `tests/test_build_config.py` 6:
   빈 설정/시트/팀서버 주입, 어댑터 규격 문자열, 새 화면 마크업, 공식 로고 파일).
-- `LD_LIBRARY_PATH=/workspace/.browser-libs python3 test_app.py` → **270개 통과·0개 실패**
-  (기존 213 → 270). 마크·설문이 의견·투표 탭으로 옮겨진 만큼 그 구간 시험을 탭 전환 후로 고쳤고,
+- `LD_LIBRARY_PATH=/workspace/.browser-libs python3 test_app.py` → **271개 통과·0개 실패**
+  (기존 213 → 271). 마크·설문이 의견·투표 탭으로 옮겨진 만큼 그 구간 시험을 탭 전환 후로 고쳤고,
   배너·이야기 예시/저장·안내판 신청·가게주인/고객 마이페이지·어댑터(로컬→시트 POST/GET, 실패 대기열)를
   새로 검증합니다.
 - 데스크톱 1440 · 모바일 390 스크린샷으로 가로 넘침·겹침을 확인했습니다.

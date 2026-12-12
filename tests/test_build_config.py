@@ -78,7 +78,7 @@ class TestBuildConfig(unittest.TestCase):
         self.assertEqual(self._build().returncode, 0)
         html = self._html()
         for frag in ("issuljido.queue.v1", "text/plain;charset=utf-8", "owner_pass",
-                     "sign_request", "STORE.save"):
+                     "sign_request", "favorite", "STORE.save"):
             self.assertIn(frag, html)
 
     def test_new_ui_is_wired(self):
