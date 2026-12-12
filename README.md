@@ -9,6 +9,35 @@
 - 이름의 유래: 광명 시민참여 소셜리빙랩 6팀(C-2)의 「온가게」 시안과 이 프로젝트의 옛 이름
   「있을지도」를 합쳐 **온가게 이쓸지도**로 부릅니다. 저장소·폴더명은 계속 `issuljido`를 씁니다.
 
+## 무엇이 바뀌었나 (2026-12-12, 광명사랑화폐 가맹점 자동 반영)
+
+채준배 님이 셋톡 방에서 요청한 **광명사랑화폐 가맹점 자동반영**입니다. 경기데이터드림
+오픈 API에서 광명시 지역화폐 가맹점을 받아, 있을지도 장소와 대조해 `광명사랑화폐` 표시를
+붙이고 지도에 가맹점 레이어를 더합니다. 매일 03:00 KST에 GitHub Actions가 스스로 갱신합니다.
+
+- **수집·매칭** `scripts/sync_gmoney.py` — API 전체 페이지 수집(`SIGUN_NM=광명시`, `pSize=1000`),
+  휴업(02)·폐업(03)·좌표 없는 행 제외, 상호명·도로명주소·거리(≤120m)·행정동으로 장소와 1:1 매칭.
+  같은 가게가 두 분류로 중복 수록된 경우 양쪽 모두에 표시합니다.
+- **주소 보완** 주소를 몰라 '동 대표좌표'로 찍혀 있던 온가게는 API의 정밀 좌표·도로명주소로
+  채우고 `og.approx=false`, `verified=true`로 바꿉니다(2026-12-12 샘플 시험에서 2곳 보완).
+- **데이터** `data/gmoney.json`(가맹점 전체, 지도 레이어가 켜질 때만 브라우저가 받아 감) +
+  `data/places.json`의 `gmoney:true`·`gmoney_type` + `data/stats.json`의 `gmoney` 요약.
+- **화면** 카드·상세에 `💳 광명사랑화폐` 배지, 필터 칩 `💳 광명사랑화폐`(기본 OFF)로
+  가맹점만 골라 보기 + 지도에 주황 점(같은 칸에 모인 가맹점은 점 하나로 묶음) 표시.
+- **자동화** `.github/workflows/sync-gmoney.yml` — 매일 03:00 KST · 수동 실행,
+  `GG_API_KEY` Secret이 없으면 실패하지 않고 건너뜀, 바뀐 것이 있을 때만 커밋·푸시.
+
+### 준비물: GG_API_KEY 한 번만 넣으면 끝
+
+1. <https://data.gg.go.kr> 에서 '지역화폐 가맹점 현황' 오픈 API 인증키 발급(무료·자동승인).
+2. GitHub 저장소 → **Settings → Secrets and variables → Actions → New repository secret**
+   → Name `GG_API_KEY`, Value 인증키.
+3. **Actions → 광명사랑화폐 가맹점 자동 반영 → Run workflow** 로 한 번 돌리면
+   `data/gmoney.json`·`places.json`·`index.html` 이 갱신되고 커밋됩니다.
+
+키 없이도 매칭 로직은 시험할 수 있습니다: `python3 scripts/sync_gmoney.py --mock`
+(샘플 `tests/fixtures/gmoney_sample.json` 사용, 실제 파일을 덮어씁니다).
+
 ## 무엇이 바뀌었나 (2026-12-07, 하트 마커·업종 표시·숫자 박스 필터)
 
 채준배 님 요청 두 가지를 반영했습니다. "온가게 표시를 새싹보다 하트로 하고 하트 안에
@@ -190,15 +219,20 @@ data/ongage.json        온가게 208곳(생활 분야·이야기·주소·좌�
 data/ongage-merge-report.json  온가게 210행 → 기존 91곳 매칭 기록
 data/stats.json         수집·병합 통계
 data/dong-geo.json      광명시 19개 행정동 경계
+data/gmoney.json        광명사랑화폐 가맹점(계속사업자·좌표 있음). 지도 레이어가 켜질 때만 fetch
+                        {updated, std_date, counts, by_type, by_dong, places:[{n,t,a,y,x,d}]}
 data/raw/ongage-*.json  온가게 시안 원본(COS 210행, 마크 SVG, 유형·설문 문항)
 scripts/collect.py      카카오 로컬 수집(디스크 캐시 .cache/kakao) — 5개 분야
 scripts/opened_at.py    개업일(인허가일) 보완 — 공개 인허가 조회 매칭(캐시 .cache/inhu)
 scripts/ongage.py       온가게 시안 데이터 추출·지오코딩·병합(캐시 .cache/kakao-og)
+scripts/sync_gmoney.py  광명사랑화폐 가맹점 수집·매칭(GG_API_KEY, --mock/--input/--dry-run)
 build.py                parts/ → index.html (REST 키·브랜드 표기 assert)
-parts/head.html         스타일(설명 3종·아이콘 마커·마이페이지) + 카카오 JS SDK 로더
+parts/head.html         스타일(설명 3종·아이콘 마커·마이페이지·광명사랑화폐 배지) + 카카오 JS SDK 로더
 parts/body.html         마크업(온가게·생활지도·제보·마이페이지 4탭)
-parts/app.js            지도·필터·상세색/아이콘 마커·하트+업종 마커·대시보드 숫자 필터·반응 칩/고정·카드·모달·제보·온가게·마이페이지
+parts/app.js            지도·필터·상세색/아이콘 마커·하트+업종 마커·대시보드 숫자 필터·반응 칩/고정·카드·모달·제보·온가게·마이페이지·광명사랑화폐 레이어
 test_app.py             Playwright 전수 테스트 (로컬 213 통과)
+tests/                  표준 unittest — 가맹점 정제·매칭·빌드(네트워크 없이 24개 통과)
+.github/workflows/sync-gmoney.yml  매일 03:00 KST 가맹점 자동 반영
 ```
 
 ## 다시 만들기
@@ -207,10 +241,15 @@ test_app.py             Playwright 전수 테스트 (로컬 213 통과)
 python3 scripts/collect.py          # 카카오 로컬 재수집(캐시 사용)
 python3 scripts/opened_at.py        # 개업일 보완(이미 조사한 값은 collect가 보존)
 python3 scripts/ongage.py           # 온가게 시안 데이터 병합(캐시 사용, --fresh로 재호출)
+GG_API_KEY=인증키 python3 scripts/sync_gmoney.py   # 광명사랑화폐 가맹점 수집·매칭(키 없으면 안내만)
 python3 build.py                    # index.html 생성
+python3 -m unittest discover -s tests -p "test_*.py" -v   # 가맹점·빌드 단위 테스트(네트워크 없음)
 LD_LIBRARY_PATH=/workspace/.browser-libs python3 test_app.py
 BASE=https://jurinwiz-cell.github.io/issuljido/ LD_LIBRARY_PATH=/workspace/.browser-libs python3 test_app.py --live
 ```
+
+광명사랑화폐 자료는 `sync_gmoney.py` 를 **`ongage.py` 다음, `build.py` 전**에 돌려야 합니다
+(온가게 병합이 `places.json` 을 다시 쓰기 때문).
 
 ## 보안
 
@@ -221,6 +260,9 @@ BASE=https://jurinwiz-cell.github.io/issuljido/ LD_LIBRARY_PATH=/workspace/.brow
 - 이 JS 키는 `jurinwiz-cell.github.io` 도메인이 카카오 콘솔에 등록되어 있어 카카오맵으로
   표시된다. 도메인이 해제되거나 오프라인이면 코드 수정 없이 Leaflet+OSM 보조 지도,
   그다음 동 SVG 지도로 자동 전환된다.
+- 경기데이터드림 **인증키(GG_API_KEY)** 는 환경변수 또는 GitHub Secrets에만 두고,
+  `data/`·`index.html`·이 README에 적지 않는다(`sync_gmoney.py` 는 키를 출력하지 않는다).
+  `data/gmoney.json` 에는 공개 API가 준 가맹점 정보만 들어간다.
 
 ## 바뀐 기록
 
@@ -231,5 +273,6 @@ BASE=https://jurinwiz-cell.github.io/issuljido/ LD_LIBRARY_PATH=/workspace/.brow
 
 카카오맵 로컬 · 광명시 공개데이터 · 해봄(haebom.it, 2026-12-06 기준) ·
 한국사회적기업진흥원 협동조합 설립현황(공공데이터포털, 2026-06-30 기준) ·
+경기데이터드림 지역화폐 가맹점 현황(`RegionMnyFacltStus`, 매일 03:00 KST 갱신) ·
 온가게 시안(광명 시민참여 소셜리빙랩 6팀 C-2) · 이웃 제보.
 지도 © Kakao / © OpenStreetMap contributors.

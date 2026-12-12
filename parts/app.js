@@ -1,0 +1,2061 @@
+(function () {
+  'use strict';
+
+  var D = window.__ISSULJIDO__ || { places: [], dongs: [], stats: {} };
+  var PLACES = D.places || [];
+  var DONGS = D.dongs || [];
+  var META = D.meta || {};
+  var OG = D.ongage || { places: [], groups: [], survey: {}, types: {}, marks: [], counts: {} };
+  /* 광명사랑화폐 — 가맹점 목록은 data/gmoney.json 에서 레이어를 켤 때만 받아 온다. */
+  var GMD = D.gmoneyMeta || {};
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
+  function fmt(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+  function tokens(q) { return String(q || '').toLowerCase().split(/\s+/).filter(Boolean); }
+  function hl(text, q) {
+    var t = esc(text);
+    var toks = tokens(q).map(function (x) { return esc(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
+    if (!toks.length) return t;
+    try { return t.replace(new RegExp('(' + toks.join('|') + ')', 'gi'), '<mark>$1</mark>'); }
+    catch (e) { return t; }
+  }
+
+  /* ---------------------------------------------------------------- 분야 */
+  var CATS = [
+    { key: 'health', label: '건강·의료', icon: '🏥', color: '#E05252', short: '건강·의료' },
+    { key: 'care', label: '돌봄', icon: '🫶', color: '#2E7CD6', short: '돌봄' },
+    { key: 'repair', label: '집수리·청소', icon: '🔧', color: '#8B5CF6', short: '집수리·청소' },
+    { key: 'shop', label: '동네가게', icon: '🏪', color: '#D97742', short: '동네가게' },
+    { key: 'se', label: '온가게(사경단체)', icon: '❤️', color: '#0F6B43', short: '온가게' }
+  ];
+  var CAT = {};
+  CATS.forEach(function (c) { CAT[c.key] = c; });
+
+  var GROUPS = OG.groups || ['먹거리', '돌봄·건강', '교육·문화', '환경·생활', '일·디지털', '그 밖에'];
+  var GROUP_COLORS = {
+    '먹거리': '#E07A3F', '돌봄·건강': '#2E7CD6', '교육·문화': '#8B5CF6',
+    '환경·생활': '#0F6B43', '일·디지털': '#0E7490', '그 밖에': '#6B7A72'
+  };
+  var OG_BY_ID = {};
+  (OG.places || []).forEach(function (o) { OG_BY_ID[o.id] = o; });
+
+  /* ---------------------------------------------------------------- 상세 구분(마커 색) */
+  var DETAIL_RULES = {
+    health: [
+      [/약국/, '약국', '#0E7490'],
+      [/치과/, '치과', '#7C3AED'],
+      [/한방|한의/, '한의원·한방', '#A16207'],
+      [null, '의원·병원', '#E05252']
+    ],
+    care: [
+      [/지역아동센터|다함께돌봄|가족지원|아동/, '아동·가족 돌봄', '#D97742'],
+      [/장애인/, '장애인 지원', '#8B5CF6'],
+      [/종합사회복지관/, '복지관', '#0F6B43'],
+      [null, '어르신 돌봄·요양', '#2E7CD6']
+    ],
+    repair: [
+      [/설비|누수|보일러|싱크대/, '설비·누수', '#0E7490'],
+      [/도배|창호|샤시|방충망|장판/, '도배·창호', '#8B5CF6'],
+      [/이사|청소|용달/, '이사·청소', '#D97742'],
+      [null, '집수리·열쇠', '#8A5124']
+    ],
+    shop: [
+      [/카페|커피|디저트|베이커리|제과|아이스크림|빙수|떡|한과|마카롱|도넛|와플|케이크|공차|빽다방|스타벅스|투썸|파리바게뜨|샐렉토|폴바셋|컴포즈/, '카페·디저트', '#B4531F'],
+      [/치킨|피자|버거|햄버거|패스트푸드|롯데리아|맥도날드|버거킹|도미노|BBQ|BHC|푸드코트/, '치킨·피자', '#E05252'],
+      [/갈비|삼겹살|곱창|막창|양꼬치|오리|육류|고기|족발|보쌈|술집|호프|주점|칵테일|포장마차|바베큐|찜닭/, '고기·술집', '#9A3412'],
+      [/마트|슈퍼|편의점|생활|문구|꽃|반려|애견|고양이|PC|벌툰|보드카페/, '마트·생활', '#0E7490'],
+      [null, '밥·국물', '#D97742']
+    ]
+  };
+
+  function detailOf(p) {
+    if (p.category === 'se') {
+      var g = pGroups(p)[0];
+      return { key: g, label: g, color: groupColor(g) };
+    }
+    var rules = DETAIL_RULES[p.category];
+    if (!rules) return { key: p.category, label: p.sub_category || p.category, color: (CAT[p.category] || {}).color || '#0F6B43' };
+    var sub = p.sub_category || '';
+    for (var i = 0; i < rules.length; i++) {
+      if (!rules[i][0] || rules[i][0].test(sub)) return { key: rules[i][1], label: rules[i][1], color: rules[i][2] };
+    }
+    return { key: '기타', label: '기타', color: '#6B7A72' };
+  }
+
+  function detailList(cat) {
+    if (cat === 'se') return GROUPS.map(function (g) { return { key: g, label: g, color: groupColor(g) }; });
+    return (DETAIL_RULES[cat] || []).map(function (r) { return { key: r[1], label: r[1], color: r[2] }; });
+  }
+
+  /* 대분류 = 아이콘 모양. 흰색 아이콘을 마커 원 안에 그린다.
+     온가게(se)만 예외로 원 대신 하트를 쓰고, 하트 안쪽에 업종 기호를 넣는다. */
+  var ICONS = {
+    health: '<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" fill="#fff"/>',
+    /* 돌봄 = 손하트(🫶): 두 손이 아래에서 하트를 감싼 모양 */
+    care: '<g fill="#fff"><path d="M12 15.4C12 15.4 5.4 11.2 5.4 6.8 5.4 4.4 7.3 2.5 9.5 2.5 10.8 2.5 11.7 3.4 12 4.4 12.3 3.4 13.2 2.5 14.5 2.5 16.7 2.5 18.6 4.4 18.6 6.8 18.6 11.2 12 15.4 12 15.4Z"/>' +
+      '<path d="M3.3 10.9c-.3 2.9 1 5.6 3.4 7.2M20.7 10.9c.3 2.9-1 5.6-3.4 7.2" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M8.3 18.1 7.3 20.9M15.7 18.1 16.7 20.9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>',
+    repair: '<path d="M12 3 2.8 11.2h2.6V21h5.2v-4.7h2.8V21h5.2v-9.8h2.6L12 3Z" fill="#fff"/>',
+    shop: '<path d="M6.2 8.4h11.6a1 1 0 0 1 1 1l-.8 9.4a2 2 0 0 1-2 1.8H8a2 2 0 0 1-2-1.8L5.2 9.4a1 1 0 0 1 1-1Z" fill="#fff"/><path d="M9.2 8.4V6.6a2.8 2.8 0 0 1 5.6 0v1.8" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>',
+    se: '<path d="' + 'M15 27.4C15 27.4 2.4 18.9 2.4 11.1 2.4 6.4 5.9 3 9.6 3 12.1 3 14.3 4.5 15 6.4 15.7 4.5 17.9 3 20.4 3 24.1 3 27.6 6.4 27.6 11.1 27.6 18.9 15 27.4 15 27.4Z' + '" fill="#fff"/>'
+  };
+
+  /* 하트 마커(온가게) — 꽉 찬 하트 + 안쪽 업종 기호 */
+  var HEART_PATH = 'M15 27.4C15 27.4 2.4 18.9 2.4 11.1 2.4 6.4 5.9 3 9.6 3 12.1 3 14.3 4.5 15 6.4 15.7 4.5 17.9 3 20.4 3 24.1 3 27.6 6.4 27.6 11.1 27.6 18.9 15 27.4 15 27.4Z';
+  /* 온가게 생활 분야(업종) 6종 미니 기호 — 12×12 좌표계 */
+  var OG_SYMBOLS = {
+    '먹거리': '<path d="M1.2 5.5h9.6c0 3-2.15 5.4-4.8 5.4S1.2 8.5 1.2 5.5Z"/>' +
+      '<path d="M2.8 5.1c0-1.9 1.4-3.4 3.2-3.4s3.2 1.5 3.2 3.4" fill="none" stroke-width="1.2" stroke-linecap="round"/>',
+    '돌봄·건강': '<circle cx="6" cy="3.5" r="2"/>' +
+      '<path d="M6 6.4c-2.1 0-3.8 1.7-3.8 3.8 0 .9.7 1.6 1.6 1.6h4.4c.9 0 1.6-.7 1.6-1.6 0-2.1-1.7-3.8-3.8-3.8Z"/>',
+    '교육·문화': '<path d="M5.7 3.1C4.5 2.3 2.9 1.9 1.3 1.9v7.4c1.6 0 3.2.4 4.4 1.2V3.1Z"/>' +
+      '<path d="M6.3 3.1c1.2-.8 2.8-1.2 4.4-1.2v7.4c-1.6 0-3.2.4-4.4 1.2V3.1Z"/>',
+    '환경·생활': '<path d="M10.5 1.5C5.6 1.5 1.8 4.5 1.8 8.3c0 1.2.9 2.1 2.1 2.1 3.8 0 6.6-3.7 6.6-8.9Z"/>' +
+      '<path d="M1.9 11.4c1.3-2.9 3.2-5.2 5.9-7" fill="none" stroke-width="1.2" stroke-linecap="round"/>',
+    '일·디지털': '<rect x="2.2" y="2.4" width="7.6" height="5.6" rx="1.1"/>' +
+      '<rect x=".9" y="9" width="10.2" height="1.7" rx=".85"/>',
+    '그 밖에': '<circle cx="2.6" cy="6" r="1.15"/><circle cx="6" cy="6" r="1.15"/><circle cx="9.4" cy="6" r="1.15"/>'
+  };
+
+  function heartSVG(color, size, symbol, ring) {
+    var s = size || 30;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '" viewBox="0 0 30 30" aria-hidden="true">' +
+      '<path d="' + HEART_PATH + '" fill="' + color + '" stroke="#fff" stroke-width="' + (ring || 2.2) + '" stroke-linejoin="round"/>' +
+      (symbol ? '<g transform="translate(10.4 7.9) scale(.78)" fill="#fff" stroke="#fff" stroke-width="0">' + symbol + '</g>' : '') +
+      '</svg>';
+  }
+
+  function markerInline(p, size) {
+    var s = size || 30;
+    if (p.category === 'se') {
+      var g = pGroups(p)[0];
+      return heartSVG(groupColor(g), s, OG_SYMBOLS[g] || OG_SYMBOLS['그 밖에']);
+    }
+    var d = detailOf(p);
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '" viewBox="0 0 30 30" aria-hidden="true">' +
+      '<circle cx="15" cy="15" r="13" fill="' + d.color + '" stroke="#fff" stroke-width="2.6"/>' +
+      '<g transform="translate(6.8 6.8) scale(.68)">' + (ICONS[p.category] || ICONS.shop) + '</g></svg>';
+  }
+
+  function markerDataURI(p, size) {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(markerInline(p, size));
+  }
+
+  /* ---------------------------------------------------------------- 반응량·고정·마이페이지 키 */
+  var REACTKEY = 'issuljido.react.v1';
+  var PINKEY = 'issuljido.pins.v1';
+  var CHIPKEY = 'issuljido.chipsort.v1';
+  var MYKEY = 'issuljido.my.v1';
+  var FAVKEY = 'issuljido.favs.v1';
+  var RECKEY = 'issuljido.recent.v1';
+  var CAT_ORDER = ['se', 'health', 'care', 'repair', 'shop'];
+
+  function normalizeMy(v) {
+    v = v || {};
+    return {
+      dongs: Array.isArray(v.dongs) ? v.dongs : [],
+      cats: Array.isArray(v.cats) ? v.cats : [],
+      groups: Array.isArray(v.groups) ? v.groups : []
+    };
+  }
+  var MY = normalizeMy(lsGet(MYKEY, {}));
+
+  function getPins() {
+    var p = lsGet(PINKEY, {});
+    return { cat: Array.isArray(p.cat) ? p.cat : [], og: Array.isArray(p.og) ? p.og : [] };
+  }
+  function setPins(p) { lsSet(PINKEY, p); }
+  function isPinned(kind, key) { return getPins()[kind].indexOf(key) >= 0; }
+  function togglePin(kind, key) {
+    var p = getPins();
+    var i = p[kind].indexOf(key);
+    if (i >= 0) p[kind].splice(i, 1); else p[kind].push(key);
+    setPins(p);
+    return i < 0;
+  }
+
+  function seedReaction(kind, key) {
+    if (kind === 'cat') {
+      var n = key === 'all' ? PLACES.length : catCount(key);
+      var st = key === 'se' ? SE_PLACES.filter(function (p) { return p.og && p.og.story; }).length : 0;
+      return Math.round(n * (key === 'se' ? 1.8 : 0.62) + st * 1.2);
+    }
+    var cnt = ogGroupCount(key);
+    var story = SE_PLACES.filter(function (p) { return pGroups(p)[0] === key && p.og && p.og.story; }).length;
+    return Math.round(cnt * 1.2 + story * 1.5);
+  }
+  function reaction(kind, key) {
+    var live = lsGet(REACTKEY, {})[(kind === 'cat' ? 'c:' : 'g:') + key] || 0;
+    return seedReaction(kind, key) + live;
+  }
+  function bump(kind, key, n) {
+    if (!key) return;
+    var all = lsGet(REACTKEY, {});
+    var k = (kind === 'cat' ? 'c:' : 'g:') + key;
+    all[k] = (all[k] || 0) + (n || 1);
+    lsSet(REACTKEY, all);
+  }
+
+  function getFavs() { return lsGet(FAVKEY, []).filter(function (id) { return !!findPlace(id); }); }
+  function isFav(id) { return getFavs().indexOf(id) >= 0; }
+  function toggleFav(id) {
+    var list = getFavs();
+    var i = list.indexOf(id);
+    if (i >= 0) list.splice(i, 1); else list.unshift(id);
+    lsSet(FAVKEY, list);
+    var p = findPlace(id);
+    if (p) bump('cat', p.category, 3);
+    return i < 0;
+  }
+  function getRecent() { return lsGet(RECKEY, []).filter(function (id) { return !!findPlace(id); }); }
+  function pushRecent(id) {
+    var list = getRecent().filter(function (x) { return x !== id; });
+    list.unshift(id);
+    lsSet(RECKEY, list.slice(0, 12));
+  }
+
+  var STATE = {
+    mode: 'ongage', cat: 'all', dong: '', sub: '', sort: 'category', q: '', page: 1, sel: null,
+    ogGroup: '', ogDong: '', ogQ: '', pick: '', ogPage: 1, mine: false,
+    openOnly: false, ogStory: false, ogVerified: false, gmoney: false,
+    chipSort: lsGet(CHIPKEY, 'react')
+  };
+  var PAGE = 40;
+
+  /* ---------------------------------------------------------------- 사전계산 */
+  PLACES.forEach(function (p, i) {
+    p.__i = i;
+    p.__hay = [p.name, p.address, p.dong, p.sub_category, p.summary, (p.features || []).join(' ')]
+      .join(' ').toLowerCase();
+    var og = p.og || {};
+    p.__ogHay = [p.name, p.address, p.dong, p.sub_category, og.type, (og.groups || []).join(' '),
+      (og.works || []).join(' '), og.desc, og.story, og.legal_dong, og.area]
+      .join(' ').toLowerCase();
+    p.__yr = p.opened_at ? parseInt(String(p.opened_at).slice(0, 4), 10) : null;
+  });
+  var SE_PLACES = PLACES.filter(function (p) { return p.category === 'se'; });
+  var DONG_NAMES = (function () {
+    var s = {};
+    PLACES.forEach(function (p) { if (p.dong) s[p.dong] = (s[p.dong] || 0) + 1; });
+    return Object.keys(s).sort(function (a, b) {
+      var order = DONGS.map(function (d) { return d.n; });
+      var ia = order.indexOf(a), ib = order.indexOf(b);
+      if (ia < 0) ia = 99; if (ib < 0) ib = 99;
+      return ia - ib || a.localeCompare(b, 'ko');
+    });
+  })();
+
+  function catCount(k) {
+    if (k === 'all') return PLACES.length;
+    return PLACES.filter(function (p) { return p.category === k; }).length;
+  }
+  function ogGroupCount(g) {
+    return SE_PLACES.filter(function (p) {
+      if (!g) return true;
+      return ((p.og && p.og.groups) || []).indexOf(g) >= 0;
+    }).length;
+  }
+  function pGroups(p) { return (p.og && p.og.groups && p.og.groups.length) ? p.og.groups : ['그 밖에']; }
+  function groupColor(g) { return GROUP_COLORS[g] || '#6B7A72'; }
+
+  /* ---------------------------------------------------------------- 필터 */
+  function interestMatch(p) {
+    if (MY.dongs.length && MY.dongs.indexOf(p.dong) < 0) return false;
+    if (!MY.cats.length && !MY.groups.length) return true;
+    if (p.category === 'se') {
+      if (MY.cats.indexOf('se') >= 0) return true;
+      var gs = pGroups(p);
+      for (var i = 0; i < gs.length; i++) { if (MY.groups.indexOf(gs[i]) >= 0) return true; }
+      return false;
+    }
+    return MY.cats.indexOf(p.category) >= 0;
+  }
+  function mineConfigured() { return !!(MY.dongs.length || MY.cats.length || MY.groups.length); }
+  function mineOk(p) { return !STATE.mine || !mineConfigured() || interestMatch(p); }
+
+  function filtered() {
+    if (STATE.mode === 'ongage') {
+      var ot = tokens(STATE.ogQ);
+      return SE_PLACES.filter(function (p) {
+        if (STATE.gmoney && !p.gmoney) return false;
+        if (STATE.ogGroup && pGroups(p).indexOf(STATE.ogGroup) < 0) return false;
+        if (STATE.ogDong && p.dong !== STATE.ogDong) return false;
+        if (STATE.ogStory && !(p.og && p.og.story)) return false;
+        if (STATE.ogVerified && (p.og && p.og.approx)) return false;
+        if (!mineOk(p)) return false;
+        if (ot.length) {
+          for (var i = 0; i < ot.length; i++) { if (p.__ogHay.indexOf(ot[i]) < 0) return false; }
+        }
+        return true;
+      });
+    }
+    var toks = tokens(STATE.q);
+    return PLACES.filter(function (p) {
+      if (STATE.gmoney && !p.gmoney) return false;
+      if (STATE.cat !== 'all' && p.category !== STATE.cat) return false;
+      if (STATE.dong && p.dong !== STATE.dong) return false;
+      if (STATE.sub && p.sub_category !== STATE.sub) return false;
+      if (STATE.openOnly && !p.opened_at) return false;
+      if (!mineOk(p)) return false;
+      if (toks.length) {
+        for (var i = 0; i < toks.length; i++) { if (p.__hay.indexOf(toks[i]) < 0) return false; }
+      }
+      return true;
+    });
+  }
+
+  function favFirst(list) {
+    var favs = getFavs(), a = [], b = [];
+    list.forEach(function (p) { (favs.indexOf(p.id) >= 0 ? a : b).push(p); });
+    return a.concat(b);
+  }
+
+  function sorted(list) {
+    var out = list.slice();
+    if (STATE.mode === 'ongage') {
+      out.sort(function (a, b) {
+        var ga = GROUPS.indexOf(pGroups(a)[0]), gb = GROUPS.indexOf(pGroups(b)[0]);
+        if (ga < 0) ga = 99; if (gb < 0) gb = 99;
+        return ga - gb || a.name.localeCompare(b.name, 'ko');
+      });
+    } else if (STATE.sort === 'old') {
+      out.sort(function (a, b) { return (a.__yr || 9999) - (b.__yr || 9999); });
+    } else if (STATE.sort === 'new') {
+      out.sort(function (a, b) { return (b.__yr || 0) - (a.__yr || 0); });
+    } else if (STATE.sort === 'name') {
+      out.sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); });
+    } else if (STATE.sort === 'dong') {
+      var order = {};
+      DONGS.forEach(function (d, i) { order[d.n] = i; });
+      out.sort(function (a, b) {
+        var ia = order[a.dong] == null ? 99 : order[a.dong];
+        var ib = order[b.dong] == null ? 99 : order[b.dong];
+        return ia - ib || a.name.localeCompare(b.name, 'ko');
+      });
+    } else {
+      /* 온가게(가치소비) 콘텐츠를 먼저, 일반 동네가게·상점은 후순위로. */
+      var corder = { se: 0, health: 1, care: 2, repair: 3, shop: 4 };
+      out.sort(function (a, b) {
+        var ia = corder[a.category] == null ? 9 : corder[a.category];
+        var ib = corder[b.category] == null ? 9 : corder[b.category];
+        return ia - ib || a.name.localeCompare(b.name, 'ko');
+      });
+    }
+    if (STATE.mine) out = favFirst(out);
+    return out;
+  }
+
+  /* ---------------------------------------------------------------- 렌더: 칩·셀렉트 */
+  function chipOrder(kind) {
+    var keys = kind === 'cat' ? CAT_ORDER.slice() : GROUPS.slice();
+    var pins = getPins()[kind].filter(function (k) { return keys.indexOf(k) >= 0; });
+    var rest = keys.filter(function (k) { return pins.indexOf(k) < 0; });
+    var base = function (k) { return keys.indexOf(k); };
+    if (STATE.chipSort === 'react') {
+      rest.sort(function (a, b) { return reaction(kind, b) - reaction(kind, a) || base(a) - base(b); });
+    } else if (STATE.chipSort === 'count') {
+      rest.sort(function (a, b) {
+        var ca = kind === 'cat' ? catCount(a) : ogGroupCount(a);
+        var cb = kind === 'cat' ? catCount(b) : ogGroupCount(b);
+        return cb - ca || base(a) - base(b);
+      });
+    }
+    return pins.concat(rest);
+  }
+
+  function pinBtn(kind, key, label) {
+    return '<button class="chip-pin" type="button" data-pin-kind="' + kind + '" data-pin="' + esc(key) + '" ' +
+      'aria-pressed="' + isPinned(kind, key) + '" title="' + esc(label) + ' 앞쪽에 고정" aria-label="' + esc(label) + ' 카테고리 고정">📌</button>';
+  }
+
+  function renderChips() {
+    var el = $('#catChips');
+    if (!el) return;
+    var html = '<button class="chip" type="button" data-cat="all" aria-pressed="' + (STATE.cat === 'all') + '">' +
+      '전체 <span class="n">' + fmt(catCount('all')) + '</span></button>';
+    chipOrder('cat').forEach(function (k) {
+      var c = CAT[k];
+      if (!c) return;
+      html += '<span class="chip-cell' + (isPinned('cat', k) ? ' is-pinned' : '') + '">' +
+        '<button class="chip" type="button" data-cat="' + k + '" data-react="' + reaction('cat', k) + '" aria-pressed="' + (STATE.cat === k) + '">' +
+        '<span class="d" style="background:' + c.color + '"></span>' + c.icon + ' ' + c.label +
+        ' <span class="n">' + fmt(catCount(k)) + '</span></button>' + pinBtn('cat', k, c.label) + '</span>';
+    });
+    el.innerHTML = html;
+  }
+
+  function renderOgChips() {
+    var el = $('#ogChips');
+    if (!el) return;
+    var html = '<button class="chip" type="button" data-og="all" aria-pressed="' + (!STATE.ogGroup) + '">' +
+      '전체 <span class="n">' + fmt(SE_PLACES.length) + '</span></button>';
+    chipOrder('og').forEach(function (g) {
+      html += '<span class="chip-cell' + (isPinned('og', g) ? ' is-pinned' : '') + '">' +
+        '<button class="chip" type="button" data-og="' + esc(g) + '" data-react="' + reaction('og', g) + '" aria-pressed="' + (STATE.ogGroup === g) + '">' +
+        '<span class="d" style="background:' + groupColor(g) + '"></span>' + esc(g) +
+        ' <span class="n">' + fmt(ogGroupCount(g)) + '</span></button>' + pinBtn('og', g, g) + '</span>';
+    });
+    el.innerHTML = html;
+  }
+
+  function renderDongSelect() {
+    var sel = $('#dongSel');
+    if (sel) {
+      var html = '<option value="">전체 동네 (19)</option>';
+      DONG_NAMES.filter(function (d) { return d !== '미분류'; }).forEach(function (d) {
+        html += '<option value="' + esc(d) + '"' + (STATE.dong === d ? ' selected' : '') + '>' +
+          esc(d) + ' (' + fmt(PLACES.filter(function (p) { return p.dong === d; }).length) + ')</option>';
+      });
+      sel.innerHTML = html;
+    }
+    var ogSel = $('#ogDongSel');
+    if (ogSel) {
+      var counts = {};
+      SE_PLACES.forEach(function (p) { counts[p.dong] = (counts[p.dong] || 0) + 1; });
+      var oh = '<option value="">전체 동네</option>';
+      DONG_NAMES.forEach(function (d) {
+        if (!counts[d]) return;
+        oh += '<option value="' + esc(d) + '"' + (STATE.ogDong === d ? ' selected' : '') + '>' +
+          esc(d) + ' (' + fmt(counts[d]) + ')</option>';
+      });
+      ogSel.innerHTML = oh;
+    }
+    var rs = $('#rDong');
+    if (rs) {
+      var rh = '<option value="">동을 골라 주세요</option>';
+      DONG_NAMES.filter(function (d) { return d !== '미분류'; })
+        .forEach(function (d) { rh += '<option value="' + esc(d) + '">' + esc(d) + '</option>'; });
+      rs.innerHTML = rh;
+      if ($('#rDong').value) { /* 유지 */ }
+    }
+  }
+
+  function renderSubSelect() {
+    var sel = $('#subSel');
+    if (!sel) return;
+    var counts = {};
+    PLACES.forEach(function (p) {
+      if (STATE.cat !== 'all' && p.category !== STATE.cat) return;
+      if (STATE.dong && p.dong !== STATE.dong) return;
+      counts[p.sub_category] = (counts[p.sub_category] || 0) + 1;
+    });
+    var keys = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b, 'ko'); });
+    var html = '<option value="">세부 분류 전체</option>';
+    keys.slice(0, 80).forEach(function (k) {
+      html += '<option value="' + esc(k) + '"' + (STATE.sub === k ? ' selected' : '') + '>' +
+        esc(k) + ' (' + fmt(counts[k]) + ')</option>';
+    });
+    sel.innerHTML = html;
+    if (STATE.sub && !counts[STATE.sub]) { STATE.sub = ''; sel.value = ''; }
+  }
+
+  /* ---------------------------------------------------------------- 렌더: 카드 */
+  function openAge(p) {
+    if (!p.opened_at) return '';
+    var y = String(p.opened_at);
+    var yr = parseInt(y.slice(0, 4), 10);
+    var age = 2026 - yr;
+    var label = y.slice(0, 4) + '.' + y.slice(5, 7) + ' 개업';
+    return '<span class="tag age" title="인허가일 기준">' + label + (age >= 2 ? ' · ' + age + '년' : '') + '</span>';
+  }
+
+  function footLabel(p, c) {
+    if (p.og) return p.og.mark ? '온가게 · ' + (p.og.src === 'h' ? '해봄 공개자료' : (p.og.src === 'r' ? '협동조합 설립현황' : '있을지도')) : '사경단체';
+    if (c.label === p.sub_category) {
+      return (p.source || '').indexOf('haebom') === 0 ? '해봄 사경단체' : '카카오 로컬';
+    }
+    return c.label;
+  }
+
+  function favBtn(id, sm) {
+    var on = isFav(id);
+    return '<button class="fav-btn' + (on ? ' on' : '') + (sm ? ' sm' : '') + '" type="button" data-fav="' + esc(id) + '" ' +
+      'aria-pressed="' + on + '" aria-label="' + (on ? '단골에서 빼기' : '단골로 담기') + '" title="' + (on ? '단골에서 빼기' : '단골 온가게로 담기') + '">' +
+      '<svg viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" aria-hidden="true"><path d="M12 20.4 10.5 19C5.8 14.8 3 12.1 3 8.8 3 6 5.2 3.9 7.9 3.9c1.6 0 3 .7 4.1 2 1.1-1.3 2.5-2 4.1-2 2.7 0 4.9 2.1 4.9 4.9 0 3.3-2.8 6-7.5 10.2Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>';
+  }
+
+  function cardHTML(p) {
+    var c = CAT[p.category] || { label: p.category, color: '#666' };
+    var tel = p.phone ? '<a href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">' + esc(p.phone) + '</a>' : '<span class="muted">전화 없음</span>';
+    var tags = '';
+    if (p.opened_at) tags += openAge(p);
+    (p.features || []).slice(0, 4).forEach(function (f) { tags += '<span class="tag">' + esc(f) + '</span>'; });
+    var top = '<span class="badge ' + p.category + '">' + esc(p.category === 'se' ? '온가게' : p.sub_category) + '</span>';
+    if (p.category === 'se') top += '<span class="badge ogc">' + esc(p.sub_category) + '</span>';
+    if (p.gmoney) top += '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>';
+    if (p.og && p.og.mark) {
+      pGroups(p).slice(0, 2).forEach(function (g) {
+        top += '<span class="og-grp"><i style="background:' + groupColor(g) + '"></i>' + esc(g) + '</span>';
+      });
+    }
+    top += '<span class="dong-pill">' + esc(p.dong || '동 미확인') + '</span>' + favBtn(p.id);
+    var works = (p.og && p.og.works && p.og.works.length) ? p.og.works[0] : '';
+    var line = works
+      ? '<div class="line"><span class="k">하는 일</span><span>' + hl(works, STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</span></div>'
+      : '<div class="line"><span class="k">주소</span><span>' + hl(p.address || '주소 미확인 (동 대표좌표)', STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</span></div>';
+    return '<article class="pcard" role="button" tabindex="0" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 상세 보기">' +
+      '<div class="pcard-top">' + top + '</div>' +
+      '<h3>' + hl(p.name, STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</h3>' +
+      line +
+      (works ? '<div class="line"><span class="k">주소</span><span>' + esc(p.address || '동 대표좌표 (주소 미확인)') + '</span></div>' : '') +
+      '<div class="line"><span class="k">전화</span><span>' + tel + '</span></div>' +
+      (tags ? '<div class="tags">' + tags + '</div>' : '') +
+      '<div class="pcard-foot"><span class="muted">' + esc(footLabel(p, c)) + '</span>' +
+      (p.kakao_url ? '<a class="kakao" href="' + esc(p.kakao_url) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">카카오맵 ↗</a>' : '') +
+      '</div></article>';
+  }
+
+  var CURRENT = [];
+  function renderList() {
+    var list = sorted(filtered());
+    CURRENT = list;
+    var pg = STATE.mode === 'ongage' ? 'ogPage' : 'page';
+    if (STATE[pg] < 1) STATE[pg] = 1;
+    var shown = list.slice(0, STATE[pg] * PAGE);
+    var el = $('#cardList');
+    if (!list.length) {
+      el.innerHTML = '<div class="empty"><b>조건에 맞는 곳이 아직 없어요</b><p>검색어나 조건을 바꿔 보세요. 아는 곳이 없다면 <b>제보하기</b>로 직접 알려 주세요.</p></div>';
+      $('#moreWrap').hidden = true;
+    } else {
+      el.innerHTML = shown.map(cardHTML).join('');
+      $('#moreWrap').hidden = shown.length >= list.length;
+    }
+    $('#resCount').textContent = fmt(list.length) + '곳';
+    var ph = list.filter(function (p) { return p.phone; }).length;
+    if (STATE.mode === 'ongage') {
+      var st = list.filter(function (p) { return p.og && p.og.story; }).length;
+      $('#resSub').textContent = '이야기 ' + fmt(st) + ' · 연락처 ' + fmt(ph);
+    } else {
+      var op = list.filter(function (p) { return p.opened_at; }).length;
+      $('#resSub').textContent = '전화 ' + fmt(ph) + ' · 개업일 ' + fmt(op);
+    }
+    $('#mapCount').textContent = fmt(list.length) + '곳';
+    var ms = $('#mineSummary');
+    if (ms) {
+      if (STATE.mine && mineConfigured()) { ms.hidden = false; ms.textContent = '❤️ ' + mineSummaryText(); }
+      else ms.hidden = true;
+    }
+    renderFilterTags();
+    renderMyIfOpen();
+  }
+
+  function mineSummaryText() {
+    var parts = [];
+    if (MY.dongs.length) parts.push(MY.dongs.slice(0, 2).join('·') + (MY.dongs.length > 2 ? ' 외' : ''));
+    var labels = MY.groups.length ? MY.groups : MY.cats.map(function (k) { return CAT[k] ? CAT[k].label : k; });
+    if (labels.length) parts.push(labels.slice(0, 2).join('·') + (labels.length > 2 ? ' 외' : ''));
+    var se = SE_PLACES.filter(interestMatch).length;
+    var all = PLACES.filter(interestMatch).length;
+    return (parts.length ? parts.join(' · ') + ' 관심 기준 ' : '') + '추천 온가게 ' + fmt(se) + '곳' +
+      (all !== se ? ' · 생활지도 ' + fmt(all) + '곳' : '');
+  }
+
+  function renderFilterTags() {
+    var el = $('#filterTags');
+    var out = [];
+    if (STATE.mode === 'ongage') {
+      if (STATE.gmoney) out.push(['gmoney', '💳 광명사랑화폐 가맹점']);
+      if (STATE.ogGroup) out.push(['og', STATE.ogGroup]);
+      if (STATE.ogDong) out.push(['ogdong', STATE.ogDong]);
+      if (STATE.ogQ) out.push(['ogq', '"' + STATE.ogQ + '"']);
+      if (STATE.ogStory) out.push(['ogstory', '이야기 있는 곳']);
+      if (STATE.ogVerified) out.push(['ogverified', '위치 확인된 곳']);
+    } else {
+      if (STATE.gmoney) out.push(['gmoney', '💳 광명사랑화폐 가맹점']);
+      if (STATE.cat !== 'all') out.push(['cat', CAT[STATE.cat].label]);
+      if (STATE.dong) out.push(['dong', STATE.dong]);
+      if (STATE.sub) out.push(['sub', STATE.sub]);
+      if (STATE.openOnly) out.push(['open', '개업일 확인']);
+      if (STATE.q) out.push(['q', '"' + STATE.q + '"']);
+    }
+    el.innerHTML = out.map(function (o) {
+      return '<span class="ftag">' + esc(o[1]) + '<button type="button" data-clear="' + o[0] + '" aria-label="필터 해제">✕</button></span>';
+    }).join('');
+    $('#resetBtn').classList.toggle('on', STATE.mode !== 'ongage' && out.length > 0);
+    $('#ogResetBtn').classList.toggle('on', STATE.mode === 'ongage' && out.length > 0);
+  }
+
+  /* ---------------------------------------------------------------- 지도 */
+  var MAP = { mode: null, map: null, clusterer: null, markers: [], leaf: null, layer: null, tileErr: 0, ready: false, failed: false };
+
+  function markColor(p) { return detailOf(p).color; }
+
+  function initMap() {
+    if (MAP.mode === 'kakao') return true;
+    if (!(window.kakao && kakao.maps && window.__KAKAO_READY__)) return false;
+    try {
+      var c = META.center || { lat: 37.4483, lng: 126.8632 };
+      if (!MAP.map) {
+        MAP.map = new kakao.maps.Map($('#kakaoMap'), {
+          center: new kakao.maps.LatLng(c.lat, c.lng), level: 6
+        });
+        MAP.map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+      }
+      MAP.clusterer = new kakao.maps.MarkerClusterer({
+        map: MAP.map, averageCenter: true, minLevel: 6, disableClickZoom: false, gridSize: 62,
+        styles: [
+          { width: '34px', height: '34px', background: 'rgba(15,107,67,.92)', color: '#fff', textAlign: 'center',
+            lineHeight: '30px', fontSize: '11.5px', fontWeight: '800', borderRadius: '17px',
+            border: '2.5px solid #fff', boxShadow: '0 2px 8px rgba(9,35,20,.3)' },
+          { width: '42px', height: '42px', background: 'rgba(11,84,53,.94)', color: '#fff', textAlign: 'center',
+            lineHeight: '38px', fontSize: '12.5px', fontWeight: '800', borderRadius: '21px',
+            border: '2.5px solid #fff', boxShadow: '0 2px 8px rgba(9,35,20,.3)' },
+          { width: '50px', height: '50px', background: 'rgba(9,63,40,.96)', color: '#fff', textAlign: 'center',
+            lineHeight: '46px', fontSize: '13.5px', fontWeight: '800', borderRadius: '25px',
+            border: '2.5px solid #fff', boxShadow: '0 2px 8px rgba(9,35,20,.3)' }
+        ],
+        calculator: [10, 100, 1000]
+      });
+      MAP.mode = 'kakao';
+      MAP.ready = true;
+      $('#mapStatusTxt').textContent = '카카오맵 연결됨';
+      $('#mapStatus').classList.add('on');
+      setTimeout(function () { $('#mapStatus').classList.remove('on'); }, 2600);
+      $('#mapFallback').classList.remove('on');
+      return true;
+    } catch (e) {
+      MAP.ready = false;
+      return false;
+    }
+  }
+
+  /* 카카오 SDK를 못 쓸 때(키 도메인 미등록·오프라인) 실제 도로 지도로 보여 주는 보조 지도. */
+  function initLeaflet() {
+    if (MAP.mode === 'leaf') return true;
+    if (!window.L) return false;
+    try {
+      $('#kakaoMap').style.display = '';
+      $('#mapFallback').classList.remove('on');
+      if (!MAP.leaf) {
+        MAP.leaf = L.map($('#kakaoMap'), {
+          center: [META.center.lat, META.center.lng], zoom: 13, zoomControl: false,
+          attributionControl: true, preferCanvas: true, zoomSnap: 0.25, zoomDelta: 0.5
+        });
+        L.control.zoom({ position: 'bottomright' }).addTo(MAP.leaf);
+        var tiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19, subdomains: 'abc',
+          attribution: '© OpenStreetMap contributors · 장소 © Kakao Local'
+        });
+        tiles.on('tileerror', function () {
+          MAP.tileErr++;
+          if (MAP.tileErr >= 4 && MAP.mode === 'leaf') svgFallback('동 지도로 표시 중 (지도 타일 연결 안 됨)');
+        });
+        tiles.addTo(MAP.leaf);
+        // 동 경계(생활지도 맥락) — 클릭하면 그 동으로 필터.
+        var dg = L.layerGroup().addTo(MAP.leaf);
+        DONGS.forEach(function (d) {
+          if (!d.rings) return;
+          d.rings.forEach(function (ring) {
+            var poly = L.polygon(ring, {
+              color: '#0F6B43', weight: 1.1, opacity: 0.5, fillColor: '#0F6B43', fillOpacity: 0.035
+            });
+            poly.bindTooltip(d.n, { sticky: true, direction: 'center', opacity: 0.85 });
+            poly.on('click', function () {
+              if (STATE.mode === 'ongage') apply({ ogDong: STATE.ogDong === d.n ? '' : d.n });
+              else apply({ dong: STATE.dong === d.n ? '' : d.n, sub: '' });
+            });
+            dg.addLayer(poly);
+          });
+        });
+        MAP.layer = L.layerGroup().addTo(MAP.leaf);
+        MAP.leaf.on('zoomend', function () { updateMarkers(); });
+      }
+      MAP.mode = 'leaf';
+      MAP.failed = false;
+      $('#mapStatusTxt').textContent = '기본 지도 표시 중 (카카오맵 키 도메인 미등록)';
+      $('#mapStatus').classList.add('on');
+      setTimeout(function () { $('#mapStatus').classList.remove('on'); }, 4000);
+      setTimeout(function () {
+        try { MAP.leaf.invalidateSize(); } catch (e) {}
+        if (MAP.mode === 'leaf') fitAll();
+      }, 260);
+      if (!MAP.__resizeBound) {
+        MAP.__resizeBound = true;
+        var rt = null;
+        window.addEventListener('resize', function () {
+          clearTimeout(rt);
+          rt = setTimeout(function () {
+            if (MAP.mode === 'leaf' && MAP.leaf) { MAP.leaf.invalidateSize(); fitAll(); }
+            else if (MAP.mode === 'kakao' && MAP.map) { try { MAP.map.relayout(); fitAll(); } catch (e) {} }
+          }, 220);
+        });
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function svgFallback(msg) {
+    if (MAP.leaf) { try { MAP.leaf.remove(); } catch (e) {} MAP.leaf = null; }
+    MAP.mode = 'svg';
+    MAP.failed = true;
+    MAP.ready = false;
+    $('#mapFallback').classList.add('on');
+    $('#mapStatusTxt').textContent = msg || '동 지도로 표시 중';
+    $('#mapStatus').classList.add('on');
+    $('#kakaoMap').style.display = 'none';
+    renderDongMap();
+  }
+
+  function useFallback(msg) {
+    if (initLeaflet()) return;
+    svgFallback(msg);
+  }
+
+  function updateMarkers() {
+    if (MAP.mode === 'kakao' && MAP.clusterer) {
+      MAP.clusterer.clear();
+      MAP.markers = [];
+      var cache = {};
+      CURRENT.forEach(function (p) {
+        if (!p.lat || !p.lng) return;
+        /* 아이콘 = 대분류, 배경색 = 상세구분 */
+        var ck = p.category + '|' + detailOf(p).key;
+        if (!cache[ck]) {
+          cache[ck] = new kakao.maps.MarkerImage(markerDataURI(p, 30), new kakao.maps.Size(30, 30),
+            { offset: new kakao.maps.Point(15, 15) });
+        }
+        var m = new kakao.maps.Marker({
+          position: new kakao.maps.LatLng(p.lat, p.lng),
+          image: cache[ck], title: p.name
+        });
+        kakao.maps.event.addListener(m, 'click', function () { openModal(p.id, true); });
+        MAP.markers.push(m);
+      });
+      MAP.clusterer.addMarkers(MAP.markers);
+      paintGmoney();
+      return;
+    }
+    if (MAP.mode === 'leaf' && MAP.layer) {
+      MAP.layer.clearLayers();
+      var grp = [];
+      var addPin = function (p, size) {
+        var ic = L.divIcon({
+          className: 'mdiv',
+          html: '<span class="mi">' + markerInline(p, size) + '</span>',
+          iconSize: [size, size], iconAnchor: [size / 2, size / 2]
+        });
+        var cm = L.marker([p.lat, p.lng], { icon: ic, title: p.name, keyboard: false });
+        cm.bindTooltip(p.name, { direction: 'top', offset: [0, -size / 2 - 2], opacity: 0.95 });
+        cm.on('click', function () { openModal(p.id, false); });
+        grp.push(cm);
+      };
+      /* 화면 픽셀 기준으로 가까운 핀을 묶어 비슷한 곳이 겹쳐 보이지 않게 한다. */
+      var z = MAP.leaf.getZoom(), cell = 46, buckets = {};
+      CURRENT.forEach(function (p) {
+        if (!p.lat || !p.lng) return;
+        var pt = MAP.leaf.project([p.lat, p.lng], z);
+        var k = Math.floor(pt.x / cell) + ':' + Math.floor(pt.y / cell);
+        (buckets[k] = buckets[k] || []).push(p);
+      });
+      Object.keys(buckets).forEach(function (k) {
+        var g = buckets[k];
+        if (g.length >= 4) {
+          var cIc = L.divIcon({
+            className: 'mdiv',
+            html: '<span class="mcluster">' + g.length + '</span>',
+            iconSize: [34, 34], iconAnchor: [17, 17]
+          });
+          var center = g.reduce(function (a, p) { return [a[0] + p.lat / g.length, a[1] + p.lng / g.length]; }, [0, 0]);
+          var cm2 = L.marker(center, { icon: cIc, title: g.length + '곳이 모여 있습니다', keyboard: false });
+          cm2.on('click', function () {
+            MAP.leaf.setView(center, Math.min(17, MAP.leaf.getZoom() + 2));
+          });
+          grp.push(cm2);
+        } else {
+          g.forEach(function (p) { addPin(p, 26); });
+        }
+      });
+      grp.forEach(function (m) { MAP.layer.addLayer(m); });
+      paintGmoney();
+      return;
+    }
+    renderDongMap();
+  }
+
+  /* ---------------------------------------------------------------- 광명사랑화폐 가맹점 레이어 */
+  var GM = { loaded: false, loading: false, err: null, data: null, leafLayer: null, kakao: [], count: 0 };
+
+  function gmAvailable() { return !!(GMD && (GMD.total | 0) > 0); }
+
+  function syncGmoneyBtns() {
+    ['#gmoneyBtn', '#gmoneyBtnOg'].forEach(function (s) {
+      var b = $(s);
+      if (!b) return;
+      if (!gmAvailable()) { b.hidden = true; return; }
+      b.hidden = false;
+      b.setAttribute('aria-pressed', String(!!STATE.gmoney));
+      var n = b.querySelector('.n');
+      if (n) n.textContent = fmt(GMD.matched || 0);
+    });
+  }
+
+  function gmFetch() {
+    if (GM.loaded || GM.loading) return;
+    if (!window.fetch) { GM.err = 'fetch 미지원'; return; }
+    GM.loading = true;
+    fetch('data/gmoney.json', { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      GM.data = d;
+      GM.loaded = true;
+      GM.loading = false;
+      GM.err = null;
+      paintGmoney();
+      if (GM.wantedToast) {
+        GM.wantedToast = false;
+        toast('광명사랑화폐 가맹점 ' + fmt((d.places || []).length) + '곳을 지도에 표시합니다.');
+      }
+    }).catch(function (e) {
+      GM.loading = false;
+      GM.err = String((e && e.message) || e);
+      toast('광명사랑화폐 가맹점 자료를 불러오지 못했습니다. 잠시 뒤 다시 켜 주세요.');
+    });
+  }
+
+  function gmZoom() {
+    if (MAP.mode === 'leaf' && MAP.leaf) return MAP.leaf.getZoom();
+    if (MAP.mode === 'kakao' && MAP.map) return Math.max(8, 17 - MAP.map.getLevel());
+    return 11;
+  }
+
+  /* 같은 칸에 모인 가맹점을 하나의 점으로 묶어 지도가 무거워지지 않게 한다. */
+  function gmCells() {
+    var pts = (GM.data && GM.data.places) || [];
+    var z = gmZoom();
+    var cell = 0.0016 * Math.pow(2, Math.max(0, Math.min(4, 14 - z)));
+    var buckets = {}, out = [];
+    pts.forEach(function (p) {
+      var la = +p.y, ln = +p.x;
+      if (!la || !ln) return;
+      var k = Math.round(la / cell) + ':' + Math.round(ln / cell);
+      var b = buckets[k] || (buckets[k] = { lat: 0, lng: 0, n: 0 });
+      b.lat += la;
+      b.lng += ln;
+      b.n++;
+    });
+    Object.keys(buckets).forEach(function (k) {
+      var b = buckets[k];
+      out.push({ lat: b.lat / b.n, lng: b.lng / b.n, n: b.n, cell: cell });
+    });
+    return out;
+  }
+
+  function gmClear() {
+    if (GM.leafLayer) { try { GM.leafLayer.clearLayers(); } catch (e) {} }
+    GM.kakao.forEach(function (c) { try { c.setMap(null); } catch (e) {} });
+    GM.kakao = [];
+    GM.count = 0;
+  }
+
+  function paintGmoney() {
+    if (!STATE.gmoney) {
+      gmClear();
+      if (MAP.mode === 'svg') renderDongMap();
+      return;
+    }
+    if (!GM.loaded) { gmFetch(); return; }
+    var cells = gmCells();
+    GM.count = cells.length;
+    if (MAP.mode === 'kakao' && MAP.map) {
+      gmClear();
+      GM.kakao = cells.map(function (c) {
+        var cir = new kakao.maps.Circle({
+          center: new kakao.maps.LatLng(c.lat, c.lng),
+          radius: Math.max(24, c.cell * 111000 * 0.5),
+          strokeWeight: 0, fillColor: '#C2410C', fillOpacity: 0.42
+        });
+        cir.setMap(MAP.map);
+        return cir;
+      });
+      return;
+    }
+    if (MAP.mode === 'leaf' && MAP.leaf) {
+      if (!GM.leafLayer) GM.leafLayer = L.layerGroup().addTo(MAP.leaf);
+      GM.leafLayer.clearLayers();
+      cells.forEach(function (c) {
+        var dot = L.circleMarker([c.lat, c.lng], {
+          radius: Math.min(11, 2.6 + Math.sqrt(c.n) * 1.1), stroke: false,
+          fillColor: '#C2410C', fillOpacity: 0.55
+        });
+        dot.bindTooltip('광명사랑화폐 가맹점 ' + fmt(c.n) + '곳', { direction: 'top', opacity: 0.95 });
+        GM.leafLayer.addLayer(dot);
+      });
+      return;
+    }
+    renderDongMap();
+  }
+
+  function toggleGmoney() {
+    if (!gmAvailable()) { toast('광명사랑화폐 가맹점 자료가 아직 없습니다.'); return; }
+    STATE.gmoney = !STATE.gmoney;
+    GM.wantedToast = STATE.gmoney && !GM.loaded;
+    syncGmoneyBtns();
+    if (STATE.gmoney) gmFetch();
+    apply({});
+    toast(STATE.gmoney ? '광명사랑화폐 가맹점만 골라 보고, 지도에 가맹점 점을 표시합니다.' : '광명사랑화폐 필터를 껐습니다.');
+  }
+
+  function fitAll() {
+    var pts = CURRENT.filter(function (p) { return p.lat && p.lng; });
+    if (MAP.mode === 'kakao') {
+      if (!MAP.map) return;
+      if (!pts.length) { var c = META.center; MAP.map.setCenter(new kakao.maps.LatLng(c.lat, c.lng)); return; }
+      var b = new kakao.maps.LatLngBounds();
+      pts.forEach(function (p) { b.extend(new kakao.maps.LatLng(p.lat, p.lng)); });
+      MAP.map.setBounds(b, 40, 40, 40, 40);
+      return;
+    }
+    if (MAP.mode === 'leaf' && MAP.leaf) {
+      if (!pts.length) { MAP.leaf.setView([META.center.lat, META.center.lng], 13); return; }
+      var lb = L.latLngBounds(pts.map(function (p) { return [p.lat, p.lng]; }));
+      MAP.leaf.fitBounds(lb, { padding: [30, 30], maxZoom: 16 });
+    }
+  }
+
+  /* ---------------------------------------------------------------- SVG 동 지도 */
+  function svgProj(lat, lng) {
+    var b = META.bounds || {};
+    if (!b.north || !b.east) return [NaN, NaN];
+    var W = 660, PAD = 18;
+    var cos = Math.cos(((b.north + b.south) / 2) * Math.PI / 180);
+    var K = (W - 2 * PAD) / ((b.east - b.west) * cos);
+    return [(lng - b.west) * cos * K + PAD, (b.north - lat) * K + PAD];
+  }
+
+  function renderDongMap() {
+    var svg = $('#mapSvg');
+    if (!svg || !DONGS.length) return;
+    var counts = {};
+    CURRENT.forEach(function (p) { counts[p.dong] = (counts[p.dong] || 0) + 1; });
+    var max = 1;
+    Object.keys(counts).forEach(function (k) { if (counts[k] > max) max = counts[k]; });
+    var html = '';
+    DONGS.forEach(function (d) {
+      var c = counts[d.n] || 0;
+      var t = max > 0 ? c / max : 0;
+      var fill = c === 0 ? '#E8E4DA' : 'rgba(15,107,67,' + (0.16 + 0.62 * Math.sqrt(t)).toFixed(2) + ')';
+      var sel = (STATE.mode === 'ongage' ? STATE.ogDong : STATE.dong) === d.n ? ' is-sel' : '';
+      html += '<path class="dong' + sel + '" data-dong="' + esc(d.n) + '" d="' + d.path + '" style="--f:' + fill + '">' +
+        '<title>' + esc(d.n) + ' ' + fmt(c) + '곳</title></path>';
+    });
+    DONGS.forEach(function (d) {
+      var c = counts[d.n] || 0;
+      var r = c ? 6 + Math.sqrt(c) * 1.35 : 0;
+      if (c) {
+        html += '<circle class="bub" cx="' + d.cx + '" cy="' + d.cy + '" r="' + r.toFixed(1) + '"></circle>';
+        html += '<text class="bub-t" x="' + d.cx + '" y="' + d.cy + '">' + (c > 999 ? '999+' : c) + '</text>';
+        html += '<text class="dlab" x="' + d.cx + '" y="' + (d.cy + r + 13) + '" text-anchor="middle">' + esc(d.n) + '</text>';
+      } else {
+        html += '<text class="dlab" x="' + d.cx + '" y="' + d.cy + '" text-anchor="middle" opacity=".75">' + esc(d.n) + '</text>';
+      }
+    });
+    if (STATE.gmoney && GM.loaded) {
+      var dots = [];
+      gmCells().forEach(function (c) {
+        var xy = svgProj(c.lat, c.lng);
+        if (!isFinite(xy[0]) || !isFinite(xy[1])) return;
+        dots.push('<circle class="gm-dot" cx="' + xy[0].toFixed(1) + '" cy="' + xy[1].toFixed(1) +
+          '" r="' + (1.6 + Math.min(3.4, Math.sqrt(c.n) * 0.8)).toFixed(1) + '">' +
+          '<title>광명사랑화폐 가맹점 ' + fmt(c.n) + '곳</title></circle>');
+      });
+      if (dots.length) html += '<g class="gm-layer" fill="#C2410C" fill-opacity=".55">' + dots.join('') + '</g>';
+    }
+    svg.innerHTML = html;
+  }
+
+  /* ---------------------------------------------------------------- 모달 */
+  function dirLinks(p) {
+    var nm = encodeURIComponent(p.name);
+    return '<div class="dir-links">' +
+      (p.kakao_url ? '<a class="kakao" href="' + esc(p.kakao_url) + '" target="_blank" rel="noopener">카카오맵 상세 ↗</a>' : '') +
+      '<a href="https://map.kakao.com/link/to/' + nm + ',' + p.lat + ',' + p.lng + '" target="_blank" rel="noopener">길찾기 ↗</a>' +
+      (p.og && p.og.home ? '<a href="' + esc(p.og.home) + '" target="_blank" rel="noopener">누리집 ↗</a>' : '') +
+      (p.haebom_url ? '<a href="' + esc(p.haebom_url) + '" target="_blank" rel="noopener">해봄 원문 ↗</a>' : '') +
+      '</div>';
+  }
+
+  function findPlace(id) {
+    for (var i = 0; i < PLACES.length; i++) if (PLACES[i].id === id) return PLACES[i];
+    return null;
+  }
+
+  function openModal(id, fromMap) {
+    var p = findPlace(id);
+    if (!p) return;
+    STATE.sel = id;
+    var c = CAT[p.category] || { label: p.category };
+    var og = p.og || null;
+    $('#mMeta').innerHTML = '<span class="badge ' + p.category + '">' + esc(c.label) + '</span>' +
+      '<span class="badge" style="background:#EEF1F0;color:#4B5C54">' + esc(p.sub_category) + '</span>' +
+      (og && og.mark ? '<span class="badge og">온가게</span>' : '') +
+      (og && !og.mark ? '<span class="badge ogc">온가게 후보</span>' : '') +
+      (p.gmoney ? '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>' : '') +
+      (p.verified ? '' : '<span class="badge" style="background:#FBF1E8;color:#8A5124">동 대표좌표</span>');
+    $('#mTitle').textContent = p.name;
+    $('#mSub').innerHTML = '<span>' + esc(p.dong || '동 미확인') + '</span><span>' + esc(p.address || '주소 미확인') + '</span>';
+
+    var kv = '<dl class="kv">' +
+      '<dt>분야</dt><dd>' + esc(c.label) + ' · ' + esc(p.sub_category) + '</dd>' +
+      '<dt>행정동</dt><dd>' + esc(p.dong || '미확인') + '</dd>' +
+      '<dt>주소</dt><dd>' + esc(p.address || '미확인') + '</dd>' +
+      '<dt>개업일</dt><dd>' + (p.opened_at ? esc(p.opened_at.replace(/-/g, '.').replace(/\.(\d{2})$/, function (m, x) { return ' ' + x; })) + ' <span class="muted">(인허가일)</span>' : '<span class="muted">미확인 — 제보로 채울 수 있어요</span>') + '</dd>' +
+      '<dt>전화</dt><dd>' + (p.phone ? '<a class="tel-link" href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">📞 ' + esc(p.phone) + '</a>' : '<span class="muted">미확인</span>') + '</dd>' +
+      (p.gmoney ? '<dt>광명사랑화폐</dt><dd><b>가맹점</b>' + (p.gmoney_type ? ' <span class="muted">· ' + esc(p.gmoney_type) + '</span>' : '') + (GMD.stdDate ? ' <span class="muted">(' + esc(GMD.stdDate) + ' 기준)</span>' : '') + '</dd>' : '') +
+      '</dl>';
+    var html = '<div class="sec"><h3>기본 정보</h3>' + kv + '</div>';
+
+    if (og) {
+      var grpTags = pGroups(p).map(function (g) {
+        return '<span class="og-grp"><i style="background:' + groupColor(g) + '"></i>' + esc(g) + '</span>';
+      }).join(' ');
+      html += '<div class="sec"><h3>어떤 온가게인가요</h3>' +
+        (og.desc ? '<p style="font-size:12.5px;line-height:1.7;color:var(--ink-2)">' + esc(og.desc) + '</p>' : '') +
+        '<div class="tags" style="margin-top:7px">' + grpTags + '</div>' +
+        (og.works && og.works.length ? '<div style="margin-top:8px"><span class="k" style="font-size:10.5px;font-weight:800;color:var(--brand)">이런 일을 합니다</span><ul class="plain" style="margin:4px 0 0;padding-left:16px;font-size:12px;line-height:1.65;color:var(--ink-2)">' +
+          og.works.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '') +
+        '</div>';
+      html += '<div class="sec og-story-block"><h3>온가게 이야기</h3>' +
+        (og.story ? '<p class="k">' + (og.src === 'h' ? '해봄에 공개된 미션' : '이루고 싶은 가치') + '</p><p>' + esc(og.story) + '</p>'
+          : '<p class="muted" style="font-size:12px;line-height:1.7">아직 이야기가 올라오지 않았습니다. 이 온가게가 왜 시작했고 무엇을 소중히 여기는지, 담당자가 직접 들려주는 자리입니다.</p>') +
+        (og.addr ? '<p class="k" style="margin-top:8px">찾아가는 길</p><p style="font-size:12px;color:var(--ink-2)">' + esc(og.addr) + '</p>' : '') +
+        (og.approx ? '<p class="mini-hint">주소가 확인되지 않아 동 대표 좌표로 표시했습니다.</p>' : '') +
+        '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button class="btn btn-ghost btn-sm" type="button" data-ognews="' + esc(p.name) + '">오늘 소식 남기기</button>' +
+        '</div></div>';
+      if (OG.types && OG.types[og.type]) {
+        html += '<div class="sec"><h3>' + esc(og.type) + '란?</h3><p style="font-size:12px;line-height:1.7;color:var(--ink-2)">' + esc(OG.types[og.type]) + '</p></div>';
+      }
+      html += '<div class="sec"><h3>출처</h3><p class="mini-hint">' +
+        (og.src === 'h' ? '소개와 하는 일은 해봄(haebom.it)에 공개된 내용을 가져왔습니다.' :
+          og.src === 'r' ? '협동조합 설립 신고 자료에 있는 기본 정보입니다. 아직 담당자가 확인하지 않은 곳이라 지금은 운영하지 않을 수도 있습니다.' :
+            '있을지도 생활지도에서 모은 정보입니다.') + '</p></div>';
+    }
+
+    if ((p.features || []).length) {
+      html += '<div class="sec"><h3>특징</h3><div class="tags">' +
+        p.features.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div></div>';
+    }
+    if (p.summary) html += '<div class="sec"><h3>소개</h3><p style="font-size:12.5px;line-height:1.7;color:var(--ink-2)">' + esc(p.summary) + '</p></div>';
+    html += '<div class="sec"><h3>길찾기·원문</h3>' + dirLinks(p) + '</div>';
+    $('#mBody').innerHTML = html;
+
+    var m = $('#modal'); m.hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('#mClose').focus();
+    pushRecent(p.id);
+    bump('cat', p.category, 1);
+    if (p.category === 'se') bump('og', pGroups(p)[0], 2);
+    syncFavBtn();
+    renderMyIfOpen();
+    if (fromMap && MAP.mode === 'kakao' && MAP.map && p.lat) {
+      MAP.map.panTo(new kakao.maps.LatLng(p.lat, p.lng));
+    }
+    $$('.pcard').forEach(function (el) { el.classList.toggle('is-active', el.dataset.id === id); });
+  }
+
+  function closeModal() {
+    $('#modal').hidden = true;
+    document.body.style.overflow = '';
+    $$('.pcard').forEach(function (el) { el.classList.remove('is-active'); });
+  }
+
+  function syncFavBtn() {
+    var b = $('#mFav');
+    if (!b) return;
+    var on = STATE.sel ? isFav(STATE.sel) : false;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.lastChild.nodeValue = on ? ' 단골에서 빼기' : ' 단골로 담기';
+  }
+
+  /* ---------------------------------------------------------------- 제보 */
+  var RKEY = 'issuljido.reports.v2';
+  function getReports() {
+    try { return JSON.parse(localStorage.getItem(RKEY) || '[]'); } catch (e) { return []; }
+  }
+  function setReports(r) {
+    try { localStorage.setItem(RKEY, JSON.stringify(r)); } catch (e) {}
+    renderReports();
+  }
+  function renderReports() {
+    var list = getReports();
+    $('#repCount').textContent = list.length;
+    $('#tabRepNum').textContent = list.length;
+    $('#repSub').textContent = list.length ? '이 브라우저에만 저장되어 있습니다. JSON으로 내려받아 회의 자료로 쓸 수 있어요.' : '아직 남긴 제보가 없습니다.';
+    var el = $('#repList');
+    if (!list.length) {
+      el.innerHTML = '<div class="rep-empty"><b>첫 제보를 기다리고 있어요</b><p>지도에 없는 단골 가게·단체를 알려 주세요.</p></div>';
+      return;
+    }
+    el.innerHTML = list.slice().reverse().map(function (r) {
+      var c = CAT[r.cat] || { label: r.cat || '기타' };
+      return '<div class="rep" data-rid="' + esc(r.id) + '">' +
+        '<div class="rep-top"><span class="rep-kind">' + esc(c.label) + '</span>' +
+        '<span class="where">' + esc(r.dong || '') + '</span></div>' +
+        '<h4>' + esc(r.name) + (r.opened_at ? ' <span class="tag age">' + esc(r.opened_at) + ' 개업</span>' : '') + '</h4>' +
+        (r.address ? '<p class="muted" style="font-size:11.5px">' + esc(r.address) + '</p>' : '') +
+        (r.phone ? '<p style="font-size:11.5px"><a href="tel:' + esc(r.phone.replace(/[^0-9+]/g, '')) + '">' + esc(r.phone) + '</a></p>' : '') +
+        (r.features && r.features.length ? '<div class="tags" style="margin-top:5px">' + r.features.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div>' : '') +
+        '<p>' + esc(r.text) + '</p>' +
+        '<div class="rep-meta"><span>' + esc(r.when) + '</span><button class="rep-del" type="button" data-del="' + esc(r.id) + '">삭제</button></div>' +
+        '</div>';
+    }).join('');
+  }
+
+  /* ---------------------------------------------------------------- 온가게: 소식·투표·의견 */
+  var NKEY = 'issuljido.ongage.news.v1';
+  var MKEY = 'issuljido.ongage.mark.v1';
+  var SKEY = 'issuljido.ongage.survey.v1';
+  var NEWS_KINDS = ['오늘 마감·품절', '휴무 안내', '새 상품·메뉴', '행사·모집'];
+
+  function lsGet(k, dflt) {
+    try { return JSON.parse(localStorage.getItem(k) || 'null') || dflt; } catch (e) { return dflt; }
+  }
+  function lsSet(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+  function nowText() {
+    var d = new Date();
+    var z = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes());
+  }
+
+  function getNews() { return lsGet(NKEY, []); }
+  function renderNews() {
+    var el = $('#ogNews');
+    if (!el) return;
+    var items = getNews().slice().reverse();
+    var ex = '<div class="ncard is-ex"><p class="nh"><span class="nk k0">오늘 마감·품절</span><span class="nd">예시</span></p>' +
+      '<p class="nw">○○반찬 협동조합</p><p>오늘 반찬은 모두 나갔습니다. 내일 오전 10시에 새 반찬으로 다시 만나요.</p></div>';
+    if (!items.length) {
+      el.innerHTML = ex + '<p class="mini-hint">아직 올라온 소식이 없습니다. 위 예시처럼 담당자·이웃이 남긴 소식이 여기에 최신순으로 보입니다.</p>';
+      $('#ogNewsCnt').textContent = '0건';
+      return;
+    }
+    el.innerHTML = items.map(function (n) {
+      var ki = NEWS_KINDS.indexOf(n.kind);
+      return '<div class="ncard"><p class="nh"><span class="nk k' + (ki < 0 ? 4 : ki) + '">' + esc(n.kind || '소식') + '</span>' +
+        '<span class="nd">' + esc(n.when || '') + '</span></p>' +
+        '<p class="nw">' + esc(n.name) + '</p><p>' + esc(n.text) + '</p>' +
+        '<p class="mini-hint" style="margin-top:4px">이 브라우저에만 저장된 소식입니다. <button type="button" class="rep-del" data-ognews-del="' + esc(n.id) + '">삭제</button></p>' +
+        '</div>';
+    }).join('') + ex;
+    $('#ogNewsCnt').textContent = items.length + '건';
+  }
+
+  function renderMarks() {
+    var el = $('#markPicks');
+    if (!el) return;
+    var voted = lsGet(MKEY, null);
+    var marks = OG.marks || [];
+    el.innerHTML = marks.map(function (m, i) {
+      var on = voted ? voted.label === m.label : STATE.pick === m.label;
+      return '<button type="button" class="pick" data-mark="' + esc(m.label) + '" aria-pressed="' + on + '"' + (voted ? ' disabled' : '') + '>' +
+        m.svg + '<b>' + esc(m.name || m.label.replace(/^\d+\.\s*/, '')) + '</b><span>' + esc(m.sub || '') + '</span></button>';
+    }).join('');
+    var btn = $('#markVoteBtn');
+    if (voted) {
+      btn.disabled = true;
+      btn.textContent = '투표했어요 ✓';
+      var msg = $('#markMsg');
+      msg.hidden = false;
+      msg.textContent = '“' + (voted.name || voted.label.replace(/^\d+\.\s*/, '')) + '”에 투표하셨습니다. 고맙습니다. 지금은 이 브라우저에만 저장되며, 모인 투표는 의견 내려받기로 회의 자료에 쓸 수 있습니다.';
+    } else {
+      var any = !!STATE.pick;
+      btn.disabled = !any;
+      btn.textContent = any ? '이 마크에 투표하기' : '그림을 먼저 골라 주세요';
+    }
+  }
+
+  function renderSurvey() {
+    var sv = OG.survey || {};
+    var voted = lsGet(SKEY, null);
+    $$('#ogSurvey .opts[data-m]').forEach(function (o) {
+      var k = o.dataset.m;
+      var opts = sv[k] || [];
+      o.innerHTML = opts.map(function (t, i) {
+        var id = 'og-' + k + '-' + i;
+        return '<label class="opt" for="' + id + '"><input type="checkbox" name="' + k + '" value="' + esc(t) + '" id="' + id + '"' +
+          (voted && voted[k] && voted[k].indexOf(t) >= 0 ? ' checked' : '') + '><span>' + esc(t) + '</span></label>';
+      }).join('');
+    });
+    var seg = $('#ogSurvey .seg[data-q="pass"]');
+    if (seg) {
+      var opts2 = sv.pass || [];
+      seg.innerHTML = opts2.map(function (t, i) {
+        var id = 'og-pass-' + i;
+        return '<label for="' + id + '"><input type="radio" name="pass" value="' + esc(t) + '" id="' + id + '"' +
+          (voted && voted.pass === t ? ' checked' : '') + '><span>' + esc(t) + '</span></label>';
+      }).join('');
+    }
+    if (voted) {
+      $('#ogSurvey').hidden = true;
+      var done = $('#ogDone');
+      done.hidden = false;
+      $('#ogDoneMsg').textContent = '이 브라우저에 의견을 저장했습니다. 더 쓰기 좋게 고치는 데 쓰겠습니다.';
+      $('#ogSum').textContent = [
+        voted.good && voted.good.length ? '쓸모 있었던 것: ' + voted.good.join(', ') : '',
+        voted.want && voted.want.length ? '더 있었으면 하는 것: ' + voted.want.join(', ') : '',
+        voted.pass ? '온가게 패스: ' + voted.pass : '',
+        voted.wish ? '고칠 점: ' + voted.wish : ''
+      ].filter(Boolean).join(' · ');
+    }
+  }
+
+  function ogStats() {
+    var el = $('#ogStats');
+    if (!el) return;
+    var withStory = SE_PLACES.filter(function (p) { return p.og && p.og.story; }).length;
+    var verified = SE_PLACES.filter(function (p) { return !(p.og && p.og.approx); }).length;
+    var onAll = STATE.mode === 'ongage' && !STATE.ogGroup && !STATE.ogDong && !STATE.ogQ && !STATE.ogStory && !STATE.ogVerified;
+    el.innerHTML =
+      '<button class="og-stat" type="button" data-kpi="og" aria-pressed="' + onAll + '" title="온가게 전체 보기"><b>' + fmt(SE_PLACES.length) + '</b><span>온가게</span></button>' +
+      '<button class="og-stat" type="button" data-kpi="story" aria-pressed="' + (STATE.mode === 'ongage' && STATE.ogStory) + '" title="이야기가 올라온 온가게만 보기"><b>' + fmt(withStory) + '</b><span>올라온 이야기</span></button>' +
+      '<button class="og-stat" type="button" data-kpi="verified" aria-pressed="' + (STATE.mode === 'ongage' && STATE.ogVerified) + '" title="위치가 확인된 온가게만 보기"><b>' + fmt(verified) + '</b><span>위치 확인</span></button>';
+  }
+
+  /* 온가게 생활 분야(업종)별 숫자 박스 — 누르면 바로 그 분야로 걸러 봅니다. */
+  function ogFieldStats() {
+    var el = $('#ogFieldStats');
+    if (!el) return;
+    el.innerHTML = GROUPS.map(function (g) {
+      var on = STATE.mode === 'ongage' && STATE.ogGroup === g;
+      return '<button class="og-field" type="button" data-kpi-group="' + esc(g) + '" aria-pressed="' + on + '" title="' + esc(g) + ' 온가게만 보기">' +
+        '<span class="og-field-heart" aria-hidden="true">' + heartSVG(groupColor(g), 22, OG_SYMBOLS[g] || OG_SYMBOLS['그 밖에'], 2.6) + '</span>' +
+        '<span class="og-field-t"><b>' + fmt(ogGroupCount(g)) + '</b><i>' + esc(g) + '</i></span></button>';
+    }).join('');
+  }
+
+  function renderDash() { hero(); ogStats(); ogFieldStats(); }
+
+  function renderStories() {
+    var el = $('#ogStories');
+    if (!el) return;
+    var story = SE_PLACES.filter(function (p) { return p.og && p.og.story; });
+    var html = '<div class="scard" style="border-style:dashed"><p class="tagline">실제 온가게가 아니라, 이야기가 이렇게 실린다는 것을 보여 주는 예시입니다.</p>' +
+      '<h3 class="st" style="font-size:13.5px;font-weight:800;letter-spacing:-.02em">“혼자 드시는 저녁이 없도록”</h3>' +
+      '<p class="meta">○○반찬 협동조합 · 먹거리</p>' +
+      '<p class="k">이 일을 시작한 계기</p><p>동네 경로당에서 봉사하다가, 저녁을 거르시는 어르신이 생각보다 많다는 걸 알았습니다. 반찬 몇 가지만 있어도 밥은 드신다는 말을 듣고, 이웃 다섯 명이 모여 반찬을 만들기 시작했습니다.</p>' +
+      '<p class="k">이루고 싶은 가치</p><p>끼니를 거르는 이웃이 줄어드는 것이 우리의 성적표입니다. 반찬을 사 가시면 그만큼 어르신 댁에 반찬이 갑니다.</p>' +
+      '<p class="k">주민에게 전하는 한마디</p><p>퇴근길에 들러 주세요. 오늘 만든 반찬이 가장 맛있습니다.</p></div>';
+    html += story.map(function (p) {
+      return '<button type="button" class="qcard" data-id="' + esc(p.id) + '">' +
+        '<span class="qt">“' + esc(p.og.story) + '”</span>' +
+        '<span class="qn">' + esc(p.name) + ' · ' + esc(pGroups(p)[0]) + '</span></button>';
+    }).join('');
+    if (!story.length) html += '<p class="mini-hint">아직 담당자가 올린 이야기가 없습니다. 첫 이야기의 주인공이 되어 주세요.</p>';
+    el.innerHTML = html;
+    $('#ogStoryCnt').textContent = story.length + '건';
+  }
+
+  /* ---------------------------------------------------------------- 마이페이지 */
+  var ALLKEYS = {
+    my: MYKEY, favs: FAVKEY, recent: RECKEY, pins: PINKEY, react: REACTKEY,
+    reports: RKEY, news: NKEY, mark: MKEY, survey: SKEY
+  };
+
+  function myItem(p, recentMode) {
+    if (!p) return '';
+    return '<div class="my-item"><b>' + esc(p.name) + '</b><span class="w">' + esc(p.dong || '동 미확인') + '</span>' +
+      '<span class="sp"></span><button class="open" type="button" data-open="' + esc(p.id) + '">보기</button>' +
+      (recentMode ? '' : '<button type="button" data-unfav="' + esc(p.id) + '" aria-label="찜 해제">✕</button>') + '</div>';
+  }
+
+  function myActs() {
+    var a = [];
+    getNews().forEach(function (n) {
+      a.push(['📣', '<b>온가게 소식</b> · ' + esc(n.name) + ' — ' + esc(String(n.text || '').slice(0, 44)), n.when]);
+    });
+    getReports().forEach(function (r) {
+      a.push(['✏️', '<b>정보 제보</b> · ' + esc(r.name) + ' (' + esc(r.dong || '동 미확인') + ')', r.when]);
+    });
+    var m = lsGet(MKEY, null);
+    if (m) a.push(['🗳️', '<b>온가게 마크 투표</b> · ' + esc(m.name || String(m.label || '').replace(/^\d+\.\s*/, '')), m.when]);
+    var s = lsGet(SKEY, null);
+    if (s) {
+      var bits = [];
+      if (s.good && s.good.length) bits.push('쓸모 ' + s.good.length + '개');
+      if (s.pass) bits.push('패스 ' + s.pass);
+      if (s.wish) bits.push('“' + String(s.wish).slice(0, 26) + '”');
+      a.push(['📝', '<b>시민 의견</b>' + (bits.length ? ' · ' + esc(bits.join(' · ')) : ''), s.when]);
+    }
+    a.sort(function (x, y) { return String(y[2] || '').localeCompare(String(x[2] || '')); });
+    return a;
+  }
+
+  function renderMy() {
+    if (!$('#myBanner')) return;
+    var ints = MY.dongs.length + MY.cats.length + MY.groups.length;
+    $('#myIntCnt').textContent = ints;
+    $('#myBanner').innerHTML = mineConfigured()
+      ? '❤️ <b>' + esc(mineSummaryText()) + '</b> — 찜한 가게는 목록 맨 앞에 모아 드립니다.'
+      : '관심 동네와 분야를 고르면 지도와 목록이 나에게 맞춰집니다.';
+
+    $('#myDongs').innerHTML = DONG_NAMES.filter(function (d) { return d !== '미분류'; }).map(function (d) {
+      var n = SE_PLACES.filter(function (p) { return p.dong === d; }).length;
+      return '<button class="my-chip" type="button" data-mydong="' + esc(d) + '" aria-pressed="' + (MY.dongs.indexOf(d) >= 0) + '">' +
+        esc(d) + ' <span class="n">' + n + '</span></button>';
+    }).join('');
+    $('#myCats').innerHTML = CATS.map(function (c) {
+      return '<button class="my-chip" type="button" data-mycat="' + c.key + '" aria-pressed="' + (MY.cats.indexOf(c.key) >= 0) + '">' +
+        c.icon + ' ' + c.label + ' <span class="n">' + fmt(catCount(c.key)) + '</span></button>';
+    }).join('');
+    $('#myGroups').innerHTML = GROUPS.map(function (g) {
+      return '<button class="my-chip og" type="button" data-mygroup="' + esc(g) + '" aria-pressed="' + (MY.groups.indexOf(g) >= 0) + '">' +
+        esc(g) + ' <span class="n">' + fmt(ogGroupCount(g)) + '</span></button>';
+    }).join('');
+
+    var favs = getFavs();
+    $('#myFavCnt').textContent = favs.length;
+    $('#myFavs').innerHTML = favs.length
+      ? favs.map(function (id) { return myItem(findPlace(id), false); }).join('')
+      : '<div class="my-empty">아직 찜한 가게가 없습니다. 가게 카드·상세의 ♥를 눌러 보세요.</div>';
+
+    var rec = getRecent();
+    $('#myRecentCnt').textContent = rec.length;
+    $('#myRecents').innerHTML = rec.length
+      ? rec.map(function (id) { return myItem(findPlace(id), true); }).join('')
+      : '<div class="my-empty">최근에 본 가게가 없습니다.</div>';
+
+    var pins = getPins(), pl = [];
+    pins.cat.forEach(function (k) { if (CAT[k]) pl.push([k, CAT[k].label, 'cat']); });
+    pins.og.forEach(function (g) { pl.push([g, g, 'og']); });
+    $('#myPinCnt').textContent = pl.length;
+    $('#myPins').innerHTML = pl.length ? pl.map(function (x) {
+      return '<span class="my-pin">📌 ' + esc(x[1]) + '<button type="button" data-unpin-kind="' + x[2] + '" data-unpin="' + esc(x[0]) + '" aria-label="고정 해제">✕</button></span>';
+    }).join('') : '<span class="my-empty" style="flex:1">고정한 카테고리가 없습니다. 칩 옆 📌를 눌러 보세요.</span>';
+
+    var acts = myActs();
+    $('#myActCnt').textContent = acts.length;
+    $('#myActs').innerHTML = acts.length ? acts.map(function (x) {
+      return '<div class="my-act"><span class="ic">' + x[0] + '</span><span>' + x[1] + '</span><span class="when">' + esc(x[2] || '') + '</span></div>';
+    }).join('') : '<div class="my-empty">아직 남긴 기록이 없습니다. 온가게 소식·제보·투표·의견이 여기에 모입니다.</div>';
+  }
+
+  function renderMyIfOpen() {
+    var el = $('#panel-my');
+    if (el && !el.hidden) renderMy();
+  }
+
+  function syncMineBtns() {
+    ['#mineBtn', '#mineBtnOg'].forEach(function (s) {
+      var b = $(s);
+      if (b) b.setAttribute('aria-pressed', String(STATE.mine));
+    });
+  }
+
+  function toggleMine() {
+    if (!STATE.mine && !mineConfigured()) {
+      toast('마이페이지에서 관심 동네·분야를 먼저 골라 주세요.');
+      switchTab('my');
+      return;
+    }
+    STATE.mine = !STATE.mine;
+    syncMineBtns();
+    apply({});
+    toast(STATE.mine ? '내 맞춤 추천을 켰습니다. 관심 조건에 맞는 곳만 보입니다.' : '내 맞춤 추천을 껐습니다.');
+  }
+
+  function myExportData() {
+    var d = { app: 'issuljido', version: 2, exported: nowText() };
+    Object.keys(ALLKEYS).forEach(function (k) {
+      var v = null;
+      try { v = localStorage.getItem(ALLKEYS[k]); } catch (e) {}
+      if (v == null) return;
+      try { d[k] = JSON.parse(v); } catch (e) { d[k] = v; }
+    });
+    return d;
+  }
+
+  /* ---------------------------------------------------------------- 탭·이벤트 */
+  function switchTab(name) {
+    var mode = name === 'ongage' ? 'ongage' : 'all';
+    if (name !== 'report' && name !== 'my') STATE.mode = mode;
+    $$('.tab').forEach(function (t) {
+      var on = t.dataset.tab === name;
+      t.setAttribute('aria-selected', String(on));
+      t.classList.toggle('is-on', on);
+    });
+    $('#panel-map').hidden = name === 'report' || name === 'my';
+    $('#panel-report').hidden = name !== 'report';
+    $('#panel-my').hidden = name !== 'my';
+    $('#tbAll').hidden = mode === 'ongage';
+    $('#tbOg').hidden = mode !== 'ongage';
+    $('#ogSections').hidden = mode !== 'ongage';
+    $('#panel-map').classList.toggle('is-og', mode === 'ongage');
+    $('#mapTitle').textContent = mode === 'ongage' ? '온가게 지도 · 광명' : '광명시 생활지도';
+    $('#mapNote').innerHTML = mode === 'ongage'
+      ? '온가게(사경단체)를 <b>대분류 아이콘</b>과 <b>생활 분야 색</b>으로 표시합니다. <b>주소가 확인되지 않은 곳</b>은 동 대표 좌표로 표시되니, 방문 전에 전화로 확인해 주세요.'
+      : '카카오맵 위에 <b>주소가 확인된 곳</b>을 <b>대분류 아이콘</b>과 <b>상세구분 색</b>으로 표시합니다. 카카오맵 키에 이 도메인이 등록되지 않았거나 오프라인이면 <b>기본 도로 지도(OpenStreetMap)</b>, 그마저 안 되면 <b>동별 지도</b>로 자동 전환됩니다.';
+    if (name === 'report') { try { $('#rName').focus(); } catch (e) {} }
+    else if (name === 'my') {
+      renderMy();
+    }
+    else if (name === 'ongage') {
+      STATE.ogPage = 1;
+      renderOgChips(); renderStories(); renderNews(); renderMarks(); renderSurvey();
+      legend();
+      apply({});
+    } else {
+      legend();
+      apply({});
+      if (MAP.mode === 'leaf' && MAP.leaf) { try { MAP.leaf.invalidateSize(); } catch (e) {} }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function prefillReport(p) {
+    $('#rName').value = p.name || '';
+    $('#rAddr').value = p.address || '';
+    $('#rPhone').value = p.phone || '';
+    $('#rOpened').value = p.opened_at || '';
+    $('#rCat').value = p.category || 'shop';
+    $('#rDong').value = p.dong || '';
+    $('#rFeat').value = (p.features || []).join(', ');
+    switchTab('report');
+    setTimeout(function () { $('#rText').focus(); }, 260);
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    $('#toastTxt').textContent = msg;
+    $('#toast').classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $('#toast').classList.remove('on'); }, 3200);
+  }
+
+  function apply(patch) {
+    Object.keys(patch).forEach(function (k) { STATE[k] = patch[k]; });
+    syncMineBtns();
+    syncGmoneyBtns();
+    if (STATE.mode === 'ongage') {
+      STATE.ogPage = 1;
+      renderOgChips();
+      renderDongSelect();
+    } else {
+      STATE.page = 1;
+      renderChips(); renderSubSelect(); renderDongSelect();
+    }
+    renderDash();
+    renderList();
+    updateMarkers();
+    if (MAP.mode === 'kakao' || MAP.mode === 'leaf') fitAll();
+    else renderDongMap();
+  }
+
+  /* 대시보드 숫자 박스 → 바로 그 구분으로 걸러 보기 */
+  function resetAllFilters() {
+    ['#q', '#ogQ'].forEach(function (s) { var el = $(s); if (el) el.value = ''; });
+    ['#qClear', '#ogQClear'].forEach(function (s) { var el = $(s); if (el) el.classList.remove('on'); });
+    var ss = $('#sortSel'); if (ss) ss.value = 'category';
+    STATE.q = ''; STATE.ogQ = ''; STATE.cat = 'all'; STATE.dong = ''; STATE.sub = '';
+    STATE.ogGroup = ''; STATE.ogDong = ''; STATE.mine = false; STATE.sort = 'category';
+    STATE.openOnly = false; STATE.ogStory = false; STATE.ogVerified = false;
+    STATE.gmoney = false;
+  }
+
+  function scrollToResults() {
+    var el = $('#mapLayout');
+    if (!el) return;
+    setTimeout(function () {
+      var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 58;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    }, 130);
+  }
+
+  function kpiClick(kind) {
+    if (kind === 'all') {
+      resetAllFilters();
+      switchTab('map');
+      apply({});
+    } else if (kind === 'se' || kind === 'og') {
+      resetAllFilters();
+      switchTab('ongage');
+      apply({});
+    } else if (kind === 'opened') {
+      var v = !STATE.openOnly;
+      if (STATE.mode !== 'all') { resetAllFilters(); switchTab('map'); }
+      STATE.openOnly = v;
+      apply({});
+    } else if (kind === 'story') {
+      var v2 = !STATE.ogStory;
+      if (STATE.mode !== 'ongage') { resetAllFilters(); switchTab('ongage'); }
+      STATE.ogStory = v2;
+      apply({});
+    } else if (kind === 'verified') {
+      var v3 = !STATE.ogVerified;
+      if (STATE.mode !== 'ongage') { resetAllFilters(); switchTab('ongage'); }
+      STATE.ogVerified = v3;
+      apply({});
+    }
+    scrollToResults();
+  }
+
+  function kpiGroupClick(g) {
+    var next = STATE.ogGroup === g ? '' : g;
+    if (STATE.mode !== 'ongage') { resetAllFilters(); switchTab('ongage'); }
+    apply({ ogGroup: next });
+    scrollToResults();
+  }
+
+  function bind() {
+    $('#q').addEventListener('input', function (e) {
+      STATE.q = e.target.value.trim();
+      $('#qClear').classList.toggle('on', !!STATE.q);
+      STATE.page = 1;
+      renderList(); updateMarkers();
+    });
+    $('#qClear').addEventListener('click', function () {
+      $('#q').value = ''; STATE.q = ''; $('#qClear').classList.remove('on');
+      STATE.page = 1; renderList(); updateMarkers(); $('#q').focus();
+    });
+    $('#ogQ').addEventListener('input', function (e) {
+      STATE.ogQ = e.target.value.trim();
+      $('#ogQClear').classList.toggle('on', !!STATE.ogQ);
+      STATE.ogPage = 1;
+      renderList(); updateMarkers();
+    });
+    $('#ogQClear').addEventListener('click', function () {
+      $('#ogQ').value = ''; STATE.ogQ = ''; $('#ogQClear').classList.remove('on');
+      STATE.ogPage = 1; renderList(); updateMarkers(); $('#ogQ').focus();
+    });
+    $('#catChips').addEventListener('click', function (e) {
+      var pin = e.target.closest('[data-pin]');
+      if (pin) {
+        var on = togglePin('cat', pin.dataset.pin);
+        renderChips(); renderMyIfOpen();
+        toast(on ? '카테고리를 앞쪽에 고정했습니다. 📌' : '카테고리 고정을 풀었습니다.');
+        return;
+      }
+      var b = e.target.closest('.chip'); if (!b) return;
+      bump('cat', b.dataset.cat, 2);
+      apply({ cat: b.dataset.cat, sub: '' });
+    });
+    $('#ogChips').addEventListener('click', function (e) {
+      var pin = e.target.closest('[data-pin]');
+      if (pin) {
+        var on = togglePin('og', pin.dataset.pin);
+        renderOgChips(); renderMyIfOpen();
+        toast(on ? '생활 분야를 앞쪽에 고정했습니다. 📌' : '생활 분야 고정을 풀었습니다.');
+        return;
+      }
+      var b = e.target.closest('.chip'); if (!b) return;
+      bump('og', b.dataset.og === 'all' ? '' : b.dataset.og, 2);
+      apply({ ogGroup: b.dataset.og === 'all' ? '' : b.dataset.og });
+    });
+    function setChipSort(v) {
+      STATE.chipSort = v === 'count' || v === 'base' ? v : 'react';
+      lsSet(CHIPKEY, STATE.chipSort);
+      ['#catSortSel', '#ogCatSortSel'].forEach(function (s) { var x = $(s); if (x) x.value = STATE.chipSort; });
+      renderChips(); renderOgChips();
+    }
+    var css = $('#catSortSel'); if (css) css.addEventListener('change', function (e) { setChipSort(e.target.value); });
+    var ocss = $('#ogCatSortSel'); if (ocss) ocss.addEventListener('change', function (e) { setChipSort(e.target.value); });
+    var mb = $('#mineBtn'); if (mb) mb.addEventListener('click', toggleMine);
+    var mbo = $('#mineBtnOg'); if (mbo) mbo.addEventListener('click', toggleMine);
+    ['#gmoneyBtn', '#gmoneyBtnOg'].forEach(function (s) {
+      var b = $(s);
+      if (b) b.addEventListener('click', toggleGmoney);
+    });
+    $('#dongSel').addEventListener('change', function (e) { apply({ dong: e.target.value, sub: '' }); });
+    $('#ogDongSel').addEventListener('change', function (e) { apply({ ogDong: e.target.value }); });
+    $('#subSel').addEventListener('change', function (e) { apply({ sub: e.target.value }); });
+    $('#sortSel').addEventListener('change', function (e) { STATE.sort = e.target.value; STATE.page = 1; renderList(); });
+    $('#resetBtn').addEventListener('click', function () {
+      $('#q').value = ''; $('#qClear').classList.remove('on');
+      apply({ cat: 'all', dong: '', sub: '', sort: 'category', q: '', openOnly: false });
+      $('#sortSel').value = 'category';
+    });
+    $('#ogResetBtn').addEventListener('click', function () {
+      $('#ogQ').value = ''; $('#ogQClear').classList.remove('on');
+      apply({ ogGroup: '', ogDong: '', ogQ: '', ogStory: false, ogVerified: false });
+    });
+    ['#heroStats', '#ogStats', '#ogFieldStats'].forEach(function (sel) {
+      var el = $(sel);
+      if (!el) return;
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-kpi],[data-kpi-group]');
+        if (!b) return;
+        if (b.dataset.kpiGroup != null) kpiGroupClick(b.dataset.kpiGroup);
+        else kpiClick(b.dataset.kpi);
+      });
+    });
+    $('#filterTags').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-clear]'); if (!b) return;
+      var k = b.dataset.clear;
+      var patch = {};
+      if (k === 'q') { $('#q').value = ''; $('#qClear').classList.remove('on'); }
+      if (k === 'ogq') { $('#ogQ').value = ''; $('#ogQClear').classList.remove('on'); }
+      if (k === 'cat') patch[k] = 'all';
+      else if (k === 'og') patch.ogGroup = '';
+      else if (k === 'ogdong') patch.ogDong = '';
+      else if (k === 'ogq') patch.ogQ = '';
+      else if (k === 'open') patch.openOnly = false;
+      else if (k === 'ogstory') patch.ogStory = false;
+      else if (k === 'ogverified') patch.ogVerified = false;
+      else if (k === 'gmoney') patch.gmoney = false;
+      else patch[k] = '';
+      apply(patch);
+    });
+
+    $('#cardList').addEventListener('click', function (e) {
+      var fb = e.target.closest('[data-fav]');
+      if (fb) {
+        e.preventDefault(); e.stopPropagation();
+        var on = toggleFav(fb.dataset.fav);
+        renderList(); renderMyIfOpen();
+        toast(on ? '단골 온가게로 담았습니다. 마이페이지에서 모아 볼 수 있어요.' : '단골에서 뺐습니다.');
+        return;
+      }
+      var a = e.target.closest('a'); if (a) return;
+      var card = e.target.closest('.pcard'); if (!card) return;
+      openModal(card.dataset.id, true);
+    });
+    $('#cardList').addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var card = e.target.closest('.pcard'); if (!card) return;
+      e.preventDefault(); openModal(card.dataset.id, true);
+    });
+    $('#moreBtn').addEventListener('click', function () {
+      if (STATE.mode === 'ongage') STATE.ogPage++; else STATE.page++;
+      renderList();
+    });
+
+    $('#mClose').addEventListener('click', closeModal);
+    $('#mClose2').addEventListener('click', closeModal);
+    $('#mbd').addEventListener('click', closeModal);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+    $('#mReport').addEventListener('click', function () {
+      var p = findPlace(STATE.sel); if (!p) return;
+      closeModal(); prefillReport(p);
+    });
+    $('#mFav').addEventListener('click', function () {
+      if (!STATE.sel) return;
+      var on = toggleFav(STATE.sel);
+      syncFavBtn(); renderList(); renderMyIfOpen();
+      toast(on ? '단골 온가게로 담았습니다.' : '단골에서 뺐습니다.');
+    });
+    $('#mBody').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ognews]'); if (!b) return;
+      var nm = b.dataset.ognews;
+      closeModal();
+      $('#ogNewsPlace').value = nm;
+      $('#ogNewsFormWrap').open = true;
+      if (STATE.mode !== 'ongage') switchTab('ongage');
+      setTimeout(function () {
+        $('#ogNewsFormWrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        $('#ogNewsText').focus();
+      }, 260);
+    });
+
+    $$('.tab').forEach(function (t) { t.addEventListener('click', function () { switchTab(t.dataset.tab); }); });
+    $('#hdReport').addEventListener('click', function () { switchTab('report'); window.scrollTo({ top: 0 }); });
+    var hdMy = $('#hdMy');
+    if (hdMy) hdMy.addEventListener('click', function () { switchTab('my'); window.scrollTo({ top: 0 }); });
+
+    /* ---- 마이페이지: 관심 설정·찜·기록 */
+    var myPanel = $('#panel-my');
+    if (myPanel) {
+      myPanel.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-mydong],[data-mycat],[data-mygroup],[data-open],[data-unfav],[data-unpin]');
+        if (!t) return;
+        if (t.dataset.mydong != null) {
+          var d = t.dataset.mydong, i = MY.dongs.indexOf(d);
+          if (i >= 0) MY.dongs.splice(i, 1); else MY.dongs.push(d);
+        } else if (t.dataset.mycat != null) {
+          var c = t.dataset.mycat, j = MY.cats.indexOf(c);
+          if (j >= 0) MY.cats.splice(j, 1); else MY.cats.push(c);
+        } else if (t.dataset.mygroup != null) {
+          var g = t.dataset.mygroup, k = MY.groups.indexOf(g);
+          if (k >= 0) MY.groups.splice(k, 1); else MY.groups.push(g);
+        } else if (t.dataset.unfav != null) {
+          toggleFav(t.dataset.unfav); renderList();
+        } else if (t.dataset.unpin != null) {
+          togglePin(t.dataset.unpinKind, t.dataset.unpin); renderChips(); renderOgChips();
+        } else if (t.dataset.open != null) {
+          openModal(t.dataset.open, false);
+          return;
+        }
+        lsSet(MYKEY, MY);
+        renderMy();
+        if (STATE.mine) apply({});
+      });
+      var applyBtn = $('#myApply');
+      if (applyBtn) applyBtn.addEventListener('click', function () {
+        if (!mineConfigured()) { toast('관심 동네나 분야를 하나 이상 골라 주세요.'); return; }
+        /* 내 맞춤이 먼저다 — 앞서 고른 검색·분류·동네 조건은 비운다. */
+        STATE.cat = 'all'; STATE.dong = ''; STATE.sub = ''; STATE.q = '';
+        STATE.ogGroup = ''; STATE.ogDong = ''; STATE.ogQ = '';
+        ['#q', '#ogQ'].forEach(function (s) { var el = $(s); if (el) el.value = ''; });
+        ['#qClear', '#ogQClear'].forEach(function (s) { var el = $(s); if (el) el.classList.remove('on'); });
+        var sortSel = $('#sortSel'); if (sortSel) sortSel.value = 'category';
+        STATE.sort = 'category';
+        STATE.mine = true;
+        switchTab(MY.groups.length && !MY.cats.length ? 'ongage' : 'map');
+        toast('내 맞춤 추천으로 지도를 열었습니다. ❤️');
+      });
+      var resetBtn = $('#myReset');
+      if (resetBtn) resetBtn.addEventListener('click', function () {
+        MY = { dongs: [], cats: [], groups: [] };
+        lsSet(MYKEY, MY);
+        STATE.mine = false;
+        renderMy(); apply({});
+        toast('관심 설정을 비웠습니다.');
+      });
+      var expBtn = $('#myExport');
+      if (expBtn) expBtn.addEventListener('click', function () {
+        var blob = new Blob([JSON.stringify(myExportData(), null, 2)], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'issuljido-my-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+        toast('내 기록을 JSON으로 백업했습니다.');
+      });
+      var imp = $('#myImportFile');
+      if (imp) imp.addEventListener('change', function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var rd = new FileReader();
+        rd.onload = function () {
+          try {
+            var d = JSON.parse(String(rd.result || '{}'));
+            var n = 0;
+            Object.keys(ALLKEYS).forEach(function (k) {
+              if (d[k] === undefined) return;
+              if (d[k] === null) { localStorage.removeItem(ALLKEYS[k]); n++; return; }
+              localStorage.setItem(ALLKEYS[k], JSON.stringify(d[k])); n++;
+            });
+            if (!n) throw new Error('empty');
+            MY = normalizeMy(lsGet(MYKEY, {}));
+            STATE.chipSort = lsGet(CHIPKEY, STATE.chipSort);
+            renderChips(); renderOgChips(); renderList(); renderReports(); renderNews(); renderMarks(); renderSurvey(); renderMy();
+            toast('내 기록 ' + n + '개 항목을 복원했습니다.');
+          } catch (err) {
+            toast('JSON 파일을 읽지 못했습니다. 이 지도에서 내려받은 백업 파일인지 확인해 주세요.');
+          }
+          e.target.value = '';
+        };
+        rd.readAsText(f);
+      });
+      var clr = $('#myClear');
+      if (clr) clr.addEventListener('click', function () {
+        if (!confirm('이 브라우저에 저장된 내 기록(관심 설정·찜·최근 본 가게·고정·소식·제보·투표·의견)을 모두 지울까요?')) return;
+        Object.keys(ALLKEYS).forEach(function (k) { try { localStorage.removeItem(ALLKEYS[k]); } catch (e) {} });
+        MY = { dongs: [], cats: [], groups: [] };
+        STATE.mine = false;
+        renderChips(); renderList(); renderReports(); renderNews(); renderMarks(); renderSurvey(); renderMy();
+        toast('내 기록을 모두 지웠습니다.');
+      });
+    }
+
+    $$('#viewSeg button, #viewSegOg button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var seg = b.closest('.seg');
+        $$('button', seg).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        $('#mapLayout').dataset.view = b.dataset.view;
+        if (b.dataset.view === 'map') {
+          setTimeout(function () {
+            if (MAP.mode === 'leaf' && MAP.leaf) MAP.leaf.invalidateSize();
+            if (MAP.mode !== 'svg') fitAll();
+          }, 80);
+        }
+      });
+    });
+
+    $('#mapSvg').addEventListener('click', function (e) {
+      var p = e.target.closest('.dong'); if (!p) return;
+      if (STATE.mode === 'ongage') apply({ ogDong: p.dataset.dong === STATE.ogDong ? '' : p.dataset.dong });
+      else apply({ dong: p.dataset.dong === STATE.dong ? '' : p.dataset.dong, sub: '' });
+    });
+    $('#fitBtn').addEventListener('click', function () {
+      if (MAP.mode === 'svg') renderDongMap(); else fitAll();
+    });
+
+    /* ---- 온가게: 이야기 카드 → 상세 */
+    $('#ogStories').addEventListener('click', function (e) {
+      var b = e.target.closest('.qcard'); if (!b) return;
+      openModal(b.dataset.id, false);
+    });
+
+    /* ---- 온가게: 마크 투표 */
+    $('#markPicks').addEventListener('click', function (e) {
+      var b = e.target.closest('.pick'); if (!b || b.disabled) return;
+      STATE.pick = b.dataset.mark;
+      $$('#markPicks .pick').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.mark === STATE.pick)); });
+      $('#markVoteBtn').disabled = false;
+      $('#markVoteBtn').textContent = '이 마크에 투표하기';
+    });
+    $('#markVoteBtn').addEventListener('click', function () {
+      if (!STATE.pick) return;
+      var m = (OG.marks || []).filter(function (x) { return x.label === STATE.pick; })[0] || { label: STATE.pick };
+      lsSet(MKEY, { label: m.label, name: m.name || m.label.replace(/^\d+\.\s*/, ''), when: nowText() });
+      renderMarks();
+      toast('온가게 마크에 투표했습니다. 고맙습니다!');
+    });
+
+    /* ---- 온가게: 소식 */
+    $('#ogNewsForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = $('#ogNewsPlace').value.trim();
+      var text = $('#ogNewsText').value.trim();
+      var okText = text.length >= 5;
+      $('#fOgNewsText').classList.toggle('invalid', !okText);
+      $('#ogNewsAgreeWrap').classList.toggle('invalid', !$('#ogNewsAgree').checked);
+      if (!name) { toast('온가게 이름을 적어 주세요.'); $('#ogNewsPlace').focus(); return; }
+      if (!okText) { toast('소식 내용을 다섯 글자 이상 적어 주세요.'); return; }
+      if (!$('#ogNewsAgree').checked) { toast('저장 동의에 체크해 주세요.'); return; }
+      var list = getNews();
+      list.push({ id: 'n' + Date.now().toString(36), name: name, kind: $('#ogNewsKind').value,
+        text: text, tel: $('#ogNewsTel').value.trim(), when: nowText() });
+      lsSet(NKEY, list);
+      this.reset();
+      $('#fOgNewsText').classList.remove('invalid');
+      $('#ogNewsAgreeWrap').classList.remove('invalid');
+      renderNews();
+      toast('소식을 남겼습니다. 이 브라우저에만 저장됩니다.');
+    });
+    $('#ogNews').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ognews-del]'); if (!b) return;
+      lsSet(NKEY, getNews().filter(function (n) { return n.id !== b.dataset.ognewsDel; }));
+      renderNews();
+    });
+
+    /* ---- 온가게: 시민 의견 */
+    var surveyEl = $('#ogSurvey');
+    function limit2(k) {
+      var on = $$('#ogSurvey input[name=' + k + ']:checked').length >= 2;
+      $$('#ogSurvey input[name=' + k + ']').forEach(function (x) { if (!x.checked) x.disabled = on; });
+    }
+    surveyEl.addEventListener('change', function (e) {
+      var n = e.target.name;
+      if (n === 'good' || n === 'want' || n === 'passWant') limit2(n);
+      if (n === 'want') {
+        var etc = $$('#ogSurvey input[name=want]').filter(function (i) { return i.value.indexOf('기타') === 0; })[0];
+        var box = $('#ogWantEtc');
+        if (etc) {
+          box.hidden = !etc.checked;
+          if (etc.checked && e.target === etc) box.focus();
+        }
+      }
+      if (n === 'pass') {
+        $('#ogPassMore').hidden = !$$('#ogSurvey input[name=pass]:checked').length;
+      }
+    });
+    surveyEl.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var good = $$('#ogSurvey input[name=good]:checked').map(function (x) { return x.value; });
+      var want = $$('#ogSurvey input[name=want]:checked').map(function (x) { return x.value; });
+      var pass = ($$('#ogSurvey input[name=pass]:checked')[0] || {}).value || '';
+      var passWant = $$('#ogSurvey input[name=passWant]:checked').map(function (x) { return x.value; });
+      var err = $('#ogErr');
+      if (!good.length) { err.textContent = '1번 문항에서 쓸모 있었던 것을 하나 이상 골라 주세요.'; err.hidden = false; err.classList.add('on'); return; }
+      if (!pass) { err.textContent = '3번 문항에서 온가게 패스에 대한 생각을 골라 주세요.'; err.hidden = false; err.classList.add('on'); return; }
+      err.hidden = true; err.classList.remove('on');
+      var rec = { good: good, want: want, pass: pass, passWant: passWant,
+        wish: $('#ogWish').value.trim(), when: nowText() };
+      lsSet(SKEY, rec);
+      renderSurvey();
+      toast('의견을 남겼습니다. 고맙습니다!');
+    });
+    $('#ogAgainBtn').addEventListener('click', function () {
+      lsSet(SKEY, null);
+      try { localStorage.removeItem(SKEY); } catch (e) {}
+      $('#ogDone').hidden = true;
+      $('#ogSurvey').hidden = false;
+      renderSurvey();
+    });
+    $('#ogExportBtn').addEventListener('click', function () {
+      var data = { mark: lsGet(MKEY, null), news: getNews(), survey: lsGet(SKEY, null), exported: nowText() };
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ongage-opinions-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      toast('의견·소식·투표를 JSON으로 내려받았습니다.');
+    });
+
+    /* ---- 제보 폼 */
+    $('#rText').addEventListener('input', function (e) {
+      $('#rTextCnt').textContent = e.target.value.length + '/160';
+    });
+
+    $('#reportForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = $('#rName').value.trim();
+      var dong = $('#rDong').value;
+      var text = $('#rText').value.trim();
+      var phone = $('#rPhone').value.trim();
+      var opened = $('#rOpened').value.trim();
+      var bad = false;
+      $('#fName').classList.toggle('invalid', !name); if (!name) bad = true;
+      $('#fDong').classList.toggle('invalid', !dong); if (!dong) bad = true;
+      $('#fText').classList.toggle('invalid', text.length < 5); if (text.length < 5) bad = true;
+      var okPhone = !phone || /^[0-9()+\-\s]{7,20}$/.test(phone);
+      $('#fPhone').classList.toggle('invalid', !okPhone); if (!okPhone) bad = true;
+      var okOpen = !opened || /^\d{4}-\d{2}(-\d{2})?$/.test(opened);
+      $('#fOpened').classList.toggle('invalid', !okOpen); if (!okOpen) bad = true;
+      $('#agreeWrap').classList.toggle('invalid', !$('#rAgree').checked);
+      if (!okPhone || !okOpen) { toast('전화번호·개업일 형식을 확인해 주세요.'); return; }
+      if (bad) { toast('필수 항목을 확인해 주세요.'); return; }
+      if (!$('#rAgree').checked) { toast('저장 동의에 체크해 주세요.'); return; }
+
+      var list = getReports();
+      list.push({
+        id: 'r' + Date.now().toString(36),
+        name: name, dong: dong, address: $('#rAddr').value.trim(), phone: phone,
+        opened_at: opened, cat: $('#rCat').value,
+        features: $('#rFeat').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+        text: text,
+        when: nowText()
+      });
+      setReports(list);
+      this.reset();
+      $('#rTextCnt').textContent = '0/160';
+      $('#agreeWrap').classList.remove('invalid');
+      toast('제보를 저장했습니다. 고맙습니다!');
+    });
+
+    $('#exportBtn').addEventListener('click', function () {
+      var list = getReports();
+      if (!list.length) { toast('내보낼 제보가 없습니다.'); return; }
+      var blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'issuljido-reports-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+      toast('제보 JSON을 내려받았습니다.');
+    });
+    $('#clearBtn').addEventListener('click', function () {
+      if (!getReports().length) { toast('지울 제보가 없습니다.'); return; }
+      if (confirm('이 브라우저에 저장된 제보를 모두 지울까요?')) setReports([]);
+    });
+    $('#repList').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-del]'); if (!b) return;
+      setReports(getReports().filter(function (r) { return r.id !== b.dataset.del; }));
+    });
+    var ft = $('#ftReset');
+    if (ft) ft.addEventListener('click', function () {
+      if (confirm('저장된 제보를 모두 지울까요?')) setReports([]);
+    });
+  }
+
+  /* ---------------------------------------------------------------- 시작 */
+  function hero() {
+    var allOn = STATE.mode === 'all' && STATE.cat === 'all' && !STATE.dong && !STATE.sub && !STATE.q && !STATE.openOnly;
+    var seOn = STATE.mode === 'ongage' && !STATE.ogGroup && !STATE.ogDong && !STATE.ogQ && !STATE.ogStory && !STATE.ogVerified;
+    $('#heroStats').innerHTML =
+      '<button class="hstat" type="button" data-kpi="all" aria-pressed="' + allOn + '" title="생활지도 전체 보기"><b>' + fmt(PLACES.length) + '</b><span>등록 장소</span></button>' +
+      '<button class="hstat" type="button" data-kpi="se" aria-pressed="' + seOn + '" title="온가게 전체 보기"><b>' + fmt(SE_PLACES.length) + '</b><span>온가게</span></button>' +
+      '<button class="hstat" type="button" data-kpi="opened" aria-pressed="' + (STATE.mode === 'all' && STATE.openOnly) + '" title="개업일이 확인된 곳만 보기"><b>' + fmt(META.openedCount || 0) + '</b><span>개업일 확인</span></button>';
+    $('#tabMapNum').textContent = fmt(PLACES.length);
+    $('#tabOgNum').textContent = fmt(SE_PLACES.length);
+    $('#ftCount').textContent = fmt(PLACES.length);
+    $('#ftOg').textContent = fmt(SE_PLACES.length);
+    $('#ftOpen').textContent = fmt(META.openedCount || 0);
+    $('#heroDate').textContent = META.collected || '';
+  }
+
+  function iconMini(cat) {
+    var c = CAT[cat] || { color: '#0F6B43' };
+    if (cat === 'se') {
+      return '<span class="lg-ico" data-cat="se" aria-hidden="true">' + heartSVG(c.color, 17, null, 2.6) + '</span>';
+    }
+    return '<span class="lg-ico" data-cat="' + cat + '" aria-hidden="true">' +
+      '<svg width="17" height="17" viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="' + c.color + '" stroke="#fff" stroke-width="2"/>' +
+      '<g transform="translate(6.8 6.8) scale(.68)">' + (ICONS[cat] || ICONS.shop) + '</g></svg></span>';
+  }
+
+  function legend() {
+    var el = $('#mapLegend');
+    if (!el) return;
+    var rows = CATS.map(function (c) {
+      var details = detailList(c.key).map(function (d) {
+        if (c.key === 'se') {
+          return '<span class="lg-detail lg-detail--heart" title="' + esc(d.label) + '">' +
+            '<span class="lg-heart">' + heartSVG(d.color, 14, OG_SYMBOLS[d.key] || OG_SYMBOLS['그 밖에'], 2.6) + '</span>' +
+            esc(d.label) + '</span>';
+        }
+        return '<span class="lg-detail"><i style="background:' + d.color + '"></i>' + esc(d.label) + '</span>';
+      }).join('');
+      return '<div class="lg-row"><span class="lg-cat">' + iconMini(c.key) + esc(c.label) + '</span>' + details + '</div>';
+    }).join('');
+    var icons = CATS.map(function (c) { return iconMini(c.key); }).join('');
+    el.innerHTML = '<details class="disc disc--guide legend-disc" id="legendDisc" data-kind="guide">' +
+      '<summary><span class="dk">📋 이용·제보 안내</span><span class="dt">지도 범례</span>' + icons + '<span class="chev" aria-hidden="true">▾</span></summary>' +
+      '<div class="disc-body"><p class="legend-note" style="margin-bottom:7px"><b>아이콘 모양 = 대분류</b>, <b>원의 색 = 상세구분</b>입니다. 색을 펼쳐 보세요.</p>' +
+      '<p class="legend-note legend-note--heart" style="margin:-2px 0 7px"><b>온가게(하트) · 안쪽 기호 = 업종</b> — 하트 안의 작은 기호가 생활 분야(먹거리·돌봄·건강·교육·문화·환경·생활·일·디지털·그 밖에)를 나타냅니다. 돌봄은 <b>손하트(🫶)</b> 모양입니다.</p>' + rows +
+      '<p class="legend-note" style="margin-top:6px">핀을 누르면 상세, 여럿이 모이면 숫자로 묶입니다.</p>' +
+      (gmAvailable() ? '<p class="legend-note" style="margin-top:6px"><b>💳 광명사랑화폐 가맹점</b> — 필터를 켜면 가맹점을 <b>주황 점</b>으로 보여 줍니다. 점이 클수록 한곳에 모여 있습니다.</p>' : '') +
+      '</div></details>';
+  }
+
+  function boot() {
+    if (STATE.chipSort !== 'react' && STATE.chipSort !== 'count' && STATE.chipSort !== 'base') STATE.chipSort = 'react';
+    ['#catSortSel', '#ogCatSortSel'].forEach(function (s) { var x = $(s); if (x) x.value = STATE.chipSort; });
+    hero(); legend(); renderChips(); renderOgChips(); renderDongSelect(); renderSubSelect(); renderList(); renderReports();
+    syncGmoneyBtns();
+    renderStories(); renderNews(); renderMarks(); renderSurvey(); renderDash();
+    var dl = $('#ogPlaceList');
+    if (dl) dl.innerHTML = SE_PLACES.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join('');
+    bind();
+    /* 온가게 콘텐츠를 먼저 보여 주는 첫 화면 */
+    switchTab('ongage');
+    syncMineBtns();
+    var tries = 0;
+    (function wait() {
+      tries++;
+      if (initMap()) {
+        updateMarkers(); fitAll();
+        return;
+      }
+      if (tries >= 12) {
+        if (initLeaflet()) { updateMarkers(); fitAll(); }
+        else svgFallback('동 지도로 표시 중 (지도 연결 안 됨)');
+        return;
+      }
+      setTimeout(wait, 250);
+    })();
+  }
+
+  window.__ISSULJIDO_APP__ = {
+    state: STATE, filtered: filtered, openModal: openModal,
+    tab: switchTab,
+    mapReady: function () { return MAP.mode === 'kakao'; }, mapMode: function () { return MAP.mode; },
+    fallback: function () { return MAP.mode === 'svg'; },
+    markerCount: function () { return MAP.markers.length; },
+    ogCount: function () { return SE_PLACES.length; },
+    gmoney: function () {
+      return { available: gmAvailable(), on: !!STATE.gmoney, total: (GMD.total | 0),
+        matched: (GMD.matched | 0), loaded: GM.loaded, dots: GM.count, err: GM.err };
+    },
+    toggleGmoney: toggleGmoney,
+    ogGroup: function (g) { apply({ ogGroup: g }); },
+    ogGroups: function () { return GROUPS; },
+    /* 아래는 화면에서 확인하기 어려운 구조를 시험·문서에서 읽기 위한 창구 */
+    detail: function (id) { var p = findPlace(id); return p ? detailOf(p) : null; },
+    markerSVG: function (id) { var p = findPlace(id); return p ? markerDataURI(p, 30) : ''; },
+    inlineOf: function (id, size) { var p = findPlace(id); return p ? markerInline(p, size || 30) : ''; },
+    sampleDetail: function (cat, sub) {
+      var p = PLACES.filter(function (x) { return x.category === cat && (!sub || x.sub_category === sub); })[0];
+      return p ? { id: p.id, name: p.name, detail: detailOf(p), inline: markerInline(p, 30) } : null;
+    },
+    iconOf: function (cat) { return ICONS[cat] || ''; },
+    catOrder: function () { return CAT_ORDER.slice(); },
+    reactionOf: reaction,
+    chipOrder: chipOrder,
+    pins: getPins,
+    my: function () { return MY; },
+    favs: getFavs, recent: getRecent,
+    mineSummary: mineSummaryText,
+    discKinds: function () { return $$('.disc').map(function (d) { return d.dataset.kind || (d.className.indexOf('disc--info') >= 0 ? 'info' : d.className.indexOf('disc--guide') >= 0 ? 'guide' : d.className.indexOf('disc--notice') >= 0 ? 'notice' : ''); }); }
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

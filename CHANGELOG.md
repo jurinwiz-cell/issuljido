@@ -3,6 +3,71 @@
 사람이 어디서 이 프로젝트를 처음 만나도(커밋 로그만 보거나, 저장소만 받아서 열거나)
 이 파일만 읽으면 지금 모습에 이르는 과정을 알 수 있게 적습니다.
 
+## 2026-12-12 · 광명사랑화폐 가맹점 자동 반영(수집·매칭·지도 레이어·매일 자동 갱신)
+
+채준배 님 요청(셋톡 방): "광명사랑화폐 가맹점 자동반영". 경기데이터드림 오픈 API
+`RegionMnyFacltStus`(SIGUN_NM=광명시)를 출처로 삼았습니다. 인증키(`GG_API_KEY`)는 아직
+사용자에게 받는 중이라, 키 없이도 단위·모의 시험이 모두 돌고 키가 들어오면 그대로
+전체 수집이 시작되도록 만들었습니다.
+
+### 1) `scripts/sync_gmoney.py` — 수집·정제·매칭
+
+- `Type=json`, `pIndex` 1부터 `pSize=1000` 으로 `list_total_count` 까지 페이지네이션.
+  응답이 `{RegionMnyFacltStus:[{head},{row}]}` 이고 오류는 `RESULT.CODE` 로 오므로
+  둘 다 처리하고, 실패하면 3회까지 재시도합니다.
+- **정제**: 휴업(02)·폐업(03) 행 제외(상태 칸 이름이 판마다 달라 `BIZCOND_CD`,
+  `SALS_STTS_CD/NM`, `BZSTAT_CD` 등을 모두 살피고, 없으면 계속사업자로 봄),
+  좌표 없음·광명시 밖 좌표 제외, 같은 상호·주소·좌표 중복 제거.
+  `BIZCOND_NM`(업태명)은 상태가 아니므로 일부러 보지 않습니다.
+- **매칭**: 상호 정규화(법인 표기·공백·문장부호 제거, 괄호 지점명 제거한 기본명) +
+  도로명주소 키(`오리로965`) + 거리(≤120m) + 행정동(좌표→경계 판정)으로 점수를 매겨
+  점수 높은 순서로 1:1 연결(70점 미만 버림). 같은 이름의 다른 지점은 거리·주소로 갈립니다.
+  같은 가게가 두 분류(집수리·온가게 등)로 중복 수록된 경우 양쪽 모두에 표시합니다.
+- **보완**: 주소를 몰라 '동 대표좌표'로 찍힌 온가게(74곳 중 매칭분)는 API의 정밀
+  좌표·도로명주소로 채우고 `og.approx=false`, `og.geo=api`, `verified=true`, 특징에서
+  '동 대표좌표'를 뺍니다.
+- **출력**: `data/gmoney.json`(전체 가맹점, `places:[{n,t,a,y,x,d}]`), `data/places.json`의
+  `gmoney:true`·`gmoney_type`, `data/stats.json`의 `gmoney` 요약.
+- `--mock`(샘플), `--input`(저장한 응답), `--dry-run`, `--require-key` 지원. 키가 없으면
+  파일을 건드리지 않고 안내만 하고 끝납니다(종료코드 0).
+
+### 2) 지도·화면 (`parts/app.js`, `parts/body.html`, `parts/head.html`, `build.py`)
+
+- 카드와 상세 모달에 `💳 광명사랑화폐` 배지, 상세에 '가맹점 · 업종 · 기준일' 줄.
+- 온가게·생활지도 두 탭의 필터 줄에 `💳 광명사랑화폐` 칩(기본 OFF). 켜면 목록은
+  가맹점인 곳만 남고, 지도에는 가맹점을 **주황 점**으로 표시합니다. 필터 태그로 끌 수 있고
+  '필터 초기화'에도 포함됩니다.
+- 가맹점이 수천 곳이라 점을 칸(grid) 단위로 묶어 그립니다(줌이 깊을수록 잘게).
+  카카오맵은 `kakao.maps.Circle`, Leaflet은 `circleMarker`, 동 SVG 지도는 직접 투영한
+  원으로 그리고, 점 크기는 모인 곳 수에 비례합니다.
+- 가맹점 전체 목록은 `index.html` 에 넣지 않고 `data/gmoney.json` 을 레이어를 켤 때만
+  `fetch` 합니다(빌드본이 MB 단위로 커지지 않게). `build.py` 는 건수만 `gmoneyMeta` 로 심습니다.
+- 자료가 아직 없으면(gmoney.json 비어 있음) 칩은 숨고 지도는 그대로입니다.
+
+### 3) 자동 갱신 `.github/workflows/sync-gmoney.yml`
+
+- 매일 03:00 KST(`cron: '0 18 * * *'`) + `workflow_dispatch`. `concurrency` 로 중복 실행 방지.
+- `secrets.GG_API_KEY` 가 비어 있으면 테스트만 돌리고 **건너뜀 안내 후 정상 종료**(실패 아님).
+- 키가 있으면 `unittest` → `sync_gmoney.py` → `build.py` → 요약 표 → 바뀐 것이 있을 때만
+  `data/gmoney.json`·`data/places.json`·`data/stats.json`·`index.html` 커밋·푸시.
+- 이 워크플로가 돌려면 저장소에 빌드 입력(`build.py`, `parts/`, `data/`)이 있어야 해서
+  기존에 커밋하지 않던 소스도 함께 올렸습니다.
+
+### 4) 검증
+
+- `python3 -m unittest discover -s tests -p "test_*.py"` → **24개 통과**
+  (상태 코드·좌표 정제·이름/도로명 정규화·지점 갈림·1:1 매칭·중복 표시·좌표 보완·
+  멱등성·키 없음 안전 종료·build 통합).
+- `test_app.py` 전수 **213/213 통과**(기존 기능 회귀 없음).
+- 샘플로 켠 레이어 화면 점검: 칩·배지·필터 태그·상세 문구·모바일 가로 넘침 없음,
+  3,000곳 모의 자료로 레이어 표시 1초 이내(점 1,601개로 묶임).
+- 스크린샷: `browser/gmoney-ongage.png`, `browser/gmoney-map.png`,
+  `browser/gmoney-modal.png`, `browser/gmoney-mobile.png`, `browser/gmoney-load-fit.png`.
+
+### 남은 일
+
+- 저장소 Secret `GG_API_KEY` 등록 → Actions 한 번 수동 실행 → 첫 실제 반영 확인.
+
 ## 2026-12-07 · 온가게 하트 마커(하트 안 업종 기호) · 돌봄 손하트 · 대시보드 숫자 박스 필터
 
 채준배 님 요청: "온가게 표시를 새싹보다 하트로 하고 하트 안에 업종표시도 적용해줘",

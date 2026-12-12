@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""있을지도 — 카카오맵 기반 생활지도 빌더.
+
+입력
+  data/places.json    수집된 장소(스키마: id…verified)
+  data/stats.json     수집 통계
+  data/dong-geo.json  광명시 19개 행정동 경계([[lat,lng]…])
+  data/gmoney.json    광명사랑화폐 가맹점(없으면 지도 레이어를 숨긴다)
+  parts/head.html, parts/body.html, parts/app.js
+
+출력
+  index.html          단일 파일 배포본(외부 요청은 카카오 SDK와 타일뿐)
+
+주의: 카카오 REST API 키는 절대 이 파일의 출력에 들어가지 않는다.
+      JS 키(도메인 제한)만 index.html에 포함된다.
+"""
+import json
+import math
+import os
+import re
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+
+places = json.load(open(f"{BASE}/data/places.json", encoding="utf-8"))
+stats = json.load(open(f"{BASE}/data/stats.json", encoding="utf-8"))
+dongs = json.load(open(f"{BASE}/data/dong-geo.json", encoding="utf-8"))
+ongage = json.load(open(f"{BASE}/data/ongage.json", encoding="utf-8"))
+
+# 광명사랑화폐 가맹점 — 목록 자체는 data/gmoney.json 으로 두고(지도 레이어가 켜질 때만
+# 브라우저가 받아 간다), index.html 에는 건수만 넣어 파일이 무거워지지 않게 한다.
+try:
+    gmoney = json.load(open(f"{BASE}/data/gmoney.json", encoding="utf-8"))
+except OSError:
+    gmoney = {"counts": {}, "places": []}
+
+# ---------------------------------------------------------------- 지도 투영
+lngs, lats = [], []
+for d in dongs:
+    for ring in d["rings"]:
+        for lat, lng in ring:
+            lngs.append(lng)
+            lats.append(lat)
+lng_min, lng_max = min(lngs), max(lngs)
+lat_min, lat_max = min(lats), max(lats)
+lat_mid = (lat_min + lat_max) / 2
+W, PAD = 660.0, 18.0
+K = (W - 2 * PAD) / ((lng_max - lng_min) * math.cos(math.radians(lat_mid)))
+H = (lat_max - lat_min) * K + 2 * PAD
+
+def proj(lng, lat):
+    x = (lng - lng_min) * math.cos(math.radians(lat_mid)) * K + PAD
+    y = (lat_max - lat) * K + PAD
+    return round(x, 1), round(y, 1)
+
+def ring_area(pts):
+    a = 0.0
+    for i in range(len(pts) - 1):
+        x1, y1 = pts[i]
+        x2, y2 = pts[i + 1]
+        a += x1 * y2 - x2 * y1
+    return a / 2
+
+def centroid(pts):
+    a = cx = cy = 0.0
+    for i in range(len(pts) - 1):
+        x1, y1 = pts[i]
+        x2, y2 = pts[i + 1]
+        cr = x1 * y2 - x2 * y1
+        a += cr
+        cx += (x1 + x2) * cr
+        cy += (y1 + y2) * cr
+    if abs(a) < 1e-9:
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        return sum(xs) / len(xs), sum(ys) / len(ys)
+    a *= 0.5
+    return cx / (6 * a), cy / (6 * a)
+
+out_dongs = []
+for d in dongs:
+    paths, best = [], None
+    for ring in d["rings"]:
+        pts = [proj(lng, lat) for lat, lng in ring]
+        paths.append("M" + " L".join(f"{x} {y}" for x, y in pts) + "Z")
+        a = abs(ring_area(pts))
+        if best is None or a > best[0]:
+            best = (a, centroid(pts))
+    cx, cy = best[1]
+    out_dongs.append({
+        "n": d["n"], "c": d["c"], "path": " ".join(paths),
+        "cx": round(cx, 1), "cy": round(cy, 1),
+        # Leaflet 보조 지도에서 동 경계를 그릴 때 쓴다(위경도, 소수 5자리).
+        "rings": [[[round(la, 5), round(ln, 5)] for la, ln in ring] for ring in d["rings"]],
+    })
+
+# 라벨/버블 위치를 동 이름 길이에 맞춰 보정하지 않고, 데이터가 준 중심점을 쓴다.
+
+meta = {
+    "collected": "2026.12",
+    "total": len(places),
+    "openedCount": len([p for p in places if p.get("opened_at")]),
+    "center": {"lat": round((lat_min + lat_max) / 2, 6), "lng": round((lng_min + lng_max) / 2, 6)},
+    "bounds": {"south": round(lat_min, 6), "west": round(lng_min, 6),
+               "north": round(lat_max, 6), "east": round(lng_max, 6)},
+    "counts": {
+        "health": len([p for p in places if p["category"] == "health"]),
+        "care": len([p for p in places if p["category"] == "care"]),
+        "repair": len([p for p in places if p["category"] == "repair"]),
+        "shop": len([p for p in places if p["category"] == "shop"]),
+        "se": len([p for p in places if p["category"] == "se"]),
+    },
+    "ongage": {"total": ongage["counts"]["total"], "matched": ongage["counts"]["matched_existing"],
+                "new": ongage["counts"]["new"], "groups": ongage["counts"]["groups"]},
+    "gmoney": {
+        "total": int((gmoney.get("counts") or {}).get("active") or 0),
+        "matched": len([p for p in places if p.get("gmoney")]),
+        "updated": gmoney.get("updated"),
+        "stdDate": gmoney.get("std_date") or "",
+    },
+}
+
+DATA = {"meta": meta, "places": places, "dongs": out_dongs, "ongage": ongage,
+        "gmoneyMeta": meta["gmoney"], "stats": {
+    k: v for k, v in stats.items() if k in ("health", "care", "repair", "shop", "se",
+                                            "se_matched", "se_unmatched", "opened_at", "total")
+}}
+
+head = open(f"{BASE}/parts/head.html", encoding="utf-8").read()
+body = open(f"{BASE}/parts/body.html", encoding="utf-8").read()
+app = open(f"{BASE}/parts/app.js", encoding="utf-8").read()
+
+body = body.replace('viewBox="0 0 660 1013"', f'viewBox="0 0 {round(W)} {round(H, 1)}"')
+
+# Leaflet 1.9.4(MIT) — 카카오 SDK를 못 쓸 때의 실제 도로 지도(OSM 타일) 보조 지도.
+leaflet_css = open(f"{BASE}/parts/vendor/leaflet.css", encoding="utf-8").read()
+leaflet_js = open(f"{BASE}/parts/vendor/leaflet.js", encoding="utf-8").read()
+head = head.replace("<!--LEAFLET_CSS-->", "<style>\n" + leaflet_css + "\n</style>")
+
+data_js = json.dumps(DATA, ensure_ascii=False, separators=(",", ":"))
+html = (head + body + "\n<script>\n" + leaflet_js + "\n</script>\n"
+        + "<script>\nwindow.__ISSULJIDO__ = " + data_js + ";\n</script>\n<script>\n" + app
+        + "\n</script>\n</body>\n</html>\n")
+
+out = f"{BASE}/index.html"
+open(out, "w", encoding="utf-8").write(html)
+
+# REST 키 노출 자체 점검
+REST = "d6d485c9b3903c9120374e3612bf4e9f"
+assert REST not in html, "REST API 키가 index.html에 포함되었습니다!"
+assert "이쓸지도" in html, "브랜드 표기(온가게 이쓸지도)가 빠졌습니다."
+print(f"wrote {out}: {len(html)/1024:.0f} KB · places={len(places)} · se={meta['counts']['se']} · "
+      f"ongage={ongage['counts']['total']} · gmoney={meta['gmoney']['matched']}/{meta['gmoney']['total']} · "
+      f"opened={meta['openedCount']} · viewBox={round(W)}x{round(H,1)}")

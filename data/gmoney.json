@@ -1,0 +1,1 @@
+{"updated":null,"source":"경기데이터드림 지역화폐 가맹점 현황(RegionMnyFacltStus) · 광명시","sigun":"광명시","std_date":"","note":"아직 가맹점 자료를 받지 않았습니다. GG_API_KEY 등록 뒤 scripts/sync_gmoney.py 를 실행하면 채워집니다.","counts":{"raw":0,"active":0,"matched":0},"by_type":{},"by_dong":{},"places":[]}
