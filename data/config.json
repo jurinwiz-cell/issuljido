@@ -1,6 +1,4 @@
 {
-  "_설명": "서버 저장 연동 자리입니다. sheet_endpoint 에 Apps Script 웹앱 URL(예: https://script.google.com/macros/s/..../exec)을 넣으면 뉴스·투표·설문·제보·가게주인 패스·안내판 신청이 그 시트로도 POST 됩니다. 팀 서버(16GB)로 옮길 때는 api_base_url 에 주소를 넣고 sheet_endpoint 를 비우면 <api_base_url>/api/store 로 보냅니다. 둘 다 비어 있으면 이 브라우저(localStorage)에만 저장합니다.",
-  "sheet_endpoint": "",
-  "api_base_url": "",
-  "storage_mode": "local"
+  "sheet_endpoint": "https://script.google.com/macros/s/AKfycbwCqPB1N2xTuVBb7IGGylq4fJi5RA-lLsnfbBtMiYBD4_ZJdtfziDT9OPY7pHEJhUY/exec",
+  "api_base_url": ""
 }
