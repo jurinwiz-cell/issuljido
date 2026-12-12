@@ -22,6 +22,126 @@
     catch (e) { return t; }
   }
 
+  /* ---------------------------------------------------------------- 설정·저장 어댑터
+     · 모든 참여 기록은 먼저 이 브라우저(localStorage)에 저장한다.
+     · data/config.json 의 sheet_endpoint(Apps Script 웹앱) 나 api_base_url(팀 서버)이
+       채워지면 같은 payload 를 서버로도 POST 한다(값만 넣으면 전환).
+       규격: POST {type:"news|vote|survey|report|owner_pass|sign_request", payload, ts}
+       Content-Type: text/plain;charset=utf-8  — Apps Script 의 CORS 사전요청을 피하는 규격.
+     · 서버가 없거나 실패하면 대기열(issuljido.queue.v1)에 모아 두고, 다음 저장이나
+       새로 열 때 다시 보낸다. 화면은 언제나 로컬 기록으로 그리므로 오프라인에서도 동작한다. */
+  var CFG = window.__ISSULJIDO_CONFIG__ || {};
+  var STORE = (function () {
+    var QKEY = 'issuljido.queue.v1';
+    var S = { sheet: String(CFG.sheet_endpoint || ''), api: String(CFG.api_base_url || ''),
+      status: 'local', error: '', busy: false, sent: 0 };
+
+    function endpoint() {
+      if (S.sheet) return S.sheet;
+      if (S.api) return S.api.replace(/\/+$/, '') + '/api/store';
+      return '';
+    }
+    function remote() { return !!endpoint(); }
+    function q() { var v = lsGet(QKEY, []); return Array.isArray(v) ? v : []; }
+    function setQv(v) { lsSet(QKEY, v.slice(-200)); paint(); }
+    function label() {
+      if (!remote()) return '이 브라우저';
+      if (S.status === 'sheet') return '서버 저장됨';
+      if (S.status === 'fail') return '서버 연결 대기';
+      return '서버 저장 준비';
+    }
+    function paint() {
+      var b = document.getElementById('syncBadge');
+      if (!b) return;
+      b.textContent = '저장: ' + label() + (remote() && q().length ? ' (' + q().length + '건 대기)' : '');
+      b.classList.toggle('ok', remote() && S.status === 'sheet');
+      b.classList.toggle('wait', remote() && S.status === 'fail');
+      b.title = remote() ? endpoint() : 'data/config.json 의 sheet_endpoint(또는 api_base_url)를 채우면 서버로도 저장합니다.';
+    }
+    function flush() {
+      if (!remote() || S.busy) { paint(); return Promise.resolve(false); }
+      if (!window.fetch) { S.status = 'fail'; S.error = 'fetch 미지원'; paint(); return Promise.resolve(false); }
+      var list = q();
+      if (!list.length) { S.status = 'sheet'; paint(); return Promise.resolve(true); }
+      var item = list[0];
+      S.busy = true;
+      var req;
+      try {
+        req = fetch(endpoint(), {
+          method: 'POST', mode: 'cors', cache: 'no-store',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          /* 서버로는 규격 그대로 {type, payload, ts} 만 보낸다(대기열 id 는 로컬용). */
+          body: JSON.stringify({ type: item.type, payload: item.payload, ts: item.ts })
+        });
+      } catch (e) {
+        S.busy = false; S.status = 'fail'; S.error = String(e && e.message || e); paint();
+        return Promise.resolve(false);
+      }
+      return req.then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        S.sent++;
+        S.error = '';
+        S.busy = false;
+        setQv(q().filter(function (x) { return x.qid !== item.qid; }));
+        S.status = 'sheet';
+        paint();
+        return flush();
+      }).catch(function (e) {
+        S.busy = false;
+        S.status = 'fail';
+        S.error = String((e && e.message) || e);
+        paint();
+        return false;
+      });
+    }
+    function save(type, payload) {
+      var item = { qid: 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        type: type, payload: payload, ts: nowText() };
+      setQv(q().concat([item]));
+      S.status = remote() ? 'sheet' : 'local';
+      paint();
+      if (!remote()) return Promise.resolve({ ok: false, mode: 'local', item: item });
+      return flush().then(function () { return { ok: S.status === 'sheet', mode: S.status, item: item }; });
+    }
+    /* 읽기(GET) — 지금은 가게주인 마이페이지의 찜 기록(favorite)만 받아 온다. */
+    function pull(type) {
+      if (!remote() || !window.fetch) return Promise.resolve(null);
+      var base = endpoint();
+      var url = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'type=' + encodeURIComponent(type);
+      return fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (d) {
+        var rows = Array.isArray(d) ? d : ((d && (d.rows || d.items)) || []);
+        if (type === 'favorite' && Array.isArray(rows)) lsSet('issuljido.favsync.v1', rows);
+        S.status = 'sheet'; paint();
+        return rows;
+      }).catch(function (e) {
+        S.status = 'fail'; S.error = String((e && e.message) || e); paint();
+        return null;
+      });
+    }
+    return {
+      save: save, flush: flush, pull: pull, endpoint: endpoint, remote: remote, paint: paint,
+      pending: function () { return q().length; },
+      last: function () { return q(); },
+      setEndpoint: function (sheet, api) {
+        S.sheet = String(sheet || '');
+        if (api != null) S.api = String(api || '');
+        S.status = remote() ? 'sheet' : 'local';
+        paint();
+        if (remote()) flush();
+        return endpoint();
+      },
+      status: function () {
+        return { mode: remote() ? 'remote' : 'local', endpoint: endpoint(), state: S.status,
+          pending: q().length, sent: S.sent, error: S.error };
+      },
+      types: function () { return ['news', 'vote', 'survey', 'report', 'owner_pass', 'sign_request']; }
+    };
+  })();
+  function setSyncBadge() { try { STORE.paint(); } catch (e) {} }
+
   /* ---------------------------------------------------------------- 분야 */
   var CATS = [
     { key: 'health', label: '건강·의료', icon: '🏥', color: '#E05252', short: '건강·의료' },
@@ -150,6 +270,11 @@
   var MYKEY = 'issuljido.my.v1';
   var FAVKEY = 'issuljido.favs.v1';
   var RECKEY = 'issuljido.recent.v1';
+  var OPKEY = 'issuljido.ownerpass.v1';
+  var PSUKEY = 'issuljido.passuse.v1';
+  var SIGNKEY = 'issuljido.signs.v1';
+  var OWSELKEY = 'issuljido.ownerplace.v1';
+  var MYMODEKEY = 'issuljido.mymode.v1';
   var CAT_ORDER = ['se', 'health', 'care', 'repair', 'shop'];
 
   function normalizeMy(v) {
@@ -210,6 +335,27 @@
     return i < 0;
   }
   function getRecent() { return lsGet(RECKEY, []).filter(function (id) { return !!findPlace(id); }); }
+  function setFavs(list) { lsSet(FAVKEY, (list || []).filter(function (id) { return !!findPlace(id); })); }
+  /* 온가게 패스 — 가게주인 설정(OPKEY)과 고객 사용/방문 체크(PSUKEY)를 따로 둔다. */
+  function getOwnerPass() {
+    var v = lsGet(OPKEY, {});
+    return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+  }
+  function passOf(id) {
+    var r = getOwnerPass()[id];
+    return (r && r.on) ? r : null;
+  }
+  function getPassUse() {
+    var v = lsGet(PSUKEY, {});
+    return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+  }
+  function passUsed(id) { return !!getPassUse()[id]; }
+  function setPassUsed(id, on) {
+    var all = getPassUse();
+    if (on) all[id] = { id: id, when: nowText() }; else delete all[id];
+    lsSet(PSUKEY, all);
+    return on;
+  }
   function pushRecent(id) {
     var list = getRecent().filter(function (x) { return x !== id; });
     list.unshift(id);
@@ -485,6 +631,7 @@
     var top = '<span class="badge ' + p.category + '">' + esc(p.category === 'se' ? '온가게' : p.sub_category) + '</span>';
     if (p.category === 'se') top += '<span class="badge ogc">' + esc(p.sub_category) + '</span>';
     if (p.gmoney) top += '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>';
+    if (passOf(p.id)) top += '<span class="badge pass" title="온가게 패스 혜택">🎟️ 온가게 패스</span>';
     if (p.og && p.og.mark) {
       pGroups(p).slice(0, 2).forEach(function (g) {
         top += '<span class="og-grp"><i style="background:' + groupColor(g) + '"></i>' + esc(g) + '</span>';
@@ -1034,6 +1181,15 @@
             '있을지도 생활지도에서 모은 정보입니다.') + '</p></div>';
     }
 
+    var op = passOf(p.id);
+    if (op) {
+      var used = passUsed(p.id);
+      html += '<div class="sec pass-block"><h3>온가게 패스 혜택</h3>' +
+        '<p class="pass-pill">🎟️ ' + esc(op.benefit) + '</p>' +
+        '<p class="mini-hint">가게주인이 마이페이지에서 설정한 혜택입니다. 방문했으면 마이페이지의 찜 목록에서 <b>패스</b>를 눌러 두세요.' +
+        (used ? ' 지금 이 브라우저에서 <b>연결됨</b>으로 표시되어 있습니다.' : '') + '</p></div>';
+    }
+
     if ((p.features || []).length) {
       html += '<div class="sec"><h3>특징</h3><div class="tags">' +
         p.features.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div></div>';
@@ -1127,9 +1283,14 @@
   function renderNews() {
     var el = $('#ogNews');
     if (!el) return;
-    var items = getNews().slice().reverse();
-    var ex = '<div class="ncard is-ex"><p class="nh"><span class="nk k0">오늘 마감·품절</span><span class="nd">예시</span></p>' +
-      '<p class="nw">○○반찬 협동조합</p><p>오늘 반찬은 모두 나갔습니다. 내일 오전 10시에 새 반찬으로 다시 만나요.</p></div>';
+    var items = getNews().filter(function (n) { return n.kind !== '가게 이야기'; }).slice().reverse();
+    var ex =
+      '<div class="ncard is-ex"><p class="nh"><span class="nk k0">오늘 마감·품절</span><span class="nd">예시</span></p>' +
+      '<p class="nw">○○반찬 협동조합 <span class="ex-badge">예시</span></p><p>오늘 반찬은 모두 나갔습니다. 내일 오전 10시에 새 반찬으로 다시 만나요.</p></div>' +
+      '<div class="ncard is-ex"><p class="nh"><span class="nk k1">휴무 안내</span><span class="nd">예시</span></p>' +
+      '<p class="nw">□□베이커리 <span class="ex-badge">예시</span></p><p>이번 주 일요일은 가족과 함께 쉽니다. 월요일 아침 8시에 갓 구운 빵으로 뵙겠습니다.</p></div>' +
+      '<div class="ncard is-ex"><p class="nh"><span class="nk k2">새 상품·메뉴</span><span class="nd">예시</span></p>' +
+      '<p class="nw">△△공방 협동조합 <span class="ex-badge">예시</span></p><p>고친 의자를 새로 들였습니다. 토요일 수리 교실도 함께 열어요.</p></div>';
     if (!items.length) {
       el.innerHTML = ex + '<p class="mini-hint">아직 올라온 소식이 없습니다. 위 예시처럼 담당자·이웃이 남긴 소식이 여기에 최신순으로 보입니다.</p>';
       $('#ogNewsCnt').textContent = '0건';
@@ -1144,6 +1305,15 @@
         '</div>';
     }).join('') + ex;
     $('#ogNewsCnt').textContent = items.length + '건';
+  }
+
+  function renderAskStatus() {
+    var voted = lsGet(MKEY, null);
+    var sv = lsGet(SKEY, null);
+    var vc = $('#askVoteChip'), sc = $('#askSurveyChip'), num = $('#tabAskNum');
+    if (vc) { vc.textContent = voted ? '🗳️ 마크 투표 완료' : '🗳️ 마크 투표 전'; vc.classList.toggle('on', !!voted); }
+    if (sc) { sc.textContent = sv ? '📝 의견 보냈음' : '📝 의견 전'; sc.classList.toggle('on', !!sv); }
+    if (num) num.textContent = String((voted ? 1 : 0) + (sv ? 1 : 0));
   }
 
   function renderMarks() {
@@ -1168,6 +1338,7 @@
       btn.disabled = !any;
       btn.textContent = any ? '이 마크에 투표하기' : '그림을 먼저 골라 주세요';
     }
+    renderAskStatus();
   }
 
   function renderSurvey() {
@@ -1203,6 +1374,7 @@
         voted.wish ? '고칠 점: ' + voted.wish : ''
       ].filter(Boolean).join(' · ');
     }
+    renderAskStatus();
   }
 
   function ogStats() {
@@ -1235,33 +1407,211 @@
     var el = $('#ogStories');
     if (!el) return;
     var story = SE_PLACES.filter(function (p) { return p.og && p.og.story; });
-    var html = '<div class="scard" style="border-style:dashed"><p class="tagline">실제 온가게가 아니라, 이야기가 이렇게 실린다는 것을 보여 주는 예시입니다.</p>' +
-      '<h3 class="st" style="font-size:13.5px;font-weight:800;letter-spacing:-.02em">“혼자 드시는 저녁이 없도록”</h3>' +
-      '<p class="meta">○○반찬 협동조합 · 먹거리</p>' +
-      '<p class="k">이 일을 시작한 계기</p><p>동네 경로당에서 봉사하다가, 저녁을 거르시는 어르신이 생각보다 많다는 걸 알았습니다. 반찬 몇 가지만 있어도 밥은 드신다는 말을 듣고, 이웃 다섯 명이 모여 반찬을 만들기 시작했습니다.</p>' +
-      '<p class="k">이루고 싶은 가치</p><p>끼니를 거르는 이웃이 줄어드는 것이 우리의 성적표입니다. 반찬을 사 가시면 그만큼 어르신 댁에 반찬이 갑니다.</p>' +
-      '<p class="k">주민에게 전하는 한마디</p><p>퇴근길에 들러 주세요. 오늘 만든 반찬이 가장 맛있습니다.</p></div>';
+    var own = getNews().filter(function (n) { return n.kind === '가게 이야기'; });
+    var html = '<p class="mini-hint" style="margin:0 0 7px">아래 <b>예시</b> 카드는 실제 가게가 아니라, 이야기가 이렇게 실린다는 것을 보여 주는 예입니다. 사장님은 세 문항만 적어 주세요.</p>';
+    html += STORY_EXAMPLES.map(function (x) {
+      return '<div class="scard is-ex">' +
+        '<p class="meta">' + esc(x.n) + ' · ' + esc(x.g) + '<span class="ex-badge">예시</span></p>' +
+        '<h3 class="st" style="margin-top:4px">' + esc(x.t) + '</h3>' +
+        '<div class="qa">' +
+        '<p class="k">이 일을 시작한 계기</p><p>' + esc(x.a) + '</p>' +
+        '<p class="k">이루고 싶은 가치</p><p>' + esc(x.b) + '</p>' +
+        '<p class="k">주민에게 전하는 한마디</p><p>' + esc(x.c) + '</p>' +
+        '</div></div>';
+    }).join('');
     html += story.map(function (p) {
       return '<button type="button" class="qcard" data-id="' + esc(p.id) + '">' +
         '<span class="qt">“' + esc(p.og.story) + '”</span>' +
         '<span class="qn">' + esc(p.name) + ' · ' + esc(pGroups(p)[0]) + '</span></button>';
     }).join('');
-    if (!story.length) html += '<p class="mini-hint">아직 담당자가 올린 이야기가 없습니다. 첫 이야기의 주인공이 되어 주세요.</p>';
+    html += own.slice().reverse().map(function (n) {
+      return '<div class="scard">' +
+        '<p class="meta">' + esc(n.name) + '<span class="ex-badge" style="background:#E7F2EA;border-color:#CDE3D5;color:#14684A">내가 보냄</span></p>' +
+        (n.start ? '<div class="qa" style="margin-top:5px"><p class="k">이 일을 시작한 계기</p><p>' + esc(n.start) + '</p>' +
+          (n.value ? '<p class="k">이루고 싶은 가치</p><p>' + esc(n.value) + '</p>' : '') +
+          (n.word ? '<p class="k">주민에게 전하는 한마디</p><p>' + esc(n.word) + '</p>' : '') + '</div>' : '<p>' + esc(n.text || '') + '</p>') +
+        '<p class="mini-hint">확인하면 이 지도에 실립니다. 지금은 이 브라우저에만 저장되었습니다.</p></div>';
+    }).join('');
+    if (!story.length && !own.length) html += '<p class="mini-hint">아직 담당자가 올린 이야기가 없습니다. 첫 이야기의 주인공이 되어 주세요.</p>';
     el.innerHTML = html;
-    $('#ogStoryCnt').textContent = story.length + '건';
+    $('#ogStoryCnt').textContent = (story.length + own.length) + '건';
   }
+
+  /* 예시 이야기 카드 — 실제 가게가 아니라 쓰는 법을 보여 주는 예 (ongage 스토리 페이지와 같은 톤) */
+  var STORY_EXAMPLES = [
+    { n: '○○반찬 협동조합', g: '먹거리', t: '“혼자 드시는 저녁이 없도록”',
+      a: '동네 경로당에서 봉사하다가, 저녁을 거르시는 어르신이 생각보다 많다는 걸 알았습니다. 이웃 다섯 명이 모여 반찬을 만들기 시작했습니다.',
+      b: '끼니를 거르는 이웃이 줄어드는 것이 우리의 성적표입니다. 반찬을 사 가시면 그만큼 어르신 댁에 반찬이 갑니다.',
+      c: '퇴근길에 들러 주세요. 오늘 만든 반찬이 가장 맛있습니다.' },
+    { n: '△△공방 협동조합', g: '교육·문화', t: '“쓰다 버리는 것을 오래 쓰는 것으로”',
+      a: '버려지는 가구와 옷을 고쳐 쓰는 일을 하던 사람들이 모였습니다. 수리 기술을 배우고 싶은 청년과 함께 작업실을 열었습니다.',
+      b: '새로 사기 전에 한 번 고쳐 쓰는 동네를 만들고 싶습니다. 수익보다 배움과 나눔을 먼저 봅니다.',
+      c: '토요일 오후 수리 교실에 놀러 오세요. 못 쓰는 물건도 가져오시면 됩니다.' },
+    { n: '□□베이커리', g: '먹거리', t: '“매일 아침, 동네가 함께 먹는 빵”',
+      a: '큰 공장에서 빵을 만들다 그만두고 동네에서 작게 시작했습니다. 남는 빵을 어린이 쉼터에 나누면서 사람들이 찾아오기 시작했습니다.',
+      b: '재료를 아끼지 않고, 남는 빵은 나눕니다. 동네 아이들이 배고프지 않은 아침을 만들고 싶습니다.',
+      c: '아침 8시에 갓 구운 빵이 나옵니다. 오늘 남은 빵은 쉼터로 갑니다.' }
+  ];
 
   /* ---------------------------------------------------------------- 마이페이지 */
   var ALLKEYS = {
     my: MYKEY, favs: FAVKEY, recent: RECKEY, pins: PINKEY, react: REACTKEY,
-    reports: RKEY, news: NKEY, mark: MKEY, survey: SKEY
+    reports: RKEY, news: NKEY, mark: MKEY, survey: SKEY,
+    ownerpass: OPKEY, passuse: PSUKEY, signs: SIGNKEY, ownerplace: OWSELKEY, mymode: MYMODEKEY
   };
+  var FAVSEL = {};
+  var MYMODE = lsGet(MYMODEKEY, 'cust') === 'owner' ? 'owner' : 'cust';
+
+  function favItem(p) {
+    if (!p) return '';
+    var used = passUsed(p.id);
+    return '<div class="my-item' + (FAVSEL[p.id] ? ' sel' : '') + '">' +
+      '<label class="pick-box"><input type="checkbox" data-sel-fav="' + esc(p.id) + '"' + (FAVSEL[p.id] ? ' checked' : '') +
+      ' aria-label="' + esc(p.name) + ' 선택"></label>' +
+      '<b>' + esc(p.name) + '</b><span class="w">' + esc(p.dong || '동 미확인') + '</span><span class="sp"></span>' +
+      '<button type="button" class="pass-btn' + (used ? ' on' : '') + '" data-pass-toggle="' + esc(p.id) + '" aria-pressed="' + used + '" title="온가게 패스 연결(사용/방문 체크)">패스</button>' +
+      '<button class="open" type="button" data-open="' + esc(p.id) + '">보기</button>' +
+      '<button type="button" data-unfav="' + esc(p.id) + '" aria-label="찜 해제">✕</button></div>';
+  }
 
   function myItem(p, recentMode) {
     if (!p) return '';
+    if (!recentMode) return favItem(p);
     return '<div class="my-item"><b>' + esc(p.name) + '</b><span class="w">' + esc(p.dong || '동 미확인') + '</span>' +
-      '<span class="sp"></span><button class="open" type="button" data-open="' + esc(p.id) + '">보기</button>' +
-      (recentMode ? '' : '<button type="button" data-unfav="' + esc(p.id) + '" aria-label="찜 해제">✕</button>') + '</div>';
+      '<span class="sp"></span><button class="open" type="button" data-open="' + esc(p.id) + '">보기</button></div>';
+  }
+
+  /* ---------- 가게주인: 찜한 사람(서버 기록 또는 예시) · 온가게 패스 설정 ---------- */
+  var OWNER_NICKS = ['하늘바람', '철산주민', '소하동이웃', '초록손', '단골아줌마', '퇴근길', '광명아이', '마을기획', '옆집사는형'];
+  var OWNER_MEMOS = ['첫 방문 10% 할인 받았어요', '아이랑 같이 갔어요. 친절했어요.', '도시락이 정말 맛있습니다', '패스로 무료 체험했어요', '매주 금요일에 들러요', '반찬이 집밥 같아요', '수리 교실 신청했어요'];
+
+  function demoFavs(pid) {
+    var h = 2166136261;
+    var s = String(pid || '');
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    var n = 3 + (h % 6);
+    var out = [];
+    for (var k = 0; k < n; k++) {
+      out.push({ nick: OWNER_NICKS[(h + k * 3) % OWNER_NICKS.length],
+        memo: OWNER_MEMOS[(h + k * 5) % OWNER_MEMOS.length], demo: true,
+        when: '2026-12-' + (1 + (h + k * 2) % 10) });
+    }
+    return out;
+  }
+
+  function ownerFavorites(pid) {
+    var sync = lsGet('issuljido.favsync.v1', []);
+    var rows = (Array.isArray(sync) ? sync : []).filter(function (r) { return r && r.placeId === pid; });
+    if (rows.length) return { source: 'sheet', rows: rows, total: rows.length };
+    var mine = isFav(pid) ? [{ nick: '나(이 브라우저)', memo: '이 브라우저에서 찜했습니다', demo: false, when: '' }] : [];
+    var demo = demoFavs(pid);
+    return { source: 'demo', rows: mine.concat(demo), total: mine.length + demo.length };
+  }
+
+  function ownerSelId() { return String(lsGet(OWSELKEY, '') || ''); }
+
+  function renderOwner() {
+    var sel = $('#ownerPlace');
+    if (!sel) return;
+    var cur = ownerSelId();
+    var curP = findPlace(cur);
+    if (cur && (!curP || curP.category !== 'se')) { cur = ''; lsSet(OWSELKEY, ''); curP = null; }
+    sel.innerHTML = '<option value="">가게를 골라 주세요</option>' +
+      SE_PLACES.slice().sort(function (a, b) { return a.name.localeCompare(b.name, 'ko'); }).map(function (p) {
+        return '<option value="' + esc(p.id) + '"' + (cur === p.id ? ' selected' : '') + '>' + esc(p.name) + ' · ' + esc(p.dong || '동 미확인') + '</option>';
+      }).join('');
+
+    var head = $('#ownerFavHead'), list = $('#ownerFavList'), src = $('#ownerFavSrc'), note = $('#ownerFavNote');
+    if (!curP) {
+      $('#ownerFavCnt').textContent = '0';
+      head.textContent = '가게를 고르면 찜한 사람이 보입니다.';
+      list.innerHTML = '';
+      src.textContent = '';
+      $('#ownerPassOn').checked = false;
+      $('#ownerPassBenefit').value = '';
+      $('#ownerPassTxt').textContent = '제공 안 함';
+      var h0 = $('#ownerPickedHint');
+      if (h0) h0.textContent = '가게를 고르면 이 브라우저에 기억합니다.';
+      return;
+    }
+    var fav = ownerFavorites(curP.id);
+    $('#ownerFavCnt').textContent = fav.total;
+    head.innerHTML = '찜 <b>' + fmt(fav.total) + '</b>명' + (fav.source === 'demo' ? ' <span class="ex">예시</span>' : '');
+    src.textContent = fav.source === 'sheet' ? '서버 기록' : '예시 데이터';
+    list.innerHTML = fav.rows.length ? fav.rows.map(function (r) {
+      return '<div class="owner-fav"><span class="nick">' + esc(r.nick || '이웃') + '</span>' +
+        '<span class="memo">' + esc(r.memo || '찜했습니다') + '</span>' +
+        (r.demo ? '<span class="ex">예시</span>' : '') + '</div>';
+    }).join('') : '<div class="my-empty">아직 찜한 사람이 없습니다.</div>';
+    if (note) note.innerHTML = '고객이 ♥를 누른 기록을 모아 보여 줍니다. ' +
+      (fav.source === 'sheet' ? '지금은 <b>서버(시트)</b> 기록으로 보입니다.' : '시트(서버)를 연결하기 전에는 <b>예시</b>로 채워집니다.');
+
+    var rec = getOwnerPass()[curP.id] || {};
+    var hint = $('#ownerPickedHint');
+    if (hint) hint.textContent = curP.name + ' · ' + (curP.address || curP.dong || '주소 미확인');
+    $('#ownerPassOn').checked = !!rec.on;
+    $('#ownerPassBenefit').value = rec.benefit || '';
+    $('#ownerPassTxt').textContent = rec.on ? '제공 중' : '제공 안 함';
+    var msg = $('#ownerPassMsg');
+    if (msg && rec.on) { msg.hidden = false; msg.textContent = '지금 상세 카드에 “' + rec.benefit + '”이(가) 보입니다.'; }
+    else if (msg) { msg.hidden = true; }
+  }
+
+  function setMyMode(m) {
+    MYMODE = m === 'owner' ? 'owner' : 'cust';
+    lsSet(MYMODEKEY, MYMODE);
+    $$('#myModeSeg button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.myMode === MYMODE));
+    });
+    var card = $('#ownerCard');
+    if (card) card.hidden = MYMODE !== 'owner';
+    if (MYMODE === 'owner') renderOwner();
+  }
+
+  function saveOwnerPass() {
+    var p = findPlace(ownerSelId());
+    if (!p) { toast('먼저 내 가게를 골라 주세요.'); try { $('#ownerPlace').focus(); } catch (e) {} return; }
+    var on = $('#ownerPassOn').checked;
+    var benefit = $('#ownerPassBenefit').value.trim().slice(0, 120);
+    if (on && !benefit) { toast('패스 혜택 내용을 적어 주세요. 예: 첫 방문 10% 할인'); try { $('#ownerPassBenefit').focus(); } catch (e) {} return; }
+    var all = getOwnerPass();
+    var rec = { placeId: p.id, name: p.name, on: on, benefit: benefit, updated: nowText() };
+    if (on) all[p.id] = rec; else delete all[p.id];
+    lsSet(OPKEY, all);
+    STORE.save('owner_pass', rec);
+    renderOwner();
+    renderList();
+    toast(on ? '온가게 패스를 켰습니다. 가게 상세 카드에 혜택이 보입니다.' : '온가게 패스 제공을 껐습니다.');
+  }
+
+  /* ---------- 안내판·QR 신청 ---------- */
+  function getSigns() { var v = lsGet(SIGNKEY, []); return Array.isArray(v) ? v : []; }
+  function renderSignList() {
+    var el = $('#signList');
+    var n = getSigns().length;
+    if ($('#signCnt')) $('#signCnt').textContent = String(n);
+    if (!el) return;
+    el.innerHTML = n ? getSigns().slice().reverse().map(function (s) {
+      return '<div class="sign-item"><div><b>' + esc(s.name) + '</b> · ' + esc(s.tel) +
+        '<div class="kinds">' + (s.kinds || []).map(function (k) { return '<span class="k">' + esc(k) + '</span>'; }).join('') + '</div>' +
+        (s.note ? '<div class="muted" style="margin-top:2px">' + esc(s.note) + '</div>' : '') + '</div>' +
+        '<span class="when">' + esc(s.when || '') + '</span></div>';
+    }).join('') : '<p class="mini-hint">아직 신청 내역이 없습니다. 사장님이라면 위 버튼으로 신청해 주세요.</p>';
+  }
+  function openSign(name) {
+    var el = $('#signModal');
+    if (!el) return;
+    if (name) $('#signName').value = name;
+    $('#signMsg').hidden = true;
+    el.hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () { try { $('#signName').focus(); } catch (e) {} }, 80);
+  }
+  function closeSign() {
+    var el = $('#signModal');
+    if (!el) return;
+    el.hidden = true;
+    document.body.style.overflow = '';
   }
 
   function myActs() {
@@ -1274,6 +1624,9 @@
     });
     var m = lsGet(MKEY, null);
     if (m) a.push(['🗳️', '<b>온가게 마크 투표</b> · ' + esc(m.name || String(m.label || '').replace(/^\d+\.\s*/, '')), m.when]);
+    getSigns().forEach(function (s) {
+      a.push(['🏷️', '<b>안내판·QR 신청</b> · ' + esc(s.name) + ' (' + esc((s.kinds || []).join(', ')) + ')', s.when]);
+    });
     var s = lsGet(SKEY, null);
     if (s) {
       var bits = [];
@@ -1284,6 +1637,16 @@
     }
     a.sort(function (x, y) { return String(y[2] || '').localeCompare(String(x[2] || '')); });
     return a;
+  }
+
+  function renderFavTools() {
+    var favs = getFavs();
+    var selN = favs.filter(function (id) { return !!FAVSEL[id]; }).length;
+    var del = $('#favDelSel');
+    if (del) { del.disabled = !selN; del.textContent = selN ? '선택 삭제 (' + selN + ')' : '선택 삭제'; }
+    var allSel = $('#favSelAll');
+    if (allSel) { allSel.checked = favs.length > 0 && selN === favs.length; allSel.disabled = !favs.length; }
+    if ($('#myFavCnt')) $('#myFavCnt').textContent = favs.length;
   }
 
   function renderMy() {
@@ -1309,10 +1672,18 @@
     }).join('');
 
     var favs = getFavs();
+    var selN = favs.filter(function (id) { return !!FAVSEL[id]; }).length;
     $('#myFavCnt').textContent = favs.length;
     $('#myFavs').innerHTML = favs.length
-      ? favs.map(function (id) { return myItem(findPlace(id), false); }).join('')
+      ? favs.map(function (id) { return favItem(findPlace(id)); }).join('')
       : '<div class="my-empty">아직 찜한 가게가 없습니다. 가게 카드·상세의 ♥를 눌러 보세요.</div>';
+    var del = $('#favDelSel');
+    if (del) { del.disabled = !selN; del.textContent = selN ? '선택 삭제 (' + selN + ')' : '선택 삭제'; }
+    var allSel = $('#favSelAll');
+    if (allSel) { allSel.checked = favs.length > 0 && selN === favs.length; allSel.disabled = !favs.length; }
+    if ($('#myPassCnt')) $('#myPassCnt').textContent = '🎟️ 패스 ' + fmt(Object.keys(getPassUse()).length) + '곳';
+    renderOwner();
+    setSyncBadge();
 
     var rec = getRecent();
     $('#myRecentCnt').textContent = rec.length;
@@ -1372,27 +1743,34 @@
 
   /* ---------------------------------------------------------------- 탭·이벤트 */
   function switchTab(name) {
-    var mode = name === 'ongage' ? 'ongage' : 'all';
-    if (name !== 'report' && name !== 'my') STATE.mode = mode;
+    if (name === 'ongage') STATE.mode = 'ongage';
+    else if (name === 'map') STATE.mode = 'all';
     $$('.tab').forEach(function (t) {
       var on = t.dataset.tab === name;
       t.setAttribute('aria-selected', String(on));
       t.classList.toggle('is-on', on);
     });
-    $('#panel-map').hidden = name === 'report' || name === 'my';
+    var ogMode = STATE.mode === 'ongage';
+    var inMap = name === 'ongage' || name === 'map';
+    document.body.dataset.tab = name;
+    $('#panel-map').hidden = !inMap;
     $('#panel-report').hidden = name !== 'report';
     $('#panel-my').hidden = name !== 'my';
-    $('#tbAll').hidden = mode === 'ongage';
-    $('#tbOg').hidden = mode !== 'ongage';
-    $('#ogSections').hidden = mode !== 'ongage';
-    $('#panel-map').classList.toggle('is-og', mode === 'ongage');
-    $('#mapTitle').textContent = mode === 'ongage' ? '온가게 지도 · 광명' : '광명시 생활지도';
-    $('#mapNote').innerHTML = mode === 'ongage'
+    $('#panel-ask').hidden = name !== 'ask';
+    $('#tbAll').hidden = !inMap || ogMode;
+    $('#tbOg').hidden = !inMap || !ogMode;
+    $('#ogSections').hidden = !inMap || !ogMode;
+    $('#panel-map').classList.toggle('is-og', ogMode);
+    $('#mapTitle').textContent = ogMode ? '온가게 지도 · 광명' : '광명시 생활지도';
+    $('#mapNote').innerHTML = ogMode
       ? '온가게(사경단체)를 <b>대분류 아이콘</b>과 <b>생활 분야 색</b>으로 표시합니다. <b>주소가 확인되지 않은 곳</b>은 동 대표 좌표로 표시되니, 방문 전에 전화로 확인해 주세요.'
       : '카카오맵 위에 <b>주소가 확인된 곳</b>을 <b>대분류 아이콘</b>과 <b>상세구분 색</b>으로 표시합니다. 카카오맵 키에 이 도메인이 등록되지 않았거나 오프라인이면 <b>기본 도로 지도(OpenStreetMap)</b>, 그마저 안 되면 <b>동별 지도</b>로 자동 전환됩니다.';
     if (name === 'report') { try { $('#rName').focus(); } catch (e) {} }
     else if (name === 'my') {
       renderMy();
+    }
+    else if (name === 'ask') {
+      renderMarks(); renderSurvey(); renderSignList(); renderAskStatus();
     }
     else if (name === 'ongage') {
       STATE.ogPage = 1;
@@ -1656,11 +2034,57 @@
     var hdMy = $('#hdMy');
     if (hdMy) hdMy.addEventListener('click', function () { switchTab('my'); window.scrollTo({ top: 0 }); });
 
+    /* ---- 온가게 스토리 배너: 가게 이야기 보기 · 지도 탐색 · 안내판 신청 ---- */
+    function jumpToStories() {
+      switchTab('ongage');
+      setTimeout(function () {
+        var el = $('#ogStories');
+        if (!el) return;
+        var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 128;
+        /* 목록이 길어 거리가 멀다 — 바로 이동해야 기다리지 않는다(html 의 smooth 무시). */
+        var root = document.documentElement, prev = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'auto';
+        window.scrollTo(0, Math.max(0, y));
+        root.style.scrollBehavior = prev;
+      }, 200);
+    }
+    function focusMap() {
+      var ml = $('#mapLayout');
+      if (!ml) return;
+      ml.dataset.view = 'map';
+      $$('#viewSeg button, #viewSegOg button').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.view === 'map'));
+      });
+      setTimeout(function () {
+        var el = $('#mapLayout');
+        if (!el) return;
+        var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 58;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        if (MAP.mode === 'leaf' && MAP.leaf) { try { MAP.leaf.invalidateSize(); fitAll(); } catch (e) {} }
+        else if (MAP.mode === 'kakao' && MAP.map) { try { MAP.map.relayout(); fitAll(); } catch (e) {} }
+      }, 240);
+    }
+    var sbStory = $('#sbStory');
+    if (sbStory) sbStory.addEventListener('click', jumpToStories);
+    var sbMap = $('#sbMap');
+    if (sbMap) sbMap.addEventListener('click', function () { switchTab('map'); focusMap(); });
+    var sbSign = $('#sbSign');
+    if (sbSign) sbSign.addEventListener('click', function () { openSign(''); });
+    /* 온가게 반·안내판 버튼 */
+    $$('[data-jump-story]').forEach(function (b) { b.addEventListener('click', jumpToStories); });
+    $$('[data-sign-open]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var nm = '';
+        if (!$('#modal').hidden && $('#mTitle')) nm = $('#mTitle').textContent;
+        openSign(nm);
+      });
+    });
+
     /* ---- 마이페이지: 관심 설정·찜·기록 */
     var myPanel = $('#panel-my');
     if (myPanel) {
       myPanel.addEventListener('click', function (e) {
-        var t = e.target.closest('[data-mydong],[data-mycat],[data-mygroup],[data-open],[data-unfav],[data-unpin]');
+        var t = e.target.closest('[data-mydong],[data-mycat],[data-mygroup],[data-open],[data-unfav],[data-unpin],[data-pass-toggle]');
         if (!t) return;
         if (t.dataset.mydong != null) {
           var d = t.dataset.mydong, i = MY.dongs.indexOf(d);
@@ -1672,7 +2096,14 @@
           var g = t.dataset.mygroup, k = MY.groups.indexOf(g);
           if (k >= 0) MY.groups.splice(k, 1); else MY.groups.push(g);
         } else if (t.dataset.unfav != null) {
+          delete FAVSEL[t.dataset.unfav];
           toggleFav(t.dataset.unfav); renderList();
+        } else if (t.dataset.passToggle != null) {
+          var pid = t.dataset.passToggle;
+          setPassUsed(pid, !passUsed(pid));
+          renderMy(); renderList();
+          toast(passUsed(pid) ? '온가게 패스 연결을 켰습니다. (사용·방문 체크)' : '패스 연결을 껐습니다.');
+          return;
         } else if (t.dataset.unpin != null) {
           togglePin(t.dataset.unpinKind, t.dataset.unpin); renderChips(); renderOgChips();
         } else if (t.dataset.open != null) {
@@ -1683,6 +2114,61 @@
         renderMy();
         if (STATE.mine) apply({});
       });
+
+      /* 찜 목록 체크박스(여러 건 선택 삭제) */
+      myPanel.addEventListener('change', function (e) {
+        var cb = e.target.closest('[data-sel-fav]');
+        if (cb) {
+          FAVSEL[cb.dataset.selFav] = !!cb.checked;
+          var row = cb.closest('.my-item');
+          if (row) row.classList.toggle('sel', !!cb.checked);
+          renderFavTools();
+          return;
+        }
+        if (e.target.closest('#favSelAll')) {
+          var on = !!e.target.checked;
+          getFavs().forEach(function (id) { FAVSEL[id] = on; });
+          renderMy();
+        }
+      });
+      var fds = $('#favDelSel');
+      if (fds) fds.addEventListener('click', function () {
+        var ids = getFavs().filter(function (id) { return !!FAVSEL[id]; });
+        if (!ids.length) { toast('지울 찜을 먼저 골라 주세요.'); return; }
+        if (!confirm('선택한 ' + ids.length + '곳을 찜 목록에서 지울까요?')) return;
+        setFavs(getFavs().filter(function (id) { return ids.indexOf(id) < 0; }));
+        ids.forEach(function (id) { delete FAVSEL[id]; });
+        renderMy(); renderList();
+        toast(ids.length + '곳을 찜 목록에서 지웠습니다.');
+      });
+
+      /* 가게주인 모드 */
+      var modeSeg = $('#myModeSeg');
+      if (modeSeg) modeSeg.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-my-mode]');
+        if (!b) return;
+        setMyMode(b.dataset.myMode);
+      });
+      var opSel = $('#ownerPlace');
+      if (opSel) opSel.addEventListener('change', function (e) {
+        lsSet(OWSELKEY, e.target.value);
+        renderOwner();
+      });
+      var passOn = $('#ownerPassOn');
+      if (passOn) passOn.addEventListener('change', function () {
+        $('#ownerPassTxt').textContent = passOn.checked ? '제공 중' : '제공 안 함';
+      });
+      var passSave = $('#ownerPassSave');
+      if (passSave) passSave.addEventListener('click', saveOwnerPass);
+      var passPrev = $('#ownerPassPreview');
+      if (passPrev) passPrev.addEventListener('click', function () {
+        var p = findPlace(ownerSelId());
+        if (!p) { toast('먼저 내 가게를 골라 주세요.'); return; }
+        if (!$('#ownerPassOn').checked) { toast('‘온가게 패스 제공’을 켜고 저장해 주세요.'); return; }
+        saveOwnerPass();
+        if (passOf(p.id)) openModal(p.id, false);
+      });
+
       var applyBtn = $('#myApply');
       if (applyBtn) applyBtn.addEventListener('click', function () {
         if (!mineConfigured()) { toast('관심 동네나 분야를 하나 이상 골라 주세요.'); return; }
@@ -1731,8 +2217,10 @@
             });
             if (!n) throw new Error('empty');
             MY = normalizeMy(lsGet(MYKEY, {}));
+            MYMODE = lsGet(MYMODEKEY, 'cust') === 'owner' ? 'owner' : 'cust';
             STATE.chipSort = lsGet(CHIPKEY, STATE.chipSort);
-            renderChips(); renderOgChips(); renderList(); renderReports(); renderNews(); renderMarks(); renderSurvey(); renderMy();
+            renderChips(); renderOgChips(); renderList(); renderReports(); renderNews(); renderMarks(); renderSurvey();
+            renderSignList(); setMyMode(MYMODE); renderMy(); setSyncBadge();
             toast('내 기록 ' + n + '개 항목을 복원했습니다.');
           } catch (err) {
             toast('JSON 파일을 읽지 못했습니다. 이 지도에서 내려받은 백업 파일인지 확인해 주세요.');
@@ -1747,7 +2235,10 @@
         Object.keys(ALLKEYS).forEach(function (k) { try { localStorage.removeItem(ALLKEYS[k]); } catch (e) {} });
         MY = { dongs: [], cats: [], groups: [] };
         STATE.mine = false;
-        renderChips(); renderList(); renderReports(); renderNews(); renderMarks(); renderSurvey(); renderMy();
+        FAVSEL = {};
+        MYMODE = 'cust';
+        renderChips(); renderList(); renderReports(); renderNews(); renderMarks(); renderSurvey();
+        renderSignList(); setMyMode('cust'); renderMy(); setSyncBadge();
         toast('내 기록을 모두 지웠습니다.');
       });
     }
@@ -1793,6 +2284,7 @@
       if (!STATE.pick) return;
       var m = (OG.marks || []).filter(function (x) { return x.label === STATE.pick; })[0] || { label: STATE.pick };
       lsSet(MKEY, { label: m.label, name: m.name || m.label.replace(/^\d+\.\s*/, ''), when: nowText() });
+      STORE.save('vote', { label: m.label, name: m.name || m.label.replace(/^\d+\.\s*/, ''), when: nowText() });
       renderMarks();
       toast('온가게 마크에 투표했습니다. 고맙습니다!');
     });
@@ -1812,6 +2304,7 @@
       list.push({ id: 'n' + Date.now().toString(36), name: name, kind: $('#ogNewsKind').value,
         text: text, tel: $('#ogNewsTel').value.trim(), when: nowText() });
       lsSet(NKEY, list);
+      STORE.save('news', { name: name, kind: $('#ogNewsKind').value, text: text, tel: $('#ogNewsTel').value.trim(), when: nowText() });
       this.reset();
       $('#fOgNewsText').classList.remove('invalid');
       $('#ogNewsAgreeWrap').classList.remove('invalid');
@@ -1822,6 +2315,73 @@
       var b = e.target.closest('[data-ognews-del]'); if (!b) return;
       lsSet(NKEY, getNews().filter(function (n) { return n.id !== b.dataset.ognewsDel; }));
       renderNews();
+    });
+
+    /* ---- 온가게: 가게 이야기(사장님 3문항) */
+    var storyForm = $('#ogStoryForm');
+    if (storyForm) storyForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = $('#ogStoryPlace').value.trim();
+      var start = $('#ogStoryStart').value.trim();
+      var value = $('#ogStoryValue').value.trim();
+      var word = $('#ogStoryWord').value.trim();
+      var tel = $('#ogStoryTel').value.trim();
+      var ok = start.length >= 5;
+      $('#fOgStoryStart').classList.toggle('invalid', !ok);
+      $('#ogStoryAgreeWrap').classList.toggle('invalid', !$('#ogStoryAgree').checked);
+      if (!name) { toast('가게 이름을 적어 주세요.'); try { $('#ogStoryPlace').focus(); } catch (e2) {} return; }
+      if (!ok) { toast('이 일을 시작한 계기를 다섯 글자 이상 적어 주세요.'); return; }
+      if (!$('#ogStoryAgree').checked) { toast('이야기를 싣는 데 동의해 주세요.'); return; }
+      var when = nowText();
+      var rec = { id: 't' + Date.now().toString(36), name: name, kind: '가게 이야기',
+        start: start, value: value, word: word, tel: tel, text: start, when: when };
+      lsSet(NKEY, getNews().concat([rec]));
+      STORE.save('news', { name: name, kind: '가게 이야기', start: start, value: value, word: word, tel: tel, when: when });
+      storyForm.reset();
+      $('#fOgStoryStart').classList.remove('invalid');
+      $('#ogStoryAgreeWrap').classList.remove('invalid');
+      renderStories(); renderNews(); renderMyIfOpen();
+      toast('가게 이야기를 보냈습니다. 확인하면 이 지도에 실립니다.');
+    });
+
+    /* ---- 안내판·QR 신청 */
+    var sClose = $('#signClose'); if (sClose) sClose.addEventListener('click', closeSign);
+    var sClose2 = $('#signClose2'); if (sClose2) sClose2.addEventListener('click', closeSign);
+    var sBd = $('#signBd'); if (sBd) sBd.addEventListener('click', closeSign);
+    var mSign = $('#mSign');
+    if (mSign) mSign.addEventListener('click', function () {
+      var p = findPlace(STATE.sel);
+      closeModal();
+      openSign(p ? p.name : '');
+    });
+    var signForm = $('#signForm');
+    if (signForm) signForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = $('#signName').value.trim();
+      var tel = $('#signTel').value.trim();
+      var kinds = $$('#signForm input[name=signKind]:checked').map(function (x) { return x.value; });
+      var note = $('#signNote').value.trim();
+      var okTel = /^[0-9()+\-\s]{7,24}$/.test(tel);
+      $('#fSignName').classList.toggle('invalid', !name);
+      $('#fSignTel').classList.toggle('invalid', !okTel);
+      $('#fSignKinds').classList.toggle('invalid', !kinds.length);
+      $('#signAgreeWrap').classList.toggle('invalid', !$('#signAgree').checked);
+      if (!name) { toast('가게 이름을 적어 주세요.'); try { $('#signName').focus(); } catch (e2) {} return; }
+      if (!okTel) { toast('연락처를 다시 확인해 주세요.'); try { $('#signTel').focus(); } catch (e2) {} return; }
+      if (!kinds.length) { toast('희망 형태를 하나 이상 골라 주세요.'); return; }
+      if (!$('#signAgree').checked) { toast('신청 동의에 체크해 주세요.'); return; }
+      var when = nowText();
+      var rec = { id: 's' + Date.now().toString(36), name: name, tel: tel, kinds: kinds, note: note, when: when };
+      lsSet(SIGNKEY, getSigns().concat([rec]));
+      STORE.save('sign_request', { name: name, tel: tel, kinds: kinds, note: note, when: when });
+      signForm.reset();
+      ['#fSignName', '#fSignTel', '#fSignKinds', '#signAgreeWrap'].forEach(function (s) {
+        var x = $(s); if (x) x.classList.remove('invalid');
+      });
+      renderSignList();
+      var msg = $('#signMsg');
+      if (msg) { msg.hidden = false; msg.textContent = '신청을 받았습니다. ' + kinds.join(' · ') + ' — 담당자가 확인한 뒤 연락드립니다.'; }
+      toast('안내판·QR 신청을 저장했습니다.');
     });
 
     /* ---- 온가게: 시민 의견 */
@@ -1858,6 +2418,7 @@
       var rec = { good: good, want: want, pass: pass, passWant: passWant,
         wish: $('#ogWish').value.trim(), when: nowText() };
       lsSet(SKEY, rec);
+      STORE.save('survey', rec);
       renderSurvey();
       toast('의견을 남겼습니다. 고맙습니다!');
     });
@@ -1914,6 +2475,7 @@
         when: nowText()
       });
       setReports(list);
+      STORE.save('report', list[list.length - 1]);
       this.reset();
       $('#rTextCnt').textContent = '0/160';
       $('#agreeWrap').classList.remove('invalid');
@@ -2001,12 +2563,20 @@
     hero(); legend(); renderChips(); renderOgChips(); renderDongSelect(); renderSubSelect(); renderList(); renderReports();
     syncGmoneyBtns();
     renderStories(); renderNews(); renderMarks(); renderSurvey(); renderDash();
+    renderSignList(); renderAskStatus(); setMyMode(MYMODE); setSyncBadge();
     var dl = $('#ogPlaceList');
     if (dl) dl.innerHTML = SE_PLACES.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join('');
     bind();
     /* 온가게 콘텐츠를 먼저 보여 주는 첫 화면 */
     switchTab('ongage');
     syncMineBtns();
+    /* 서버(시트·팀 서버) 주소가 설정되어 있으면 대기열부터 다시 보낸다. */
+    setTimeout(function () { STORE.flush(); }, 400);
+    setTimeout(function () {
+      STORE.pull('favorite').then(function (rows) {
+        if (rows && rows.length) { renderOwner(); }
+      });
+    }, 600);
     var tries = 0;
     (function wait() {
       tries++;
@@ -2053,7 +2623,35 @@
     my: function () { return MY; },
     favs: getFavs, recent: getRecent,
     mineSummary: mineSummaryText,
-    discKinds: function () { return $$('.disc').map(function (d) { return d.dataset.kind || (d.className.indexOf('disc--info') >= 0 ? 'info' : d.className.indexOf('disc--guide') >= 0 ? 'guide' : d.className.indexOf('disc--notice') >= 0 ? 'notice' : ''); }); }
+    discKinds: function () { return $$('.disc').map(function (d) { return d.dataset.kind || (d.className.indexOf('disc--info') >= 0 ? 'info' : d.className.indexOf('disc--guide') >= 0 ? 'guide' : d.className.indexOf('disc--notice') >= 0 ? 'notice' : ''); }); },
+    /* 저장 어댑터(시트·팀 서버 전환) — 시험·문서가 상태를 읽고 시험용 주소를 넣는다. */
+    store: {
+      status: function () { return STORE.status(); },
+      pending: function () { return STORE.pending(); },
+      setEndpoint: function (url, api) { return STORE.setEndpoint(url, api); },
+      flush: function () { return STORE.flush(); },
+      pull: function (type) { return STORE.pull(type); },
+      save: function (type, payload) { return STORE.save(type, payload); },
+      types: function () { return STORE.types(); }
+    },
+    /* 온가게 패스 · 안내판 신청 */
+    pass: function (id) { return passOf(id); },
+    passUsed: function (id) { return passUsed(id); },
+    setPassUsed: function (id, on) { var v = setPassUsed(id, on); renderMyIfOpen(); renderList(); return v; },
+    setOwnerPass: function (id, on, benefit) {
+      var p = findPlace(id); if (!p) return false;
+      var all = getOwnerPass();
+      if (on) all[id] = { placeId: id, name: p.name, on: true, benefit: benefit || '', updated: nowText() };
+      else delete all[id];
+      lsSet(OPKEY, all); renderOwner(); renderList();
+      return true;
+    },
+    signs: function () { return getSigns(); },
+    openSign: openSign,
+    owner: function () { return { mode: MYMODE, place: ownerSelId(), favorites: findPlace(ownerSelId()) ? ownerFavorites(ownerSelId()) : null }; },
+    tabs: function () { return $$('.tab').map(function (t) { return t.dataset.tab; }); },
+    myMode: function (m) { setMyMode(m); },
+    syncBadge: function () { var b = $('#syncBadge'); return b ? b.textContent : ''; }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

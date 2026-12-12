@@ -126,6 +126,17 @@ DATA = {"meta": meta, "places": places, "dongs": out_dongs, "ongage": ongage,
                                             "se_matched", "se_unmatched", "opened_at", "total")
 }}
 
+# 서버 저장 연동 자리 — data/config.json 의 값만 채우면 시트(Apps Script)나 팀 서버로 전환된다.
+try:
+    config_raw = json.load(open(f"{BASE}/data/config.json", encoding="utf-8"))
+except (OSError, ValueError):
+    config_raw = {}
+CONFIG = {
+    "sheet_endpoint": str(config_raw.get("sheet_endpoint") or ""),
+    "api_base_url": str(config_raw.get("api_base_url") or ""),
+    "storage_mode": str(config_raw.get("storage_mode") or "local"),
+}
+
 head = open(f"{BASE}/parts/head.html", encoding="utf-8").read()
 body = open(f"{BASE}/parts/body.html", encoding="utf-8").read()
 app = open(f"{BASE}/parts/app.js", encoding="utf-8").read()
@@ -138,7 +149,9 @@ leaflet_js = open(f"{BASE}/parts/vendor/leaflet.js", encoding="utf-8").read()
 head = head.replace("<!--LEAFLET_CSS-->", "<style>\n" + leaflet_css + "\n</style>")
 
 data_js = json.dumps(DATA, ensure_ascii=False, separators=(",", ":"))
+config_js = json.dumps(CONFIG, ensure_ascii=False, separators=(",", ":"))
 html = (head + body + "\n<script>\n" + leaflet_js + "\n</script>\n"
+        + "<script>\nwindow.__ISSULJIDO_CONFIG__ = " + config_js + ";\n</script>\n"
         + "<script>\nwindow.__ISSULJIDO__ = " + data_js + ";\n</script>\n<script>\n" + app
         + "\n</script>\n</body>\n</html>\n")
 
@@ -149,6 +162,9 @@ open(out, "w", encoding="utf-8").write(html)
 REST = "d6d485c9b3903c9120374e3612bf4e9f"
 assert REST not in html, "REST API 키가 index.html에 포함되었습니다!"
 assert "이쓸지도" in html, "브랜드 표기(온가게 이쓸지도)가 빠졌습니다."
+assert "window.__ISSULJIDO_CONFIG__" in html, "저장 어댑터 설정(window.__ISSULJIDO_CONFIG__)이 빠졌습니다."
+assert REST not in config_js, "REST API 키가 설정에 들어갔습니다!"
 print(f"wrote {out}: {len(html)/1024:.0f} KB · places={len(places)} · se={meta['counts']['se']} · "
       f"ongage={ongage['counts']['total']} · gmoney={meta['gmoney']['matched']}/{meta['gmoney']['total']} · "
-      f"opened={meta['openedCount']} · viewBox={round(W)}x{round(H,1)}")
+      f"opened={meta['openedCount']} · viewBox={round(W)}x{round(H,1)} · "
+      f"store={'sheet' if CONFIG['sheet_endpoint'] else ('api' if CONFIG['api_base_url'] else 'local')}")

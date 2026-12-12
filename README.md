@@ -9,6 +9,98 @@
 - 이름의 유래: 광명 시민참여 소셜리빙랩 6팀(C-2)의 「온가게」 시안과 이 프로젝트의 옛 이름
   「있을지도」를 합쳐 **온가게 이쓸지도**로 부릅니다. 저장소·폴더명은 계속 `issuljido`를 씁니다.
 
+## 무엇이 바뀌었나 (2026-12-12, 4대 개선 · 마이페이지 강화)
+
+채준배 님이 셋톡 방에서 확정한 4대 개선 + 마이페이지 강화입니다. 첫 화면을 가볍게 하고,
+가게 이야기로 들어가는 길과 안내판 신청을 열고, 참여 기록을 시트(서버)로도 보낼 수 있게
+`STORAGE_ADAPTER` 를 넣었습니다.
+
+### 1) 첫 화면 경량화 · 온가게 스토리 배너 · 탭 분리
+
+- 헤더 바로 아래에 **온가게 스토리 배너**(`.story-banner`)를 두었습니다. 가치 소개 한 줄과
+  `📖 가게 이야기 보기` · `🗺️ 지도 탐색` · `🏷️ 안내판·QR 신청` 세 버튼, 그리고
+  스토리 모음 링크(`tinyurl.com/ongage`)가 있습니다.
+  - `가게 이야기 보기` → 온가게 탭의 이야기 목록으로 **즉시 이동**(긴 목록을 건너뛰도록
+    `scroll-behavior` 를 잠시 꺼서 바로 스크롤). `지도 탐색` → 생활지도 탭 + 지도 중심으로
+    이동하며 모바일에서는 목록 보기에서 지도 보기로 돌아옵니다.
+- 한 페이지에 길게 펼쳐져 있던 **온가게 마크 투표와 시민 설문을 `의견·투표` 탭으로 분리**해
+  첫 화면에서 뺐습니다(`#tab-ask` / `#panel-ask`). 탭 배지에는 내가 남긴 참여 수(투표·의견)가
+  표시되고, 패널 위쪽에 `마크 투표 전/완료` · `의견 전/보냈음` 상태 칩이 있습니다.
+- 지도가 아닌 탭(`의견·투표` · `정보 보완·제보` · `마이페이지`)에서는 배너와 히어로를 접어
+  (`body[data-tab]`) 탭을 누르면 바로 내용이 보입니다.
+- 모바일(≤720px)에서는 배너를 한 줄 띠(스토리 라벨 + 두 버튼)로 줄여, 지도가 첫 화면에
+  계속 보이게 했습니다(390px 기준 가로 넘침 없음).
+
+### 2) 스토리·소식 예시 이식 (ongage 스토리 페이지 톤)
+
+- 온가게 이야기 위에 **사장님 3문항 가이드**(`#ogStoryGuide`)를 두었습니다 —
+  **이 일을 시작한 계기 / 이루고 싶은 가치 / 주민에게 전하는 한마디**(2~3분).
+- 이야기 목록(`#ogStories`) 맨 앞에 **가상 가게 예시 카드 3장**을 넣었습니다:
+  `○○반찬 협동조합` · `△△공방 협동조합` · `□□베이커리`, 각 카드에 **예시** 배지와 세 문항 답.
+  실제 가게가 아니라는 안내 문장도 함께 둡니다.
+- 오늘 소식(`#ogNews`)에도 **예시 카드 3장**(반찬·베이커리·공방)에 `예시` 배지를 붙였습니다.
+- `우리 가게 이야기 들려주기` 폼을 추가했습니다. 가게 이름 + 세 문항 + 확인 연락처 + 동의를
+  받아 저장하고, 보낸 이야기는 `내가 보냄` 표시로 목록에 바로 보입니다(확인 뒤 게시).
+  서버로는 `type: "news"`, `payload.kind: "가게 이야기"` 로 나갑니다.
+
+### 3) 서버 저장 연동 어댑터 (구글 시트 우선 · 팀 서버 전환 가능)
+
+- `data/config.json` 의 값만 채우면 전환됩니다(코드 수정 없음).
+
+| 설정 | 값 예 | 동작 |
+| --- | --- | --- |
+| `sheet_endpoint` | `https://script.google.com/macros/s/…/exec` | 그 주소로 POST/GET |
+| `api_base_url` | `https://ongage.example` | `<api_base_url>/api/store` 로 POST/GET |
+| 둘 다 비움 (기본) | — | 이 브라우저(localStorage)에만 저장 |
+
+- 모든 참여는 **먼저 localStorage 에 저장**하고(오프라인에서도 화면이 그대로 동작),
+  서버 주소가 있으면 같은 payload 를 보냅니다. 규격은
+  `POST {type:"news|vote|survey|report|owner_pass|sign_request", payload, ts}`,
+  `Content-Type: text/plain;charset=utf-8`(Apps Script 의 CORS 사전요청 회피).
+- 전송에 실패하면 `issuljido.queue.v1` 대기열에 쌓아 두고 다음 저장이나 새로 열 때 다시
+  보냅니다. 마이페이지 오른쪽 위 **저장 위치 배지**(`#syncBadge`)가 `이 브라우저` /
+  `서버 저장됨` / `서버 연결 대기(n건)` 를 보여 줍니다.
+- 읽기(GET)는 지금 가게주인 마이페이지의 **찜 기록**(`?type=favorite`)만 받아 옵니다.
+- 코드 창구: `window.__ISSULJIDO_APP__.store.status() / pending() / setEndpoint(url) /
+  pull('favorite') / save(type, payload)`.
+
+### 4) 온가게 공식 안내판·QR 신청
+
+- 공식 로고 **‘서로 안은 미소’** 가 들어간 `assets/ongage-qr-logo-v2.png`(1200×1200)를
+  저장소에 넣고, 신청 모달(`#signModal`)에서 크게 보여 줍니다.
+- 신청서: 가게 이름 · 연락처 · **희망 형태**(양면 영업안내판 / 자석보드 / QR 스티커 / 기타,
+  여러 개 선택) · 남길 말 · 동의. 저장은 `type: "sign_request"` 로 어댑터를 탑니다.
+- 들어가는 길: 배너 `🏷️ 안내판·QR 신청`, 온가게 소개 카드의 `안내판·QR 신청`, 의견·투표 탭의
+  신청 카드(내 신청 내역 목록), 가게 상세 모달의 `🏷️ 안내판·QR 신청`(가게 이름 자동 채움).
+
+### 5) 마이페이지 강화 — 가게주인 / 고객 분리
+
+- **보는 방식** 세그먼트(`#myModeSeg`)로 `🙋 고객` / `🏪 가게주인` 을 오갑니다.
+- **가게주인 모드** (`#ownerCard`)
+  - 등록된 온가게 209곳 중 **내 가게 선택**(선택은 브라우저에 기억).
+  - **찜한 사람 수 + 닉네임·메모 목록**. 시트(GET `favorite`) 기록이 있으면 그것을,
+    없으면 이 브라우저의 찜과 **예시** 데이터를 `예시` 배지로 보여 줍니다.
+  - **온가게 패스 제공 ON/OFF** 스위치와 **패스 혜택 내용**(예: `첫 방문 10% 할인 / 무료
+    체험 1회`) 편집·저장. 저장하면 `type: "owner_pass"` 로 나가고, 그 가게의 카드에는
+    `🎟️ 온가게 패스` 배지, 상세 모달에는 **온가게 패스 혜택** 절이 생깁니다.
+- **고객 모드**
+  - 찜 목록에서 **체크박스로 여러 곳 선택 → 선택 삭제**(확인 창).
+  - 각 찜 옆 **패스** 버튼으로 **온가게 패스 연결(사용·방문 체크)** 을 켜고 끄며,
+    `🎟️ 패스 n곳` 으로 개수를 셉니다.
+- 위 기록은 모두 JSON 백업·복원·내 기록 지우기에 함께 포함됩니다(키: `ownerpass`, `passuse`,
+  `signs`, `ownerplace`, `mymode`).
+
+### 6) 검증
+
+- `python3 -m unittest discover -s tests -p "test_*.py"` → **30개 통과** (기존 24 + 설정·새 UI 6).
+  새 `tests/test_build_config.py` 가 config 주입(빈 값/시트/팀서버), 어댑터 규격 문자열,
+  새 화면 마크업, 공식 로고 파일을 확인합니다.
+- `LD_LIBRARY_PATH=/workspace/.browser-libs python3 test_app.py` → **270개 통과·0개 실패**
+  (기존 213 → 270). 새로 넣은 검증: 배너·스토리 이동·예시 카드 3장·3문항 가이드·이야기 저장,
+  안내판 신청(필수값·저장·목록·로고 로드), 가게주인 모드(찜 목록·패스 저장·상세 노출·카드 배지),
+  고객 다중 선택 삭제·패스 연결 카운트, 어댑터(로컬→시트 POST 규격·GET 찜 기록·실패 시 대기열).
+- 모바일 390px·데스크톱 1440px 스크린샷으로 가로 넘침·겹침을 확인했습니다.
+
 ## 무엇이 바뀌었나 (2026-12-12, 광명사랑화폐 가맹점 자동 반영)
 
 채준배 님이 셋톡 방에서 요청한 **광명사랑화폐 가맹점 자동반영**입니다. 경기데이터드림
@@ -208,6 +300,13 @@
 | `issuljido.ongage.news.v1` | 온가게 오늘 소식 |
 | `issuljido.ongage.mark.v1` | 마크 투표 |
 | `issuljido.ongage.survey.v1` | 시민 의견 |
+| `issuljido.ownerpass.v1` | 가게주인 온가게 패스 설정(가게별 ON/OFF·혜택) |
+| `issuljido.passuse.v1` | 고객 패스 연결(사용·방문 체크) |
+| `issuljido.signs.v1` | 안내판·QR 신청 내역 |
+| `issuljido.ownerplace.v1` | 가게주인 모드에서 고른 내 가게 |
+| `issuljido.mymode.v1` | 마이페이지 보는 방식(고객/가게주인) |
+| `issuljido.favsync.v1` | 시트(GET)에서 받은 찜 기록 |
+| `issuljido.queue.v1` | 서버로 아직 못 보낸 payload 대기열 |
 
 ## 구조
 
@@ -221,6 +320,9 @@ data/stats.json         수집·병합 통계
 data/dong-geo.json      광명시 19개 행정동 경계
 data/gmoney.json        광명사랑화폐 가맹점(계속사업자·좌표 있음). 지도 레이어가 켜질 때만 fetch
                         {updated, std_date, counts, by_type, by_dong, places:[{n,t,a,y,x,d}]}
+data/config.json        서버 저장 연동 자리 — sheet_endpoint(Apps Script) 또는 api_base_url(팀 서버)
+                        비어 있으면 이 브라우저(localStorage)에만 저장한다
+assets/ongage-qr-logo-v2.png  온가게 공식 로고 ‘서로 안은 미소’ QR(안내판·QR 신청 모달용)
 data/raw/ongage-*.json  온가게 시안 원본(COS 210행, 마크 SVG, 유형·설문 문항)
 scripts/collect.py      카카오 로컬 수집(디스크 캐시 .cache/kakao) — 5개 분야
 scripts/opened_at.py    개업일(인허가일) 보완 — 공개 인허가 조회 매칭(캐시 .cache/inhu)
@@ -230,8 +332,8 @@ build.py                parts/ → index.html (REST 키·브랜드 표기 assert
 parts/head.html         스타일(설명 3종·아이콘 마커·마이페이지·광명사랑화폐 배지) + 카카오 JS SDK 로더
 parts/body.html         마크업(온가게·생활지도·제보·마이페이지 4탭)
 parts/app.js            지도·필터·상세색/아이콘 마커·하트+업종 마커·대시보드 숫자 필터·반응 칩/고정·카드·모달·제보·온가게·마이페이지·광명사랑화폐 레이어
-test_app.py             Playwright 전수 테스트 (로컬 213 통과)
-tests/                  표준 unittest — 가맹점 정제·매칭·빌드(네트워크 없이 24개 통과)
+test_app.py             Playwright 전수 테스트 (로컬 270 통과)
+tests/                  표준 unittest — 가맹점 정제·매칭·빌드·시트설정(네트워크 없이 30개 통과)
 .github/workflows/sync-gmoney.yml  매일 03:00 KST 가맹점 자동 반영
 ```
 
@@ -243,7 +345,7 @@ python3 scripts/opened_at.py        # 개업일 보완(이미 조사한 값은 c
 python3 scripts/ongage.py           # 온가게 시안 데이터 병합(캐시 사용, --fresh로 재호출)
 GG_API_KEY=인증키 python3 scripts/sync_gmoney.py   # 광명사랑화폐 가맹점 수집·매칭(키 없으면 안내만)
 python3 build.py                    # index.html 생성
-python3 -m unittest discover -s tests -p "test_*.py" -v   # 가맹점·빌드 단위 테스트(네트워크 없음)
+python3 -m unittest discover -s tests -p "test_*.py" -v   # 가맹점·빌드·시트설정 단위 테스트(네트워크 없음)
 LD_LIBRARY_PATH=/workspace/.browser-libs python3 test_app.py
 BASE=https://jurinwiz-cell.github.io/issuljido/ LD_LIBRARY_PATH=/workspace/.browser-libs python3 test_app.py --live
 ```

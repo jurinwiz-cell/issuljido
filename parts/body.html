@@ -31,6 +31,23 @@
 </header>
 
 <main id="main">
+  <!-- ============================================================ 온가게 스토리 배너 -->
+  <section class="story-banner" aria-label="온가게 이야기 배너">
+    <div class="wrap sb-in">
+      <div class="sb-l">
+        <span class="sb-kicker">🫶 온가게 스토리</span>
+        <h2>왜 이 가게들은 이익보다 이웃을 먼저 생각할까요?</h2>
+        <p>가게 주인이 직접 들려주는 세 가지 — <b>시작한 계기</b> · <b>이루고 싶은 가치</b> · <b>주민에게 전하는 한마디</b>. 한두 줄이면 충분합니다.</p>
+        <p class="sb-link">가게 이야기 모음 <a href="https://tinyurl.com/ongage" target="_blank" rel="noopener">tinyurl.com/ongage ↗</a></p>
+      </div>
+      <div class="sb-r">
+        <button class="sb-btn sb-btn-primary" id="sbStory" type="button">📖 가게 이야기 보기</button>
+        <button class="sb-btn" id="sbMap" type="button">🗺️ 지도 탐색</button>
+        <button class="sb-btn sb-btn-ghost" id="sbSign" type="button">🏷️ 안내판·QR 신청</button>
+      </div>
+    </div>
+  </section>
+
   <section class="hero" aria-label="서비스 소개">
     <div class="wrap hero-in">
       <div class="hero-l">
@@ -57,6 +74,10 @@
       <button class="tab" role="tab" id="tab-map" aria-controls="panel-map" aria-selected="false" data-tab="map">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 4 6 2 6-2v14l-6 2-6-2-6 2V6l6-2Zm0 0v14m6-12v14" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
         생활지도 <span class="num" id="tabMapNum">0</span>
+      </button>
+      <button class="tab" role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false" data-tab="ask">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4.8h16v11H12l-4.6 3.6v-3.6H4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        의견·투표 <span class="num" id="tabAskNum">0</span>
       </button>
       <button class="tab" role="tab" id="tab-report" aria-controls="panel-report" aria-selected="false" data-tab="report">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -202,6 +223,10 @@
             <summary><span class="dk">ℹ️ 가치·소개</span><span class="dt">이야기로 만나는 온가게</span><span class="chev" aria-hidden="true">▾</span></summary>
             <div class="disc-body"><p>무엇을 파는지보다 왜 하는지. 온가게가 이 일을 시작한 계기와 이루고 싶은 가치를 직접 들려줍니다. 담당자이신가요? 우리 가게 이야기도 직접 올릴 수 있어요.</p></div>
           </details>
+          <div class="og-intro-act">
+            <button class="btn btn-primary btn-sm" type="button" data-jump-story>📖 이야기 보기</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-sign-open>🏷️ 안내판·QR 신청</button>
+          </div>
           <details class="disc disc--notice" id="ogSrcDisc" data-kind="notice" style="margin-top:7px">
             <summary><span class="dk">⚠️ 시험운영·데이터 참고</span><span class="dt">온가게 정보 출처</span><span class="chev" aria-hidden="true">▾</span></summary>
             <div class="disc-body"><p>해봄(haebom.it, 2026년 12월 6일 기준), 한국사회적기업진흥원 협동조합 설립현황(공공데이터포털, 2026년 6월 30일 기준). 시험 운영 중이라 확인되지 않은 곳도 함께 실려 있습니다.</p></div>
@@ -228,7 +253,46 @@
             <summary><span class="dk">📋 이용·제보 안내</span><span class="dt">이야기 읽는 법</span><span class="chev" aria-hidden="true">▾</span></summary>
             <div class="disc-body"><p>왜 이 일을 시작했는지, 무엇을 소중히 여기는지 한 줄씩 모았습니다. 가게를 누르면 자세히 볼 수 있어요.</p></div>
           </details>
+          <div class="story-guide" id="ogStoryGuide">
+            <p class="sg-t">사장님은 이 세 줄만 적어 주세요 <span class="sg-min">2~3분</span></p>
+            <ol class="sg-list">
+              <li><b>이 일을 시작한 계기</b><span>어떤 마음으로 문을 열었는지</span></li>
+              <li><b>이루고 싶은 가치</b><span>지키고 싶은 약속·원칙</span></li>
+              <li><b>주민에게 전하는 한마디</b><span>오늘 손님께 하고 싶은 말</span></li>
+            </ol>
+          </div>
           <div class="og-stories" id="ogStories"></div>
+          <details class="og-form-wrap" id="ogStoryFormWrap">
+            <summary>우리 가게 이야기 들려주기 (사장님·담당자)</summary>
+            <form id="ogStoryForm" novalidate>
+              <div class="field">
+                <label for="ogStoryPlace">가게 이름 <span class="req">필 수</span></label>
+                <input id="ogStoryPlace" type="text" maxlength="60" list="ogPlaceList" placeholder="예: ○○반찬 협동조합" autocomplete="off">
+              </div>
+              <div class="field" id="fOgStoryStart">
+                <label for="ogStoryStart">이 일을 시작한 계기 <span class="req">필 수</span></label>
+                <textarea id="ogStoryStart" maxlength="220" placeholder="예: 동네 경로당에서 봉사하다가 저녁을 거르시는 어르신이 많다는 걸 알았습니다."></textarea>
+                <span class="err">다섯 글자 이상 적어 주세요.</span>
+              </div>
+              <div class="field">
+                <label for="ogStoryValue">이루고 싶은 가치 <span class="muted">(선택)</span></label>
+                <textarea id="ogStoryValue" maxlength="220" placeholder="예: 끼니를 거르는 이웃이 줄어드는 것이 우리의 성적표입니다." style="min-height:58px"></textarea>
+              </div>
+              <div class="field">
+                <label for="ogStoryWord">주민에게 전하는 한마디 <span class="muted">(선택)</span></label>
+                <input id="ogStoryWord" type="text" maxlength="80" placeholder="예: 퇴근길에 들러 주세요. 오늘 만든 반찬이 가장 맛있습니다." autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="ogStoryTel">확인 연락처 <span class="muted" style="font-weight:600">(공개되지 않음)</span></label>
+                <input id="ogStoryTel" type="text" maxlength="60" placeholder="전화번호 또는 이메일 (선택)">
+              </div>
+              <label class="agree" id="ogStoryAgreeWrap">
+                <input type="checkbox" id="ogStoryAgree">
+                <span>이 이야기를 이 지도에 싣고, 확인을 위해 연락처를 받는 데 동의합니다. 확인한 뒤 올라갑니다.</span>
+              </label>
+              <button class="btn btn-primary submit" type="submit">이야기 보내기</button>
+            </form>
+          </details>
         </div>
 
         <div class="card og-card">
@@ -275,6 +339,34 @@
         </div>
       </div>
 
+      <div class="card og-card og-sign-cta">
+        <div class="oscta-l">
+          <img src="assets/ongage-qr-logo-v2.png" alt="온가게 공식 QR 로고 — 서로 안은 미소" width="86" height="86" loading="lazy">
+          <div>
+            <h3>온가게 공식 안내판·QR을 신청하세요</h3>
+            <p>공식 로고 ‘서로 안은 미소’가 들어간 <b>양면 영업안내판 · 자석보드 · QR 스티커</b> 가운데 골라 드립니다. 가게 문 앞에 붙이면 이 지도에서 찾아온 손님이 바로 알아봅니다.</p>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" type="button" data-sign-open>🏷️ 신청서 열기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 의견·투표 -->
+  <section class="wrap panel" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" tabindex="-1" hidden>
+    <div class="card ask-intro">
+      <div>
+        <span class="ask-kicker">💬 의견·투표</span>
+        <h2>온가게를 함께 만들어 주세요</h2>
+        <p>마크를 고르고, 온가게 패스를 써 볼지 들려주세요. 이름·연락처는 묻지 않고, 세 문항이면 충분합니다. 모인 의견은 더 쓰기 좋게 고치는 데 씁니다.</p>
+      </div>
+      <div class="ask-side">
+        <span class="ask-chip" id="askVoteChip">🗳️ 마크 투표 전</span>
+        <span class="ask-chip" id="askSurveyChip">📝 의견 전</span>
+      </div>
+    </div>
+
+    <div class="ask-grid">
       <div class="card og-card og-mark">
         <div class="og-card-h">
           <h3><span class="og-word">온가게</span> 마크를 골라 주세요 <span class="warn">(필수)</span></h3>
@@ -332,6 +424,20 @@
             <button class="btn btn-ghost btn-sm" id="ogAgainBtn" type="button">다시 의견 남기기</button>
           </div>
         </div>
+      </div>
+
+      <div class="card og-card sign-card">
+        <div class="og-card-h">
+          <h3>온가게 안내판·QR 신청 <span class="cnt" id="signCnt">0</span></h3>
+          <span class="sp"></span>
+          <button class="btn btn-primary btn-sm" type="button" data-sign-open>🏷️ 신청서 열기</button>
+        </div>
+        <p class="og-card-sub">공식 로고 ‘서로 안은 미소’가 들어간 <b>양면 영업안내판 · 자석보드 · QR 스티커</b>를 신청할 수 있습니다. 신청 내용은 이 브라우저에 남고, 시트가 연결되면 담당자에게 전달됩니다.</p>
+        <div class="sign-logo-row">
+          <img src="assets/ongage-qr-logo-v2.png" alt="온가게 공식 QR 로고 — 서로 안은 미소" width="72" height="72" loading="lazy">
+          <p class="mini-hint">QR을 찍으면 이 지도(<a href="https://jurinwiz-cell.github.io/issuljido/" target="_blank" rel="noopener">온가게 이쓸지도</a>)가 열립니다. 신청 뒤 담당자가 확인해 제작·전달합니다.</p>
+        </div>
+        <div class="sign-list" id="signList"></div>
       </div>
     </div>
   </section>
@@ -448,7 +554,52 @@
       </div>
     </div>
 
+    <div class="my-mode-bar">
+      <span class="mmb-t">보는 방식</span>
+      <div class="seg" id="myModeSeg" role="group" aria-label="마이페이지 모드">
+        <button type="button" data-my-mode="cust" aria-pressed="true">🙋 고객</button>
+        <button type="button" data-my-mode="owner" aria-pressed="false">🏪 가게주인</button>
+      </div>
+      <span class="sp"></span>
+      <span class="sync-badge" id="syncBadge" title="저장 위치">저장: 이 브라우저</span>
+    </div>
+
     <div class="my-grid">
+      <div class="card my-card owner-card" id="ownerCard" style="grid-column:1/-1" hidden>
+        <h3>내 가게 관리 <span class="cnt soft" id="ownerFavCnt">0</span></h3>
+        <p class="my-sub">등록된 온가게 가운데 내 가게를 고르면 <b>찜한 사람</b>과 <b>온가게 패스 혜택</b>을 관리할 수 있습니다. 패스 혜택은 가게 상세 카드에 바로 표시됩니다.</p>
+        <div class="owner-pick">
+          <label class="sel"><span class="sr">내 가게 선택</span><select id="ownerPlace" aria-label="내 가게 선택"></select></label>
+          <p class="owner-picked" id="ownerPickedHint">가게를 고르면 이 브라우저에 기억합니다.</p>
+        </div>
+        <div class="owner-grid">
+          <div class="owner-box">
+            <div class="my-lab">찜한 사람 <span class="hint" id="ownerFavSrc"></span></div>
+            <div class="owner-fav-sum" id="ownerFavHead">—</div>
+            <div class="owner-fav-list" id="ownerFavList"></div>
+            <p class="mini-hint" id="ownerFavNote">고객이 ♥를 누른 기록을 모아 보여 줍니다. 시트(서버)를 연결하기 전에는 <b>예시</b>로 채워집니다.</p>
+          </div>
+          <div class="owner-box">
+            <div class="my-lab">온가게 패스 제공</div>
+            <label class="switch" for="ownerPassOn">
+              <input type="checkbox" id="ownerPassOn">
+              <span class="track" aria-hidden="true"><span class="knob"></span></span>
+              <span class="txt" id="ownerPassTxt">제공 안 함</span>
+            </label>
+            <div class="field" style="margin-top:10px">
+              <label for="ownerPassBenefit">패스 혜택 내용 <span class="muted" style="font-weight:600">(상세 카드에 표시)</span></label>
+              <textarea id="ownerPassBenefit" maxlength="120" placeholder="예: 첫 방문 10% 할인 / 무료 체험 1회"></textarea>
+              <p class="mini-hint">예시: 첫 방문 10% 할인 · 무료 체험 1회 · 세 번 방문하면 선물</p>
+            </div>
+            <div class="owner-actions">
+              <button class="btn btn-primary btn-sm" id="ownerPassSave" type="button">패스 설정 저장</button>
+              <button class="btn btn-ghost btn-sm" id="ownerPassPreview" type="button">상세 미리보기</button>
+            </div>
+            <p class="status" id="ownerPassMsg" hidden aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+
       <div class="card my-card" id="myInterest">
         <h3>내 관심 설정 <span class="cnt soft" id="myIntCnt">0</span></h3>
         <p class="my-sub">고른 동네와 분야를 <b>내 맞춤 추천</b>으로 지도·목록에 바로 적용합니다. 언제든 바꿀 수 있어요.</p>
@@ -473,7 +624,13 @@
 
       <div class="card my-card">
         <h3>내가 찜한 가게 <span class="cnt" id="myFavCnt">0</span></h3>
-        <p class="my-sub">가게 카드나 상세 화면의 <b>♥</b>를 누르면 단골 온가게로 모입니다.</p>
+        <p class="my-sub">가게 카드나 상세 화면의 <b>♥</b>를 누르면 단골 온가게로 모입니다. 여러 곳을 골라 한번에 지울 수 있고, 방문하면 <b>패스 연결</b>을 켜 두세요.</p>
+        <div class="my-fav-tools">
+          <label class="my-check"><input type="checkbox" id="favSelAll"> <span>전체 선택</span></label>
+          <span class="sp"></span>
+          <span class="my-pass-count" id="myPassCnt" title="온가게 패스를 받은/연결한 가게 수">🎟️ 패스 0곳</span>
+          <button class="btn btn-ghost btn-sm" id="favDelSel" type="button" disabled>선택 삭제</button>
+        </div>
         <div class="my-list" id="myFavs"></div>
       </div>
 
@@ -493,7 +650,7 @@
         <h3>내 반응 기록 <span class="cnt soft" id="myActCnt">0</span></h3>
         <p class="my-sub">이 브라우저에서 남긴 온가게 소식·정보 제보·마크 투표·시민 의견과 찜한 가게를 한눈에 봅니다. 행을 누르면 해당 가게나 화면으로 이동합니다.</p>
         <div id="myActs"></div>
-        <p class="my-note">모든 기록은 서버로 보내지 않고 <b>이 브라우저(localStorage)</b>에만 저장됩니다. 기기를 바꿀 때는 위의 <b>JSON 백업</b>으로 내려받아 <b>JSON 복원</b>으로 옮길 수 있어요.</p>
+        <p class="my-note">이 브라우저(localStorage)에 먼저 저장하고, <b>구글 시트·팀 서버</b> 주소(config)가 들어오면 같은 내용을 서버로도 보냅니다. 기기를 바꿀 때는 위의 <b>JSON 백업</b>으로 내려받아 <b>JSON 복원</b>으로 옮길 수 있어요.</p>
       </div>
     </div>
   </section>
@@ -536,8 +693,74 @@
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
         ✏️ 이 곳 정보 보완·제보하기
       </button>
+      <button class="btn btn-ghost btn-sm" id="mSign" type="button">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        🏷️ 안내판·QR 신청
+      </button>
       <span class="sp"></span>
       <button class="btn btn-ghost btn-sm" id="mClose2" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ 안내판·QR 신청 -->
+<div class="modal" id="signModal" hidden>
+  <div class="mbd" id="signBd"></div>
+  <div class="mcard" role="dialog" aria-modal="true" aria-labelledby="signTitle" id="signCard">
+    <div class="mhead">
+      <div class="t">
+        <div class="meta"><span class="badge og">온가게 공식 안내판</span><span class="badge ogc">서로 안은 미소</span></div>
+        <h2 id="signTitle">안내판·QR 신청</h2>
+        <div class="sub"><span>가게 문 앞에 붙이는 온가게 공식 표시입니다</span></div>
+      </div>
+      <button class="mclose" id="signClose" type="button" aria-label="닫기">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="mbody">
+      <div class="sign-hero">
+        <img src="assets/ongage-qr-logo-v2.png" alt="온가게 공식 QR 로고 — 서로 안은 미소" width="96" height="96">
+        <div>
+          <p><b>‘서로 안은 미소’</b> 공식 로고가 들어간 표시입니다. 신청하면 담당자가 확인해 제작·전달합니다.</p>
+          <p class="mini-hint">희망 형태를 고르시면 됩니다. 여러 개도 신청할 수 있어요.</p>
+        </div>
+      </div>
+      <form id="signForm" novalidate>
+        <div class="field" id="fSignName">
+          <label for="signName">가게 이름 <span class="req">필수</span></label>
+          <input id="signName" type="text" maxlength="60" list="ogPlaceList" placeholder="예: ○○반찬 협동조합" autocomplete="off">
+          <span class="err">가게 이름을 적어 주세요.</span>
+        </div>
+        <div class="field" id="fSignTel">
+          <label for="signTel">연락처 <span class="req">필수</span></label>
+          <input id="signTel" type="tel" maxlength="24" inputmode="tel" placeholder="예: 010-0000-0000" autocomplete="off">
+          <span class="err">연락처를 다시 확인해 주세요.</span>
+        </div>
+        <div class="field" id="fSignKinds">
+          <label>희망 형태 <span class="req">필수</span><span class="muted" style="font-weight:600">(여러 개 가능)</span></label>
+          <div class="sign-kinds">
+            <label><input type="checkbox" name="signKind" value="양면 영업안내판"> <span>양면 영업안내판<small>문 앞·출입구</small></span></label>
+            <label><input type="checkbox" name="signKind" value="자석보드"> <span>자석보드<small>계산대·테이블</small></span></label>
+            <label><input type="checkbox" name="signKind" value="QR 스티커"> <span>QR 스티커<small>문·창·테이블</small></span></label>
+            <label><input type="checkbox" name="signKind" value="기타"> <span>기타<small>직접 적어 주세요</small></span></label>
+          </div>
+          <span class="err">희망 형태를 하나 이상 골라 주세요.</span>
+        </div>
+        <div class="field">
+          <label for="signNote">남길 말 <span class="muted" style="font-weight:600">(선택)</span></label>
+          <textarea id="signNote" maxlength="200" placeholder="예: QR 스티커 3장, 양면 안내판 1개 / 받으실 곳 주소" style="min-height:58px"></textarea>
+        </div>
+        <label class="agree" id="signAgreeWrap">
+          <input type="checkbox" id="signAgree">
+          <span>신청 내용을 이 지도에 남기고, 확인·제작을 위해 연락처를 받는 데 동의합니다. 지금은 <b>이 브라우저에 저장</b>되고, 시트가 연결되면 담당자에게 전달됩니다.</span>
+        </label>
+        <p class="status" id="signMsg" hidden aria-live="polite"></p>
+        <button class="btn btn-primary submit" type="submit">신청서 보내기</button>
+      </form>
+    </div>
+    <div class="mfoot">
+      <span class="sp"></span>
+      <button class="btn btn-ghost btn-sm" id="signClose2" type="button">닫기</button>
     </div>
   </div>
 </div>
