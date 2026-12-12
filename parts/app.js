@@ -144,10 +144,10 @@
 
   /* ---------------------------------------------------------------- 분야 */
   var CATS = [
-    { key: 'health', label: '건강·의료', icon: '🏥', color: '#E05252', short: '건강·의료' },
-    { key: 'care', label: '돌봄', icon: '🫶', color: '#2E7CD6', short: '돌봄' },
-    { key: 'repair', label: '집수리·청소', icon: '🔧', color: '#8B5CF6', short: '집수리·청소' },
-    { key: 'shop', label: '동네가게', icon: '🏪', color: '#D97742', short: '동네가게' },
+    { key: 'health', label: '건강·의료', icon: '🏥', color: '#C0453A', short: '건강·의료' },
+    { key: 'care', label: '돌봄', icon: '🫶', color: '#2F6DAE', short: '돌봄' },
+    { key: 'repair', label: '집수리·청소', icon: '🔧', color: '#7B5BA8', short: '집수리·청소' },
+    { key: 'shop', label: '동네가게', icon: '🏪', color: '#C2470F', short: '동네가게' },
     { key: 'se', label: '온가게(사경단체)', icon: '❤️', color: '#0F6B43', short: '온가게' }
   ];
   var CAT = {};
@@ -155,8 +155,8 @@
 
   var GROUPS = OG.groups || ['먹거리', '돌봄·건강', '교육·문화', '환경·생활', '일·디지털', '그 밖에'];
   var GROUP_COLORS = {
-    '먹거리': '#E07A3F', '돌봄·건강': '#2E7CD6', '교육·문화': '#8B5CF6',
-    '환경·생활': '#0F6B43', '일·디지털': '#0E7490', '그 밖에': '#6B7A72'
+    '먹거리': '#D9612B', '돌봄·건강': '#2F6DAE', '교육·문화': '#7B5BA8',
+    '환경·생활': '#0F6B43', '일·디지털': '#0E7490', '그 밖에': '#7A6A5C'
   };
   var OG_BY_ID = {};
   (OG.places || []).forEach(function (o) { OG_BY_ID[o.id] = o; });
@@ -165,28 +165,28 @@
   var DETAIL_RULES = {
     health: [
       [/약국/, '약국', '#0E7490'],
-      [/치과/, '치과', '#7C3AED'],
-      [/한방|한의/, '한의원·한방', '#A16207'],
-      [null, '의원·병원', '#E05252']
+      [/치과/, '치과', '#6A55A8'],
+      [/한방|한의/, '한의원·한방', '#9A7B12'],
+      [null, '의원·병원', '#C0453A']
     ],
     care: [
-      [/지역아동센터|다함께돌봄|가족지원|아동/, '아동·가족 돌봄', '#D97742'],
-      [/장애인/, '장애인 지원', '#8B5CF6'],
+      [/지역아동센터|다함께돌봄|가족지원|아동/, '아동·가족 돌봄', '#C2470F'],
+      [/장애인/, '장애인 지원', '#7B5BA8'],
       [/종합사회복지관/, '복지관', '#0F6B43'],
-      [null, '어르신 돌봄·요양', '#2E7CD6']
+      [null, '어르신 돌봄·요양', '#2F6DAE']
     ],
     repair: [
       [/설비|누수|보일러|싱크대/, '설비·누수', '#0E7490'],
-      [/도배|창호|샤시|방충망|장판/, '도배·창호', '#8B5CF6'],
-      [/이사|청소|용달/, '이사·청소', '#D97742'],
+      [/도배|창호|샤시|방충망|장판/, '도배·창호', '#7B5BA8'],
+      [/이사|청소|용달/, '이사·청소', '#C2470F'],
       [null, '집수리·열쇠', '#8A5124']
     ],
     shop: [
-      [/카페|커피|디저트|베이커리|제과|아이스크림|빙수|떡|한과|마카롱|도넛|와플|케이크|공차|빽다방|스타벅스|투썸|파리바게뜨|샐렉토|폴바셋|컴포즈/, '카페·디저트', '#B4531F'],
-      [/치킨|피자|버거|햄버거|패스트푸드|롯데리아|맥도날드|버거킹|도미노|BBQ|BHC|푸드코트/, '치킨·피자', '#E05252'],
+      [/카페|커피|디저트|베이커리|제과|아이스크림|빙수|떡|한과|마카롱|도넛|와플|케이크|공차|빽다방|스타벅스|투썸|파리바게뜨|샐렉토|폴바셋|컴포즈/, '카페·디저트', '#A8401B'],
+      [/치킨|피자|버거|햄버거|패스트푸드|롯데리아|맥도날드|버거킹|도미노|BBQ|BHC|푸드코트/, '치킨·피자', '#C0453A'],
       [/갈비|삼겹살|곱창|막창|양꼬치|오리|육류|고기|족발|보쌈|술집|호프|주점|칵테일|포장마차|바베큐|찜닭/, '고기·술집', '#9A3412'],
       [/마트|슈퍼|편의점|생활|문구|꽃|반려|애견|고양이|PC|벌툰|보드카페/, '마트·생활', '#0E7490'],
-      [null, '밥·국물', '#D97742']
+      [null, '밥·국물', '#C2470F']
     ]
   };
 
@@ -201,7 +201,7 @@
     for (var i = 0; i < rules.length; i++) {
       if (!rules[i][0] || rules[i][0].test(sub)) return { key: rules[i][1], label: rules[i][1], color: rules[i][2] };
     }
-    return { key: '기타', label: '기타', color: '#6B7A72' };
+    return { key: '기타', label: '기타', color: '#7A6A5C' };
   }
 
   function detailList(cat) {
@@ -420,7 +420,7 @@
     }).length;
   }
   function pGroups(p) { return (p.og && p.og.groups && p.og.groups.length) ? p.og.groups : ['그 밖에']; }
-  function groupColor(g) { return GROUP_COLORS[g] || '#6B7A72'; }
+  function groupColor(g) { return GROUP_COLORS[g] || '#7A6A5C'; }
 
   /* ---------------------------------------------------------------- 필터 */
   function interestMatch(p) {
@@ -812,7 +812,7 @@
           if (!d.rings) return;
           d.rings.forEach(function (ring) {
             var poly = L.polygon(ring, {
-              color: '#0F6B43', weight: 1.1, opacity: 0.5, fillColor: '#0F6B43', fillOpacity: 0.035
+              color: '#B4794F', weight: 1.1, opacity: 0.45, fillColor: '#B4794F', fillOpacity: 0.035
             });
             poly.bindTooltip(d.n, { sticky: true, direction: 'center', opacity: 0.85 });
             poly.on('click', function () {
@@ -1099,7 +1099,7 @@
     DONGS.forEach(function (d) {
       var c = counts[d.n] || 0;
       var t = max > 0 ? c / max : 0;
-      var fill = c === 0 ? '#E8E4DA' : 'rgba(15,107,67,' + (0.16 + 0.62 * Math.sqrt(t)).toFixed(2) + ')';
+      var fill = c === 0 ? '#EADFCC' : 'rgba(194,71,15,' + (0.14 + 0.56 * Math.sqrt(t)).toFixed(2) + ')';
       var sel = (STATE.mode === 'ongage' ? STATE.ogDong : STATE.dong) === d.n ? ' is-sel' : '';
       html += '<path class="dong' + sel + '" data-dong="' + esc(d.n) + '" d="' + d.path + '" style="--f:' + fill + '">' +
         '<title>' + esc(d.n) + ' ' + fmt(c) + '곳</title></path>';
@@ -1152,7 +1152,7 @@
     var c = CAT[p.category] || { label: p.category };
     var og = p.og || null;
     $('#mMeta').innerHTML = '<span class="badge ' + p.category + '">' + esc(c.label) + '</span>' +
-      '<span class="badge" style="background:#EEF1F0;color:#4B5C54">' + esc(p.sub_category) + '</span>' +
+      '<span class="badge" style="background:#F5E9D9;color:#6B5547">' + esc(p.sub_category) + '</span>' +
       (og && og.mark ? '<span class="badge og">온가게</span>' : '') +
       (og && !og.mark ? '<span class="badge ogc">온가게 후보</span>' : '') +
       (p.gmoney ? '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>' : '') +
@@ -1442,7 +1442,7 @@
     }).join('');
     html += own.slice().reverse().map(function (n) {
       return '<div class="scard">' +
-        '<p class="meta">' + esc(n.name) + '<span class="ex-badge" style="background:#E7F2EA;border-color:#CDE3D5;color:#14684A">내가 보냄</span></p>' +
+        '<p class="meta">' + esc(n.name) + '<span class="ex-badge" style="background:#E3F1EA;border-color:#C9E2D5;color:#0F6B43">내가 보냄</span></p>' +
         (n.start ? '<div class="qa" style="margin-top:5px"><p class="k">이 일을 시작한 계기</p><p>' + esc(n.start) + '</p>' +
           (n.value ? '<p class="k">이루고 싶은 가치</p><p>' + esc(n.value) + '</p>' : '') +
           (n.word ? '<p class="k">주민에게 전하는 한마디</p><p>' + esc(n.word) + '</p>' : '') + '</div>' : '<p>' + esc(n.text || '') + '</p>') +
