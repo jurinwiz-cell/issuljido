@@ -201,6 +201,15 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 
 /* list */
 .list-col{min-width:0}
+.list-tabs{display:flex;gap:6px;margin:0 2px 10px}
+.list-tabs button{flex:1;height:40px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:800;font-size:14.5px;color:var(--ink-2);cursor:pointer}
+.list-tabs button.is-on{background:var(--brand);border-color:var(--brand);color:#fff}
+.list-tabs button span{font-size:12.5px;opacity:.85}
+.story-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 15px;display:grid;gap:6px;text-align:left;cursor:pointer;width:100%}
+.story-card:hover{border-color:#E4CDB2}
+.story-card .st-name{font-weight:800;font-size:15.5px}
+.story-card .st-meta{font-size:12.5px;color:var(--muted)}
+.story-card .st-quote{font-size:14px;line-height:1.6;color:var(--ink-2)}
 .results-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 2px 10px;min-height:24px}
 .results-head strong{font-size:16px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .results-head .sub{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -1894,6 +1903,10 @@ window.__KAKAO_READY__ = false;
       </div>
 
       <div class="list-col">
+        <div class="list-tabs" role="tablist" aria-label="목록 보기">
+          <button type="button" role="tab" id="listTabShops" aria-selected="true" class="is-on">가게 목록</button>
+          <button type="button" role="tab" id="listTabStories" aria-selected="false">이야기 <span id="listStoryCnt"></span></button>
+        </div>
         <div class="results-head">
           <strong id="resCount">0곳</strong>
           <span class="sub" id="resSub"></span>
@@ -1902,6 +1915,7 @@ window.__KAKAO_READY__ = false;
           <div class="filter-tags" id="filterTags"></div>
         </div>
         <div class="card-list" id="cardList"></div>
+        <div class="card-list" id="storyList" hidden></div>
         <div class="more-wrap" id="moreWrap" hidden><button class="btn btn-ghost" id="moreBtn" type="button">더 보기</button></div>
       </div>
     </div>
@@ -2235,7 +2249,7 @@ window.__KAKAO_READY__ = false;
           <h3>고맙습니다</h3>
           <div class="note" id="ogDoneMsg"></div>
           <div class="og-sum"><h4>보내신 내용</h4><p id="ogSum" class="muted"></p></div>
-          <p class="mini-hint">보낸 의견은 <b>있을지도_참여DB(구글시트)</b>에 쌓입니다. 이 브라우저에도 남겨 두어 아래 버튼으로 내려받을 수 있어요.</p>
+          <p class="mini-hint">지금은 시험 운영이라 <b>이 브라우저에만</b> 저장됩니다. 모아 둔 의견은 아래 버튼으로 내려받아 회의 자료로 쓸 수 있어요.</p>
           <div class="og-actions">
             <button class="btn btn-ghost btn-sm" id="ogExportBtn" type="button">의견·소식 JSON 내려받기</button>
             <button class="btn btn-ghost btn-sm" id="ogAgainBtn" type="button">다시 의견 남기기</button>
@@ -3404,6 +3418,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     }
     renderFilterTags();
     renderMyIfOpen();
+    if (MAP.listTab === 'stories') renderStoryList();
+    else { var sc = $('#listStoryCnt'); if (sc) { var sn = list.filter(function (p) { return storyText(p); }).length; sc.textContent = sn ? fmt(sn) : ''; } }
   }
 
   function mineSummaryText() {
@@ -3444,7 +3460,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
   }
 
   /* ---------------------------------------------------------------- 지도 */
-  var MAP = { mode: null, map: null, clusterer: null, markers: [], leaf: null, layer: null, tileErr: 0, ready: false, failed: false };
+  var MAP = { mode: null, map: null, clusterer: null, markers: [], leaf: null, layer: null, tileErr: 0, ready: false, failed: false, listTab: 'shops', pendingFit: false };
 
   function markColor(p) { return detailOf(p).color; }
 
@@ -3477,7 +3493,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       if (!MAP.__wired) {
         MAP.__wired = true;
         /* 지도가 멈출 때마다 뷰포트 기준으로 가맹점을 다시 묶는다(가맹점 레이어가 켜져 있을 때). */
-        kakao.maps.event.addListener(MAP.map, 'idle', gmKakaoIdle);
+        kakao.maps.event.addListener(MAP.map, 'idle', function () { gmKakaoIdle(); if (MAP.listTab === 'stories') renderStoryList(); });
         kakao.maps.event.addListener(MAP.map, 'click', gmBubbleClose);
         kakao.maps.event.addListener(MAP.map, 'dragstart', gmBubbleClose);
       }
@@ -3537,7 +3553,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
         /* 가맹점 말풍선이 열려 있을 때 자동 이동이 일어나도 팝업을 지우지 않는다. */
         MAP.leaf.on('popupopen', function () { GM.leafOpen = true; });
         MAP.leaf.on('popupclose', function () { GM.leafOpen = false; });
-        MAP.leaf.on('moveend', function () { if (STATE.gmoney && !GM.leafOpen) paintGmoney(); });
+        MAP.leaf.on('moveend', function () { if (STATE.gmoney && !GM.leafOpen) paintGmoney(); if (MAP.listTab === 'stories') renderStoryList(); });
       }
       MAP.mode = 'leaf';
       MAP.failed = false;
@@ -4038,21 +4054,98 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     toast(STATE.gmoney ? '광명사랑화폐 가맹점만 골라 보고, 지도에 주황 핀·숫자로 묶어 표시합니다.' : '광명사랑화폐 가맹점 보기를 껐습니다. 온가게·건강·돌봄 위주로 돌아갑니다.');
   }
 
+  /* 광명 범위 밖 좌표는 bounds 계산에서 제외해 지도가 과하게 축소되지 않게 한다. */
+  function inGwangmyeong(p) { return p.lat > 37.35 && p.lat < 37.55 && p.lng > 126.75 && p.lng < 126.95; }
+  function mapContainerVisible() {
+    var el = $('#kakaoMap');
+    if (!el || $('#panel-map').hidden) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 80 && r.height > 80;
+  }
+  /* 숨겨졌거나 크기가 0인 컨테이너에서 bounds를 맞추면 지도가 한반도 수준으로 축소된다.
+     보일 때 relayout 후 다시 맞추도록 미뤄 둔다. */
   function fitAll() {
-    var pts = CURRENT.filter(function (p) { return p.lat && p.lng; });
+    var pts = CURRENT.filter(function (p) { return p.lat && p.lng && inGwangmyeong(p); });
+    if (!mapContainerVisible()) { MAP.pendingFit = true; return; }
+    MAP.pendingFit = false;
     if (MAP.mode === 'kakao') {
       if (!MAP.map) return;
-      if (!pts.length) { var c = META.center; MAP.map.setCenter(new kakao.maps.LatLng(c.lat, c.lng)); return; }
+      try { MAP.map.relayout(); } catch (e) {}
+      var c = META.center || { lat: 37.4483, lng: 126.8632 };
+      if (!pts.length) { MAP.map.setCenter(new kakao.maps.LatLng(c.lat, c.lng)); MAP.map.setLevel(7); return; }
       var b = new kakao.maps.LatLngBounds();
       pts.forEach(function (p) { b.extend(new kakao.maps.LatLng(p.lat, p.lng)); });
       MAP.map.setBounds(b, 40, 40, 40, 40);
+      /* 그래도 과하게 축소됐으면 광명 중심으로 되돌린다. */
+      setTimeout(function () {
+        try {
+          if (MAP.map.getLevel() > 9) { MAP.map.setCenter(new kakao.maps.LatLng(c.lat, c.lng)); MAP.map.setLevel(7); }
+        } catch (e) {}
+      }, 120);
       return;
     }
     if (MAP.mode === 'leaf' && MAP.leaf) {
+      try { MAP.leaf.invalidateSize(); } catch (e) {}
       if (!pts.length) { MAP.leaf.setView([META.center.lat, META.center.lng], 13); return; }
       var lb = L.latLngBounds(pts.map(function (p) { return [p.lat, p.lng]; }));
       MAP.leaf.fitBounds(lb, { padding: [30, 30], maxZoom: 16 });
+      if (MAP.leaf.getZoom() < 11) MAP.leaf.setView([META.center.lat, META.center.lng], 13);
     }
+  }
+  function ensureMapFit() {
+    [60, 300].forEach(function (ms) {
+      setTimeout(function () {
+        if (!mapContainerVisible()) return;
+        if (MAP.mode === 'kakao' && MAP.map) { try { MAP.map.relayout(); } catch (e) {} }
+        if (MAP.mode === 'leaf' && MAP.leaf) { try { MAP.leaf.invalidateSize(); } catch (e) {} }
+        fitAll();
+      }, ms);
+    });
+  }
+  /* 지도 옆 목록: 가게 목록 / 이야기 탭 */
+  function storyText(p) { return (p.og && (p.og.story || p.og.desc)) || ''; }
+  function renderStoryList() {
+    var el = $('#storyList');
+    if (!el) return;
+    var list = CURRENT.filter(function (p) { return storyText(p); });
+    /* 현재 지도에 보이는 영역 안의 이야기 가게만 */
+    try {
+      if (MAP.mode === 'kakao' && MAP.map && mapContainerVisible()) {
+        var bd = MAP.map.getBounds();
+        var inView = list.filter(function (p) { return p.lat && bd.contain(new kakao.maps.LatLng(p.lat, p.lng)); });
+        if (inView.length || MAP.map.getLevel() <= 9) list = inView;
+      } else if (MAP.mode === 'leaf' && MAP.leaf && mapContainerVisible()) {
+        var lb2 = MAP.leaf.getBounds();
+        list = list.filter(function (p) { return p.lat && lb2.contains([p.lat, p.lng]); });
+      }
+    } catch (e) {}
+    var cnt = $('#listStoryCnt');
+    if (cnt) cnt.textContent = list.length ? fmt(list.length) : '';
+    if (!list.length) {
+      el.innerHTML = '<div class="empty"><b>이 위치에는 이야기가 있는 가게가 아직 없어요</b><p>지도를 옮기거나 조건을 바꿔 보세요.</p></div>';
+      return;
+    }
+    el.innerHTML = list.slice(0, 60).map(function (p) {
+      return '<button type="button" class="story-card" data-story-id="' + esc(p.id) + '">' +
+        '<span class="st-name">' + esc(p.name) + '</span>' +
+        '<span class="st-meta">' + esc(p.dong || '') + (p.og && p.og.type ? ' · ' + esc(p.og.type) : '') + '</span>' +
+        '<span class="st-quote">“' + esc(storyText(p)) + '”</span></button>';
+    }).join('');
+    $$('#storyList [data-story-id]').forEach(function (b) {
+      b.addEventListener('click', function () { openModal(b.dataset.storyId, true); });
+    });
+  }
+  function setListTab(name) {
+    MAP.listTab = name;
+    var shops = name !== 'stories';
+    $('#listTabShops').classList.toggle('is-on', shops);
+    $('#listTabShops').setAttribute('aria-selected', String(shops));
+    $('#listTabStories').classList.toggle('is-on', !shops);
+    $('#listTabStories').setAttribute('aria-selected', String(!shops));
+    $('#cardList').hidden = !shops;
+    $('#storyList').hidden = shops;
+    if (shops) { var mw = $('#moreWrap'); if (mw) mw.hidden = CURRENT.length <= STATE[STATE.mode === 'ongage' ? 'ogPage' : 'page'] * PAGE; }
+    else { $('#moreWrap').hidden = true; renderStoryList(); }
   }
 
   /* ---------------------------------------------------------------- SVG 동 지도 */
@@ -4283,13 +4376,6 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes());
   }
 
-  /* 저장 결과를 한 줄로 — 시트로 갔는지, 이 브라우저에만 남았는지. */
-  function savedNote(r) {
-    if (r && r.mode === 'sheet' && r.ok) return ' 구글시트에도 저장했습니다.';
-    if (r && r.mode === 'local') return ' 이 브라우저에만 저장했습니다.';
-    return ' 이 브라우저에 저장했고 시트로는 아직 못 보냈습니다(연결되면 다시 보냅니다).';
-  }
-
   function getNews() { return lsGet(NKEY, []); }
   function renderNews() {
     var el = $('#ogNews');
@@ -4351,12 +4437,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       $('#ogSurvey').hidden = true;
       var done = $('#ogDone');
       done.hidden = false;
-      var svst = STORE.status();
-      $('#ogDoneMsg').textContent = (svst.mode === 'remote' && svst.state !== 'fail' && !svst.pending)
-        ? '의견을 구글시트로 보냈습니다. 더 쓰기 좋게 고치는 데 쓰겠습니다.'
-        : (svst.mode === 'remote'
-            ? '이 브라우저에 저장했고, 구글시트로는 아직 못 보냈습니다. 연결되면 자동으로 다시 보냅니다.'
-            : '이 브라우저에 의견을 저장했습니다. 더 쓰기 좋게 고치는 데 쓰겠습니다.');
+      $('#ogDoneMsg').textContent = '이 브라우저에 의견을 저장했습니다. 더 쓰기 좋게 고치는 데 쓰겠습니다.';
       $('#ogSum').textContent = [
         voted.good && voted.good.length ? '쓸모 있었던 것: ' + voted.good.join(', ') : '',
         voted.want && voted.want.length ? '더 있었으면 하는 것: ' + voted.want.join(', ') : '',
@@ -4366,25 +4447,6 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       ].filter(Boolean).join(' · ');
     }
     renderAskStatus();
-  }
-
-  /* 온가게 의견 → 시트 한 줄(payload) — 시트의 “시민설문” 탭에 들어간다.
-     answer 를 “문항: 답” 글로 만들어 기프티콘 선착순 연락처까지 빠짐없이 남긴다.
-     (시트 앱스스크립트의 survey 규격은 question_id·answer·respondent_id·comment 만 받는다.) */
-  function surveySheetPayload(rec) {
-    var lines = ['🌿 있을지도 · 온가게 의견', ''];  /* 시각은 시트 ts 열에 따로 남는다 */
-    lines.push('· 1. 쓸모 있었던 것: ' + ((rec.good || []).join(', ') || '(미응답)'));
-    lines.push('· 2. 더 있었으면 하는 것: ' + ((rec.want || []).join(', ') || '(미응답)'));
-    lines.push('· 3. 온가게 패스 의향: ' + (rec.pass || '(미응답)'));
-    if (rec.passWant && rec.passWant.length) lines.push('· 3-1. 끌리는 패스 혜택: ' + rec.passWant.join(', '));
-    if (rec.wish) lines.push('· 4. 고쳤으면 하는 점: ' + rec.wish);
-    if (rec.drawTel) lines.push('· 5. 기프티콘 선착순 연락처: ' + rec.drawTel);
-    return {
-      question_id: '온가게설문',
-      respondent_id: guestId(),
-      answer: lines.join('\n'),
-      comment: rec.wish || ''
-    };
   }
 
   function ogStats() {
@@ -4577,10 +4639,10 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     var rec = { placeId: p.id, name: p.name, on: on, benefit: benefit, updated: nowText() };
     if (on) all[p.id] = rec; else delete all[p.id];
     lsSet(OPKEY, all);
-    STORE.save('owner_pass', rec)
-      .then(function (r) { toast((on ? '온가게 패스를 켰습니다. 가게 상세 카드에 혜택이 보입니다.' : '온가게 패스 제공을 껐습니다.') + savedNote(r)); });
+    STORE.save('owner_pass', rec);
     renderOwner();
     renderList();
+    toast(on ? '온가게 패스를 켰습니다. 가게 상세 카드에 혜택이 보입니다.' : '온가게 패스 제공을 껐습니다.');
   }
 
   /* ---------- 안내판·QR 신청 ---------- */
@@ -4809,6 +4871,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       apply({});
       if (MAP.mode === 'leaf' && MAP.leaf) { try { MAP.leaf.invalidateSize(); } catch (e) {} }
     }
+    if (inMap) ensureMapFit();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -5320,6 +5383,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       if (STATE.mode === 'ongage') apply({ ogDong: p.dataset.dong === STATE.ogDong ? '' : p.dataset.dong });
       else apply({ dong: p.dataset.dong === STATE.dong ? '' : p.dataset.dong, sub: '' });
     });
+    $('#listTabShops').addEventListener('click', function () { setListTab('shops'); });
+    $('#listTabStories').addEventListener('click', function () { setListTab('stories'); });
     $('#fitBtn').addEventListener('click', function () {
       if (MAP.mode === 'svg') renderDongMap(); else fitAll();
     });
@@ -5345,12 +5410,12 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       list.push({ id: 'n' + Date.now().toString(36), name: name, kind: $('#ogNewsKind').value,
         text: text, tel: $('#ogNewsTel').value.trim(), when: nowText() });
       lsSet(NKEY, list);
-      STORE.save('news', { name: name, kind: $('#ogNewsKind').value, text: text, tel: $('#ogNewsTel').value.trim(), when: nowText() })
-        .then(function (r) { toast('소식을 남겼습니다.' + savedNote(r)); });
+      STORE.save('news', { name: name, kind: $('#ogNewsKind').value, text: text, tel: $('#ogNewsTel').value.trim(), when: nowText() });
       this.reset();
       $('#fOgNewsText').classList.remove('invalid');
       $('#ogNewsAgreeWrap').classList.remove('invalid');
       renderNews();
+      toast('소식을 남겼습니다. 이 브라우저에만 저장됩니다.');
     });
     $('#ogNews').addEventListener('click', function (e) {
       var b = e.target.closest('[data-ognews-del]'); if (!b) return;
@@ -5377,12 +5442,12 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       var rec = { id: 't' + Date.now().toString(36), name: name, kind: '가게 이야기',
         start: start, value: value, word: word, tel: tel, text: start, when: when };
       lsSet(NKEY, getNews().concat([rec]));
-      STORE.save('news', { name: name, kind: '가게 이야기', start: start, value: value, word: word, tel: tel, when: when })
-        .then(function (r) { toast('가게 이야기를 보냈습니다. 확인하면 이 지도에 실립니다.' + savedNote(r)); });
+      STORE.save('news', { name: name, kind: '가게 이야기', start: start, value: value, word: word, tel: tel, when: when });
       storyForm.reset();
       $('#fOgStoryStart').classList.remove('invalid');
       $('#ogStoryAgreeWrap').classList.remove('invalid');
       renderStories(); renderNews(); renderMyIfOpen();
+      toast('가게 이야기를 보냈습니다. 확인하면 이 지도에 실립니다.');
     });
 
     /* ---- 의견·설문: 가게 이야기 보내기(안내판 카드 자리) */
@@ -5470,8 +5535,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       var when = nowText();
       var rec = { id: 's' + Date.now().toString(36), name: name, tel: tel, kinds: kinds, note: note, when: when };
       lsSet(SIGNKEY, getSigns().concat([rec]));
-      STORE.save('sign_request', { name: name, tel: tel, kinds: kinds, note: note, when: when })
-        .then(function (r) { toast('안내판·QR 신청을 저장했습니다.' + savedNote(r)); });
+      STORE.save('sign_request', { name: name, tel: tel, kinds: kinds, note: note, when: when });
       signForm.reset();
       ['#fSignName', '#fSignTel', '#fSignKinds', '#signAgreeWrap'].forEach(function (s) {
         var x = $(s); if (x) x.classList.remove('invalid');
@@ -5479,6 +5543,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       renderSignList();
       var msg = $('#signMsg');
       if (msg) { msg.hidden = false; msg.textContent = '신청을 받았습니다. ' + kinds.join(' · ') + ' — 담당자가 확인한 뒤 연락드립니다.'; }
+      toast('안내판·QR 신청을 저장했습니다.');
     });
 
     /* ---- 온가게: 시민 의견 */
@@ -5516,9 +5581,9 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       var rec = { good: good, want: want, pass: pass, passWant: passWant,
         wish: $('#ogWish').value.trim(), drawTel: drawTelEl ? drawTelEl.value.trim() : '', when: nowText() };
       lsSet(SKEY, rec);
-      STORE.save('survey', surveySheetPayload(rec))
-        .then(function (r) { toast('의견을 남겼습니다. 고맙습니다!' + savedNote(r)); });
+      STORE.save('survey', rec);
       renderSurvey();
+      toast('의견을 남겼습니다. 고맙습니다!');
     });
     $('#ogAgainBtn').addEventListener('click', function () {
       lsSet(SKEY, null);
@@ -5574,11 +5639,11 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
         when: nowText()
       });
       setReports(list);
-      STORE.save('report', list[list.length - 1])
-        .then(function (r) { toast('제보를 저장했습니다. 고맙습니다!' + savedNote(r)); });
+      STORE.save('report', list[list.length - 1]);
       this.reset();
       $('#rTextCnt').textContent = '0/160';
       $('#agreeWrap').classList.remove('invalid');
+      toast('제보를 저장했습니다. 고맙습니다!');
     });
 
     $('#exportBtn').addEventListener('click', function () {

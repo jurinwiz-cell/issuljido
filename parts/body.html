@@ -244,6 +244,10 @@
       </div>
 
       <div class="list-col">
+        <div class="list-tabs" role="tablist" aria-label="목록 보기">
+          <button type="button" role="tab" id="listTabShops" aria-selected="true" class="is-on">가게 목록</button>
+          <button type="button" role="tab" id="listTabStories" aria-selected="false">이야기 <span id="listStoryCnt"></span></button>
+        </div>
         <div class="results-head">
           <strong id="resCount">0곳</strong>
           <span class="sub" id="resSub"></span>
@@ -252,6 +256,7 @@
           <div class="filter-tags" id="filterTags"></div>
         </div>
         <div class="card-list" id="cardList"></div>
+        <div class="card-list" id="storyList" hidden></div>
         <div class="more-wrap" id="moreWrap" hidden><button class="btn btn-ghost" id="moreBtn" type="button">더 보기</button></div>
       </div>
     </div>
@@ -585,7 +590,7 @@
           <h3>고맙습니다</h3>
           <div class="note" id="ogDoneMsg"></div>
           <div class="og-sum"><h4>보내신 내용</h4><p id="ogSum" class="muted"></p></div>
-          <p class="mini-hint">보낸 의견은 <b>있을지도_참여DB(구글시트)</b>에 쌓입니다. 이 브라우저에도 남겨 두어 아래 버튼으로 내려받을 수 있어요.</p>
+          <p class="mini-hint">지금은 시험 운영이라 <b>이 브라우저에만</b> 저장됩니다. 모아 둔 의견은 아래 버튼으로 내려받아 회의 자료로 쓸 수 있어요.</p>
           <div class="og-actions">
             <button class="btn btn-ghost btn-sm" id="ogExportBtn" type="button">의견·소식 JSON 내려받기</button>
             <button class="btn btn-ghost btn-sm" id="ogAgainBtn" type="button">다시 의견 남기기</button>
