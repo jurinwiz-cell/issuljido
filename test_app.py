@@ -54,6 +54,26 @@ def n(v):
     return int(str(v).replace(",", "").replace("곳", "").strip() or 0)
 
 
+def gz(view):
+    """확대 정도 — 카카오 level 과 Leaflet zoom 을 같은 방향(클수록 확대)으로."""
+    return view.get("z") or 0
+
+
+async def click_map_el(pg, sel, right_pad=340):
+    """지도 위 배지·핀을 화면 안쪽에서 눌러 준다(스크롤·겹침 때문에 일반 click 이 막힐 때)."""
+    return await pg.evaluate("""(a) => {
+      const els = [...document.querySelectorAll(a.sel)];
+      for (const el of els) {
+        const b = el.getBoundingClientRect();
+        if (b.top > 145 && b.bottom < innerHeight - 100 && b.left > 145 && b.right < innerWidth - a.pad) {
+          (el.closest('.leaflet-marker-icon') || el).click();
+          return { n: els.length, box: [Math.round(b.left), Math.round(b.top)] };
+        }
+      }
+      return { n: els.length, clicked: false };
+    }""", {"sel": sel, "pad": right_pad})
+
+
 async def wait_map(pg, ms=12000):
     await pg.wait_for_function(
         "window.__ISSULJIDO_APP__ && ['kakao','leaf','svg'].includes(window.__ISSULJIDO_APP__.mapMode())",
@@ -309,6 +329,38 @@ async def run_desktop(b):
        await pg.locator("#resCount").inner_text())
     ok("광명사랑화폐 가맹점 배지", await pg.locator(".pcard .badge.gmoney").count() > 0)
     ok("광명사랑화폐 지도 레이어 점", gm["loaded"] and gm["dots"] > 0, gm["dots"])
+
+    # ---------- 2-e) 가맹점 지도 = 핀·숫자 클러스터 ----------
+    await pg.evaluate("document.querySelector('.kakao-wrap').scrollIntoView({block:'center'})")
+    await pg.wait_for_timeout(450)
+    ok("가맹점 숫자 클러스터 배지", await pg.locator("#kakaoMap .gmcl").count() > 0,
+       await pg.locator("#kakaoMap .gmcl").count())
+    ok("가맹점 레이어는 화면에 보이는 만큼만(400 미만)", 0 < gm["dots"] < 400, gm["dots"])
+    ok("가맹점 레이어 다시 그리기 250ms 이내", 0 <= gm["ms"] < 250, gm["ms"])
+    ok("가맹점 레이어를 켜면 기존 장소 핀은 쉼", await pg.evaluate("window.__ISSULJIDO_APP__.markerCount()") == 0,
+       await pg.evaluate("window.__ISSULJIDO_APP__.markerCount()"))
+    v0 = await pg.evaluate("window.__ISSULJIDO_APP__.mapView()")
+    clk = await click_map_el(pg, "#kakaoMap .gmcl")
+    await pg.wait_for_timeout(1500)
+    v1 = await pg.evaluate("window.__ISSULJIDO_APP__.mapView()")
+    ok("클러스터 배지를 누르면 확대", gz(v1) > gz(v0), (gz(v0), gz(v1), clk))
+    for _ in range(3):
+        if await pg.locator("#kakaoMap .gmpin, #kakaoMap .gmpin-leaf").count() > 0:
+            break
+        await click_map_el(pg, "#kakaoMap .gmcl")
+        await pg.wait_for_timeout(1400)
+    ok("확대하면 개별 가맹점 핀", await pg.locator("#kakaoMap .gmpin, #kakaoMap .gmpin-leaf").count() > 0,
+       await pg.locator("#kakaoMap .gmpin, #kakaoMap .gmpin-leaf").count())
+    hit = await click_map_el(pg, "#kakaoMap .gmpin, #kakaoMap .gmpin-leaf")
+    await pg.wait_for_timeout(800)
+    bub = pg.locator("#kakaoMap .gmbub")
+    ok("가맹점 핀을 누르면 말풍선", bool(hit.get("clicked", hit.get("n"))) and await bub.count() > 0, hit)
+    btxt = (await bub.first.inner_text()) if await bub.count() else ""
+    ok("말풍선에 상호·업종·주소", "💳" in btxt and "경기 광명시" in btxt, btxt[:70])
+    ok("확대해도 가맹점 레이어는 400 미만", (await pg.evaluate("window.__ISSULJIDO_APP__.gmoney()"))["dots"] < 400,
+       (await pg.evaluate("window.__ISSULJIDO_APP__.gmoney()"))["dots"])
+    await pg.keyboard.press("Escape")
+    await pg.wait_for_timeout(350)
     await pg.click("#gmoneyBtn")
     await pg.wait_for_timeout(900)
     ok("광명사랑화폐 필터 꺼짐", not (await pg.evaluate("window.__ISSULJIDO_APP__.gmoney()"))["on"])
@@ -987,6 +1039,17 @@ async def run_mobile(b):
     ok("모바일: 지도/목록 토글", await pg.locator("#viewSeg").is_visible())
     ok("모바일: 지도 기본 표시", await pg.locator("#mapLayout").get_attribute("data-view") == "map")
     ok("모바일: 지도 영역 높이", await pg.evaluate("document.querySelector('.kakao-wrap').clientHeight") > 250)
+
+    # 모바일 광명사랑화폐 레이어(핀·숫자 클러스터)
+    ok("모바일: 광명사랑화폐 필터 칩", await pg.locator("#gmoneyBtn").is_visible())
+    await pg.click("#gmoneyBtn")
+    await pg.wait_for_timeout(2600)
+    ok("모바일: 가맹점 숫자 클러스터", await pg.locator("#kakaoMap .gmcl").count() > 0,
+       await pg.locator("#kakaoMap .gmcl").count())
+    ok("모바일: 가맹점 레이어 가로 넘침 없음", await pg.evaluate("document.documentElement.scrollWidth <= 391"))
+    await pg.screenshot(path=f"{SHOT}/shot-mobile-gmoney.png")
+    await pg.click("#gmoneyBtn")
+    await pg.wait_for_timeout(800)
 
     await pg.locator('#viewSeg button[data-view="list"]').click()
     await pg.wait_for_timeout(350)

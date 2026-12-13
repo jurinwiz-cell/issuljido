@@ -498,6 +498,38 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 .chip-gmoney[aria-pressed="true"] .n{color:rgba(255,255,255,.85)}
 .chip-gmoney .n{font-weight:800;opacity:.75}
 #mapSvg .gm-layer circle{pointer-events:none}
+#mapSvg .gm-badge circle{fill:#C2410C;stroke:#fff;stroke-width:1.3}
+#mapSvg .gm-badge text{fill:#fff;font-size:9px;font-weight:800;text-anchor:middle;pointer-events:none}
+/* 광명사랑화폐 — 핀·숫자 클러스터 (지도 레이어) */
+.gmpin{display:block;width:26px;height:32px;padding:0;border:0;background:none;cursor:pointer;filter:drop-shadow(0 2px 3px rgba(96,42,8,.35));transition:transform .12s;transform-origin:50% 100%}
+.gmpin:hover,.gmpin:focus-visible{transform:scale(1.14);outline:none}
+.gmpin svg{display:block;width:26px;height:32px}
+.gmcl{display:grid;place-items:center;min-width:30px;height:30px;padding:0 4px;border-radius:15px;border:2.5px solid #fff;
+  background:linear-gradient(160deg,#F59E0B,#C2410C);color:#fff;font-weight:800;font-size:12px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;
+  box-shadow:0 2px 8px rgba(120,50,10,.35);cursor:pointer;transition:transform .12s;transform-origin:50% 50%;white-space:nowrap}
+.gmcl-2{min-width:36px;height:36px;border-radius:18px;font-size:12.5px;background:linear-gradient(160deg,#EA8A0C,#B23A0B)}
+.gmcl-3{min-width:44px;height:44px;border-radius:22px;font-size:13.5px;background:linear-gradient(160deg,#DC7A08,#99300A)}
+.gmcl:hover,.gmcl:focus-visible{transform:scale(1.1);outline:none}
+.gm-pop{display:block}
+.gmbub{position:relative;max-width:236px;padding:9px 11px 10px;border-radius:12px;background:#fff;border:1px solid #F0D3B6;
+  box-shadow:0 6px 20px rgba(80,40,10,.22);color:var(--ink);font-size:12.5px;line-height:1.45;cursor:default}
+.gmbub::after{content:"";position:absolute;left:50%;bottom:-7px;width:12px;height:12px;transform:translateX(-50%) rotate(45deg);background:#fff;border-right:1px solid #F0D3B6;border-bottom:1px solid #F0D3B6}
+.gmbub b{display:block;padding-right:16px;font-size:13.5px;font-weight:800;letter-spacing:-.02em;color:#7A3308}
+.gmbub-t{display:inline-block;margin-top:3px;font-size:11.5px;font-weight:800;color:#A8401B;background:#FFF2E2;border:1px solid #F3C89B;border-radius:99px;padding:1px 7px}
+.gmbub-a{display:block;margin-top:4px;font-size:11.5px;color:var(--ink-2)}
+.gmbub-list b{padding-right:16px}
+.gmbub-list ul{margin:6px 0 0;padding:0;list-style:none;max-height:158px;overflow:auto}
+.gmbub-list li{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:3px 0;font-size:12px;border-top:1px dashed #F3E3D2;color:var(--ink)}
+.gmbub-list li:first-child{border-top:0}
+.gmbub-list li span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.gmbub-list li .muted{flex:none;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.gmbub-x{position:absolute;right:5px;top:4px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:0;background:#FBF0E4;color:#A8401B;font-size:11px;font-weight:800;cursor:pointer}
+.gmpin-leaf{display:block;width:26px;height:32px;filter:drop-shadow(0 2px 3px rgba(96,42,8,.35))}
+.gmbub-pop .leaflet-popup-content-wrapper{border-radius:12px;padding:0;box-shadow:0 6px 20px rgba(80,40,10,.22);border:1px solid #F0D3B6}
+.gmbub-pop .leaflet-popup-content{margin:0}
+.gmbub-pop .leaflet-popup-tip{background:#fff}
+.gmbub-pop .gmbub{border:0;box-shadow:none;padding:10px 12px;max-width:250px}
+.gmbub-pop .gmbub::after{display:none}
 .og-tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:#A8401B;background:#FFF1E4;border:1px solid #F7DCC4;padding:2px 7px;border-radius:99px}
 .og-grp{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--ink-2);background:#FBF4E9;border:1px solid var(--line-2);padding:2px 7px;border-radius:99px}
 .og-grp i{width:7px;height:7px;border-radius:50%;flex:none}
@@ -3074,6 +3106,13 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
         ],
         calculator: [10, 100, 1000]
       });
+      if (!MAP.__wired) {
+        MAP.__wired = true;
+        /* 지도가 멈출 때마다 뷰포트 기준으로 가맹점을 다시 묶는다(가맹점 레이어가 켜져 있을 때). */
+        kakao.maps.event.addListener(MAP.map, 'idle', gmKakaoIdle);
+        kakao.maps.event.addListener(MAP.map, 'click', gmBubbleClose);
+        kakao.maps.event.addListener(MAP.map, 'dragstart', gmBubbleClose);
+      }
       MAP.mode = 'kakao';
       MAP.ready = true;
       $('#mapStatusTxt').textContent = '카카오맵 연결됨';
@@ -3127,6 +3166,10 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
         });
         MAP.layer = L.layerGroup().addTo(MAP.leaf);
         MAP.leaf.on('zoomend', function () { updateMarkers(); });
+        /* 가맹점 말풍선이 열려 있을 때 자동 이동이 일어나도 팝업을 지우지 않는다. */
+        MAP.leaf.on('popupopen', function () { GM.leafOpen = true; });
+        MAP.leaf.on('popupclose', function () { GM.leafOpen = false; });
+        MAP.leaf.on('moveend', function () { if (STATE.gmoney && !GM.leafOpen) paintGmoney(); });
       }
       MAP.mode = 'leaf';
       MAP.failed = false;
@@ -3173,6 +3216,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     if (MAP.mode === 'kakao' && MAP.clusterer) {
       MAP.clusterer.clear();
       MAP.markers = [];
+      /* 가맹점 레이어가 켜져 있으면 같은 자리에 두 겹으로 겹치지 않게 기존 장소 핀은 잠시 쉰다. */
+      if (STATE.gmoney) { paintGmoney(); return; }
       var cache = {};
       CURRENT.forEach(function (p) {
         if (!p.lat || !p.lng) return;
@@ -3195,6 +3240,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     }
     if (MAP.mode === 'leaf' && MAP.layer) {
       MAP.layer.clearLayers();
+      if (STATE.gmoney) { paintGmoney(); return; }
       var grp = [];
       var addPin = function (p, size) {
         var ic = L.divIcon({
@@ -3241,7 +3287,10 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
   }
 
   /* ---------------------------------------------------------------- 광명사랑화폐 가맹점 레이어 */
-  var GM = { loaded: false, loading: false, err: null, data: null, leafLayer: null, kakao: [], count: 0 };
+  /* 6,653곳을 모두 마커로 만들면 무거우므로, 화면 픽셀 격자로 묶어
+     줌아웃 = 숫자 배지, 줌인 = 개별 핀(누르면 상호·업종·주소 말풍선)으로 그린다. */
+  var GM = { loaded: false, loading: false, err: null, data: null, leafLayer: null, objects: [],
+             count: 0, clusters: 0, pins: 0, bubble: null, kpts: null, timer: null, ms: 0, leafOpen: false };
 
   function gmAvailable() { return !!(GMD && (GMD.total | 0) > 0); }
 
@@ -3266,6 +3315,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       return r.json();
     }).then(function (d) {
       GM.data = d;
+      GM.kpts = null;
       GM.loaded = true;
       GM.loading = false;
       GM.err = null;
@@ -3281,39 +3331,279 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     });
   }
 
-  function gmZoom() {
-    if (MAP.mode === 'leaf' && MAP.leaf) return MAP.leaf.getZoom();
-    if (MAP.mode === 'kakao' && MAP.map) return Math.max(8, 17 - MAP.map.getLevel());
-    return 11;
+  /* 업종 표기 "(한식/한식)" → "한식" 처럼 괄호·중복을 풀어 읽기 쉽게. */
+  function gmType(t) {
+    var s = String(t || '').replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!s) return '가맹점';
+    var parts = s.split('/');
+    if (parts.length === 2 && parts[0].trim() === parts[1].trim()) s = parts[0].trim();
+    return s;
   }
 
-  /* 같은 칸에 모인 가맹점을 하나의 점으로 묶어 지도가 무거워지지 않게 한다. */
-  function gmCells() {
-    var pts = (GM.data && GM.data.places) || [];
-    var z = gmZoom();
-    var cell = 0.0016 * Math.pow(2, Math.max(0, Math.min(4, 14 - z)));
-    var buckets = {}, out = [];
-    pts.forEach(function (p) {
+  /* 겹쳐 보이는 배지·핀을 가까운 것끼리 합치되, 자리를 옮기지 않아
+     합쳐진 묶음이 이웃을 연달아 삼키지 않게 한다(큰 묶음부터 자리를 잡는다). */
+  function gmBadgeSize(n) { return n >= 100 ? 44 : n >= 20 ? 36 : n === 1 ? 16 : 30; }
+  function gmMerge(list) {
+    var cur = list.slice();
+    for (var pass = 0; pass < 4; pass++) {
+      var kept = [], merged = false;
+      cur.sort(function (a, b) { return b.n - a.n; });
+      cur.forEach(function (it) {
+        for (var i = 0; i < kept.length; i++) {
+          var k = kept[i], dx = k.x - it.x, dy = k.y - it.y;
+          var need = (k.sz + it.sz) / 2;
+          if (dx * dx + dy * dy < need * need) {
+            k.n += it.n;
+            k.pts = k.pts.concat(it.pts);
+            k.sz = gmBadgeSize(k.n);
+            merged = true;
+            return;
+          }
+        }
+        kept.push(it);
+      });
+      cur = kept;
+      if (!merged) break;
+    }
+    return cur;
+  }
+
+  /* 화면 픽셀 격자로 가까운 가맹점을 묶는다. 줌아웃하면 칸이 커지고,
+     묶음 수가 상한(cap)을 넘으면 칸을 키워 DOM 개수를 일정하게 유지한다. */
+  function gmGroup(items, grid, cap) {
+    var g = Math.max(8, grid), out = [];
+    for (var round = 0; round < 5; round++) {
+      var buckets = {}, keys = [];
+      items.forEach(function (it) {
+        var k = Math.floor(it.x / g) + ':' + Math.floor(it.y / g);
+        var b = buckets[k];
+        if (!b) { b = buckets[k] = { x: 0, y: 0, lat: 0, lng: 0, n: 0, pts: [] }; keys.push(k); }
+        b.x += it.x; b.y += it.y; b.lat += it.lat; b.lng += it.lng; b.n++; b.pts.push(it.p);
+      });
+      out = keys.map(function (k) {
+        var b = buckets[k];
+        return { x: b.x / b.n, y: b.y / b.n, lat: b.lat / b.n, lng: b.lng / b.n, n: b.n,
+          sz: gmBadgeSize(b.n), pts: b.pts };
+      });
+      /* 배지·핀끼리 겹치지 않게 가까운 묶음을 합친다. */
+      out = gmMerge(out);
+      if (out.length <= cap || g >= 260) break;
+      g = Math.round(g * 1.5);
+    }
+    return out;
+  }
+
+  /* 카드 모양을 넣은 지역화폐 핀 — 기존 장소 핀(둥근 점)과 구분된다. */
+  function gmPinSVG() {
+    return '<svg width="26" height="32" viewBox="0 0 26 32" aria-hidden="true">' +
+      '<path d="M13 1.1C6.5 1.1 1.2 6.2 1.2 12.5c0 8.1 11.8 18.3 11.8 18.3s11.8-10.2 11.8-18.3C24.8 6.2 19.5 1.1 13 1.1z" fill="#D97706" stroke="#fff" stroke-width="2"/>' +
+      '<rect x="7.3" y="7.9" width="11.4" height="9" rx="1.9" fill="#fff"/>' +
+      '<rect x="7.3" y="10" width="4.6" height="1.7" rx=".85" fill="#B45309" opacity=".6"/>' +
+      '<rect x="7.3" y="13.4" width="11.4" height="1.9" fill="#B45309" opacity=".72"/></svg>';
+  }
+  function gmClusterClass(n) { return n >= 100 ? ' gmcl-3' : n >= 20 ? ' gmcl-2' : ''; }
+  function gmClusterNum(n) { return n > 999 ? '999+' : String(n); }
+  function gmPopupHTML(p) {
+    return '<div class="gmbub"><b>' + esc(p.n) + '</b>' +
+      '<span class="gmbub-t">💳 ' + esc(gmType(p.t)) + '</span>' +
+      '<span class="gmbub-a">' + esc(p.a) + '</span></div>';
+  }
+  /* 가장 깊이 확대해도 더 나뉘지 않는 묶음(같은 건물·좌표)은 가게 이름을 보여 준다. */
+  function gmClusterListHTML(g) {
+    var rows = g.pts.slice(0, 8).map(function (p) {
+      return '<li><span>' + esc(p.n) + '</span><span class="muted">' + esc(gmType(p.t)) + '</span></li>';
+    }).join('');
+    return '<div class="gmbub gmbub-list"><b>' + fmt(g.n) + '곳이 같은 자리에 있습니다</b>' +
+      '<ul>' + rows + '</ul>' +
+      (g.n > 8 ? '<span class="gmbub-a">외 ' + fmt(g.n - 8) + '곳</span>' : '') + '</div>';
+  }
+
+  /* ---- 카카오맵: 뷰포트 안의 가맹점만 격자로 묶어 CustomOverlay 로 그린다. ---- */
+  function gmKakaoPoints() {
+    if (GM.kpts) return GM.kpts;
+    GM.kpts = ((GM.data && GM.data.places) || []).map(function (p) {
+      var la = +p.y, ln = +p.x;
+      return { p: p, lat: la, lng: ln, ll: new kakao.maps.LatLng(la, ln) };
+    }).filter(function (q) { return q.lat && q.lng; });
+    return GM.kpts;
+  }
+  function gmKakaoGrid(level) {
+    return level >= 8 ? 108 : level >= 6 ? 88 : level >= 5 ? 78 : level >= 4 ? 68 : level >= 3 ? 60 : 52;
+  }
+  function gmBubbleClose() {
+    if (GM.bubble) { try { GM.bubble.setMap(null); } catch (e) {} GM.bubble = null; }
+  }
+  function gmBubble(p, ll) {
+    gmBubbleClose();
+    var el = document.createElement('div');
+    el.className = 'gm-pop';
+    el.innerHTML = gmPopupHTML(p) + '<button class="gmbub-x" type="button" aria-label="닫기">✕</button>';
+    el.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    var ov = new kakao.maps.CustomOverlay({
+      position: ll, content: el, xAnchor: 0.5, yAnchor: 1.34, zIndex: 20, clickable: true
+    });
+    ov.setMap(MAP.map);
+    GM.bubble = ov;
+    var x = el.querySelector('.gmbub-x');
+    if (x) x.addEventListener('click', function (ev) { ev.stopPropagation(); gmBubbleClose(); });
+  }
+  function gmClusterBubble(g, ll, yAnchor) {
+    gmBubbleClose();
+    var el = document.createElement('div');
+    el.className = 'gm-pop';
+    el.innerHTML = gmClusterListHTML(g) + '<button class="gmbub-x" type="button" aria-label="닫기">✕</button>';
+    el.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    var ov = new kakao.maps.CustomOverlay({
+      position: ll, content: el, xAnchor: 0.5, yAnchor: yAnchor || 1.2, zIndex: 20, clickable: true
+    });
+    ov.setMap(MAP.map);
+    GM.bubble = ov;
+    var x = el.querySelector('.gmbub-x');
+    if (x) x.addEventListener('click', function (ev) { ev.stopPropagation(); gmBubbleClose(); });
+  }
+  function gmZoomTo(g) {
+    if (!(MAP.mode === 'kakao' && MAP.map)) return;
+    var map = MAP.map, lv = map.getLevel(), ll = new kakao.maps.LatLng(g.lat, g.lng);
+    gmBubbleClose();
+    if (lv <= 1) { gmClusterBubble(g, ll, 0.6); return; }
+    var target = Math.max(1, lv - 2);
+    try { map.setLevel(target, { anchor: ll, animate: true }); }
+    catch (e) { map.setLevel(target); map.setCenter(ll); }
+  }
+  function gmKakaoClear() {
+    gmBubbleClose();
+    GM.objects.forEach(function (o) { try { o.setMap(null); } catch (e) {} });
+    GM.objects = [];
+  }
+  function gmKakaoIdle() {
+    if (!STATE.gmoney) return;
+    clearTimeout(GM.timer);
+    GM.timer = setTimeout(function () { if (MAP.mode === 'kakao') paintGmoney(); }, 80);
+  }
+  function gmKakaoRender() {
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    gmKakaoClear();
+    GM.count = 0; GM.clusters = 0; GM.pins = 0;
+    if (!(MAP.mode === 'kakao' && MAP.map) || !GM.loaded) return;
+    var map = MAP.map, proj = map.getProjection(), sz = map.getSize();
+    var W = sz.width, H = sz.height, bounds = map.getBounds(), level = map.getLevel();
+    var items = [];
+    gmKakaoPoints().forEach(function (q) {
+      if (!bounds.contain(q.ll)) return;
+      var cp = proj.containerPointFromCoords(q.ll);
+      if (cp.x < -100 || cp.x > W + 100 || cp.y < -100 || cp.y > H + 100) return;
+      items.push({ x: cp.x, y: cp.y, lat: q.lat, lng: q.lng, p: q.p });
+    });
+    var groups = gmGroup(items, gmKakaoGrid(level), 190);
+    groups.forEach(function (g) {
+      if (g.n === 1) {
+        var p = g.pts[0], ll = new kakao.maps.LatLng(g.lat, g.lng);
+        var el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'gmpin';
+        el.title = p.n + ' · ' + gmType(p.t);
+        el.setAttribute('aria-label', p.n + ', ' + gmType(p.t) + ', ' + p.a);
+        el.innerHTML = gmPinSVG();
+        el.addEventListener('click', function (ev) { ev.stopPropagation(); gmBubble(p, ll); });
+        var ov = new kakao.maps.CustomOverlay({
+          position: ll, content: el, xAnchor: 0.5, yAnchor: 1, zIndex: 6, clickable: true
+        });
+        ov.setMap(MAP.map);
+        GM.objects.push(ov);
+        GM.pins++;
+      } else {
+        var ll2 = new kakao.maps.LatLng(g.lat, g.lng);
+        var cb = document.createElement('button');
+        cb.type = 'button';
+        cb.className = 'gmcl' + gmClusterClass(g.n);
+        cb.title = fmt(g.n) + '곳 모인 구역 — 눌러서 확대';
+        cb.setAttribute('aria-label', fmt(g.n) + '곳 모인 구역, 눌러서 확대');
+        cb.textContent = gmClusterNum(g.n);
+        cb.addEventListener('click', function (ev) { ev.stopPropagation(); gmZoomTo(g); });
+        var ov2 = new kakao.maps.CustomOverlay({
+          position: ll2, content: cb, xAnchor: 0.5, yAnchor: 0.5, zIndex: 5, clickable: true
+        });
+        ov2.setMap(MAP.map);
+        GM.objects.push(ov2);
+        GM.clusters++;
+      }
+    });
+    GM.count = groups.length;
+    GM.ms = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - t0);
+  }
+
+  /* ---- Leaflet 폴백: 같은 격자 묶음 + 개별 핀 팝업(상호·업종·주소) ---- */
+  function gmLeafGrid(z) {
+    return z >= 17 ? 46 : z >= 16 ? 50 : z >= 15 ? 56 : z >= 14 ? 64 : z >= 13 ? 72 : z >= 12 ? 82 : 94;
+  }
+  function gmLeafRender() {
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    if (!GM.leafLayer) GM.leafLayer = L.layerGroup().addTo(MAP.leaf);
+    GM.leafLayer.clearLayers();
+    GM.count = 0; GM.clusters = 0; GM.pins = 0;
+    if (!(MAP.mode === 'leaf' && MAP.leaf) || !GM.loaded) return;
+    var map = MAP.leaf, z = map.getZoom(), bounds = map.getBounds().pad(0.18);
+    var items = [];
+    ((GM.data && GM.data.places) || []).forEach(function (p) {
+      var la = +p.y, ln = +p.x;
+      if (!la || !ln || !bounds.contains([la, ln])) return;
+      var cp = map.latLngToContainerPoint([la, ln]);
+      items.push({ x: cp.x, y: cp.y, lat: la, lng: ln, p: p });
+    });
+    var groups = gmGroup(items, gmLeafGrid(z), 190);
+    groups.forEach(function (g) {
+      var c = [g.lat, g.lng];
+      if (g.n === 1) {
+        var p = g.pts[0];
+        var ic = L.divIcon({
+          className: 'mdiv', html: '<span class="gmpin-leaf">' + gmPinSVG() + '</span>',
+          iconSize: [26, 32], iconAnchor: [13, 32]
+        });
+        var cm = L.marker(c, { icon: ic, title: p.n + ' · ' + gmType(p.t), keyboard: false });
+        cm.bindPopup(gmPopupHTML(p), {
+          className: 'gmbub-pop', maxWidth: 260, closeButton: true, offset: [0, -30], autoPan: true
+        });
+        GM.leafLayer.addLayer(cm);
+        GM.pins++;
+      } else {
+        var size = g.n >= 100 ? 44 : g.n >= 20 ? 36 : 30;
+        var ci = L.divIcon({
+          className: 'mdiv', html: '<span class="gmcl' + gmClusterClass(g.n) + '">' + gmClusterNum(g.n) + '</span>',
+          iconSize: [size, size], iconAnchor: [size / 2, size / 2]
+        });
+        var c2 = L.marker(c, { icon: ci, title: fmt(g.n) + '곳 모인 구역 — 눌러서 확대', keyboard: false });
+        c2.on('click', function () {
+          if (map.getZoom() >= 19) {
+            c2.bindPopup(gmClusterListHTML(g), { className: 'gmbub-pop', maxWidth: 280, closeButton: true, autoPan: true }).openPopup();
+            return;
+          }
+          map.setView(c, Math.min(19, map.getZoom() + 2));
+        });
+        GM.leafLayer.addLayer(c2);
+        GM.clusters++;
+      }
+    });
+    GM.count = groups.length;
+    GM.ms = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - t0);
+  }
+
+  /* ---- 동 지도(SVG) 폴백: 같은 격자 묶음을 숫자 배지로 ---- */
+  function gmSvgGroups() {
+    var items = [];
+    ((GM.data && GM.data.places) || []).forEach(function (p) {
       var la = +p.y, ln = +p.x;
       if (!la || !ln) return;
-      var k = Math.round(la / cell) + ':' + Math.round(ln / cell);
-      var b = buckets[k] || (buckets[k] = { lat: 0, lng: 0, n: 0 });
-      b.lat += la;
-      b.lng += ln;
-      b.n++;
+      var xy = svgProj(la, ln);
+      if (!isFinite(xy[0]) || !isFinite(xy[1])) return;
+      items.push({ x: xy[0], y: xy[1], lat: la, lng: ln, p: p });
     });
-    Object.keys(buckets).forEach(function (k) {
-      var b = buckets[k];
-      out.push({ lat: b.lat / b.n, lng: b.lng / b.n, n: b.n, cell: cell });
-    });
-    return out;
+    return gmGroup(items, 22, 80);
   }
 
   function gmClear() {
     if (GM.leafLayer) { try { GM.leafLayer.clearLayers(); } catch (e) {} }
-    GM.kakao.forEach(function (c) { try { c.setMap(null); } catch (e) {} });
-    GM.kakao = [];
-    GM.count = 0;
+    gmKakaoClear();
+    GM.count = 0; GM.clusters = 0; GM.pins = 0;
   }
 
   function paintGmoney() {
@@ -3323,35 +3613,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       return;
     }
     if (!GM.loaded) { gmFetch(); return; }
-    var cells = gmCells();
-    GM.count = cells.length;
-    if (MAP.mode === 'kakao' && MAP.map) {
-      gmClear();
-      GM.count = cells.length;  // gmClear 가 0으로 되돌리므로 다시 센다(내보내기·시험용)
-      GM.kakao = cells.map(function (c) {
-        var cir = new kakao.maps.Circle({
-          center: new kakao.maps.LatLng(c.lat, c.lng),
-          radius: Math.min(260, Math.max(30, c.cell * 111000 * 0.5)),
-          strokeWeight: 0, fillColor: '#C2410C', fillOpacity: 0.42
-        });
-        cir.setMap(MAP.map);
-        return cir;
-      });
-      return;
-    }
-    if (MAP.mode === 'leaf' && MAP.leaf) {
-      if (!GM.leafLayer) GM.leafLayer = L.layerGroup().addTo(MAP.leaf);
-      GM.leafLayer.clearLayers();
-      cells.forEach(function (c) {
-        var dot = L.circleMarker([c.lat, c.lng], {
-          radius: Math.min(11, 2.6 + Math.sqrt(c.n) * 1.1), stroke: false,
-          fillColor: '#C2410C', fillOpacity: 0.55
-        });
-        dot.bindTooltip('광명사랑화폐 가맹점 ' + fmt(c.n) + '곳', { direction: 'top', opacity: 0.95 });
-        GM.leafLayer.addLayer(dot);
-      });
-      return;
-    }
+    if (MAP.mode === 'kakao' && MAP.map) { gmKakaoRender(); return; }
+    if (MAP.mode === 'leaf' && MAP.leaf) { gmLeafRender(); return; }
     renderDongMap();
   }
 
@@ -3362,7 +3625,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     syncGmoneyBtns();
     if (STATE.gmoney) gmFetch();
     apply({});
-    toast(STATE.gmoney ? '광명사랑화폐 가맹점만 골라 보고, 지도에 가맹점 점을 표시합니다.' : '광명사랑화폐 필터를 껐습니다.');
+    toast(STATE.gmoney ? '광명사랑화폐 가맹점만 골라 보고, 지도에 주황 핀·숫자로 묶어 표시합니다.' : '광명사랑화폐 필터를 껐습니다.');
   }
 
   function fitAll() {
@@ -3420,15 +3683,22 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       }
     });
     if (STATE.gmoney && GM.loaded) {
-      var dots = [];
-      gmCells().forEach(function (c) {
-        var xy = svgProj(c.lat, c.lng);
-        if (!isFinite(xy[0]) || !isFinite(xy[1])) return;
-        dots.push('<circle class="gm-dot" cx="' + xy[0].toFixed(1) + '" cy="' + xy[1].toFixed(1) +
-          '" r="' + (1.6 + Math.min(3.4, Math.sqrt(c.n) * 0.8)).toFixed(1) + '">' +
-          '<title>광명사랑화폐 가맹점 ' + fmt(c.n) + '곳</title></circle>');
+      var gs = gmSvgGroups(), marks = [];
+      gs.forEach(function (g) {
+        var x = g.x.toFixed(1), y = g.y.toFixed(1);
+        if (g.n === 1) {
+          marks.push('<circle class="gm-pin" cx="' + x + '" cy="' + y + '" r="3.4"><title>' +
+            esc(g.pts[0].n) + ' · ' + esc(gmType(g.pts[0].t)) + '</title></circle>');
+        } else {
+          var r = 7 + Math.min(9, Math.sqrt(g.n) * 1.1);
+          marks.push('<g class="gm-badge"><circle cx="' + x + '" cy="' + y + '" r="' + r.toFixed(1) + '"/>' +
+            '<text x="' + x + '" y="' + (g.y + 3.1).toFixed(1) + '">' + (g.n > 99 ? '99+' : g.n) + '</text>' +
+            '<title>광명사랑화폐 가맹점 ' + fmt(g.n) + '곳 모인 구역</title></g>');
+        }
       });
-      if (dots.length) html += '<g class="gm-layer" fill="#C2410C" fill-opacity=".55">' + dots.join('') + '</g>';
+      if (marks.length) html += '<g class="gm-layer">' + marks.join('') + '</g>';
+      GM.count = gs.length; GM.clusters = gs.filter(function (g) { return g.n > 1; }).length;
+      GM.pins = gs.filter(function (g) { return g.n === 1; }).length;
     }
     svg.innerHTML = html;
   }
@@ -4333,7 +4603,12 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     $('#mClose').addEventListener('click', closeModal);
     $('#mClose2').addEventListener('click', closeModal);
     $('#mbd').addEventListener('click', closeModal);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (!$('#modal').hidden) { closeModal(); return; }
+      gmBubbleClose();
+      if (MAP.mode === 'leaf' && MAP.leaf) { try { MAP.leaf.closePopup(); } catch (err) {} }
+    });
     $('#mReport').addEventListener('click', function () {
       var p = findPlace(STATE.sel); if (!p) return;
       closeModal(); prefillReport(p);
@@ -4875,7 +5150,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       '<div class="disc-body"><p class="legend-note" style="margin-bottom:7px"><b>아이콘 모양 = 대분류</b>, <b>원의 색 = 상세구분</b>입니다. 색을 펼쳐 보세요.</p>' +
       '<p class="legend-note legend-note--heart" style="margin:-2px 0 7px"><b>온가게(하트) · 안쪽 기호 = 업종</b> — 하트 안의 작은 기호가 생활 분야(먹거리·돌봄·건강·교육·문화·환경·생활·일·디지털·그 밖에)를 나타냅니다. 돌봄은 <b>손하트(🫶)</b> 모양입니다.</p>' + rows +
       '<p class="legend-note" style="margin-top:6px">핀을 누르면 상세, 여럿이 모이면 숫자로 묶입니다.</p>' +
-      (gmAvailable() ? '<p class="legend-note" style="margin-top:6px"><b>💳 광명사랑화폐 가맹점</b> — 필터를 켜면 가맹점을 <b>주황 점</b>으로 보여 줍니다. 점이 클수록 한곳에 모여 있습니다.</p>' : '') +
+      (gmAvailable() ? '<p class="legend-note" style="margin-top:6px"><b>💳 광명사랑화폐 가맹점</b> — 필터를 켜면 가맹점을 <b>주황 핀</b>으로 보여 줍니다. 여럿이 모인 곳은 <b>숫자 배지</b>로 묶이고, 숫자를 누르면 그 구역으로 확대됩니다. 핀을 누르면 상호·업종·주소가 뜹니다.</p>' : '') +
       '</div></details>';
   }
 
@@ -4925,7 +5200,19 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     gmoney: function () {
       return { available: gmAvailable(), on: !!STATE.gmoney, total: (GMD.total | 0),
         matched: (GMD.matched | 0), ambiguous: (GMD.ambiguous | 0),
-        loaded: GM.loaded, dots: GM.count, err: GM.err };
+        loaded: GM.loaded, dots: GM.count, clusters: GM.clusters, pins: GM.pins,
+        bubble: !!GM.bubble, ms: GM.ms || 0, err: GM.err };
+    },
+    mapView: function () {
+      if (MAP.mode === 'kakao' && MAP.map) {
+        var c = MAP.map.getCenter();
+        return { mode: 'kakao', level: MAP.map.getLevel(), z: 20 - MAP.map.getLevel(), lat: c.getLat(), lng: c.getLng() };
+      }
+      if (MAP.mode === 'leaf' && MAP.leaf) {
+        var lc = MAP.leaf.getCenter();
+        return { mode: 'leaf', zoom: MAP.leaf.getZoom(), z: MAP.leaf.getZoom(), lat: lc.lat, lng: lc.lng };
+      }
+      return { mode: MAP.mode };
     },
     toggleGmoney: toggleGmoney,
     ogGroup: function (g) { apply({ ogGroup: g }); },
