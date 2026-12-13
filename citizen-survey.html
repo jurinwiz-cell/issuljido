@@ -435,7 +435,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
   *{transition:none !important;animation:none !important;scroll-behavior:auto !important}
 }
 
-/* ============================================================ 설문 참여 혜택(기프티콘 20명 추첨) */
+/* ============================================================ 설문 참여 혜택(기프티콘 선착순 20명) */
 .gift-note{display:flex;gap:9px;align-items:flex-start;background:#FFF7EC;border:1px solid #F3D9BC;border-left:4px solid #D97706;border-radius:12px;padding:10px 12px;margin:12px 0 0}
 .gift-note .gn-badge{flex:none;font-size:11.5px;font-weight:800;color:#8A4A22;background:#FFE9CF;border:1px solid #F0C89A;border-radius:99px;padding:2px 8px;white-space:nowrap;line-height:1.6}
 .gift-note p{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:0}
@@ -494,7 +494,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
       <div class="side-h">알아두세요</div>
       <ul class="tips">
         <li>응답은 사업 검토·통계 목적으로만 쓰고, 개인을 특정해 공개하지 않아요.</li>
-        <li>이름은 묻지 않아요. <b>연락처는 기프티콘 추첨 응모를 원하실 때만</b> 선택으로 받습니다.</li>
+        <li>이름은 묻지 않아요. <b>연락처는 기프티콘 선착순 안내를 원하실 때만</b> 선택으로 받습니다.</li>
         <li>작성 중인 내용은 이 기기 브라우저에만 잠깐 저장돼요.</li>
         <li>소요 시간은 약 2분, 부담 없이 골라 주세요.</li>
       </ul>
@@ -512,7 +512,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
           <li>단골 혜택·이웃 가게 추천 연결</li>
           <li>소중한 의견이 동네 상권 실험에 반영</li>
         </ul>
-        <div class="gift-note"><span class="gn-badge">🎁 20명 추첨</span><p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 20명을 추첨해 기프티콘을 드립니다.</b> 추첨 안내를 위해 확인 연락처를 남겨 주세요. 연락처를 적지 않아도 참여할 수 있습니다.</p></div>
+        <div class="gift-note"><span class="gn-badge">🎁 선착순 20명</span><p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 선착순 20명에게 기프티콘을 드립니다.</b> 선착순 안내를 위해 확인 연락처를 남겨 주세요. 연락처를 적지 않아도 참여할 수 있습니다.</p></div>
       </div>
     </div>
 
@@ -742,15 +742,15 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
             <p class="hint">적어 주신 가게는 허락 없이 공개하지 않고, 사업 검토 자료로만 봅니다.</p>
           </div>
 
-          <!-- Q9 기프티콘 추첨 -->
+          <!-- Q9 기프티콘 선착순 -->
           <div class="q" id="q9">
             <div class="q-head">
               <span class="qno">9</span>
-              <h3>기프티콘 추첨에 응모하시겠어요?<span class="q-tag">선택</span></h3>
+              <h3>기프티콘 선착순 20명 안내를 받으시겠어요?<span class="q-tag">선택</span></h3>
             </div>
-            <p class="q-help">참여자 중 <b>20명을 추첨해 기프티콘</b>을 드립니다. 응모를 원하시면 추첨 안내를 받을 연락처를 남겨 주세요. 적지 않아도 설문은 그대로 반영됩니다.</p>
+            <p class="q-help">참여자 중 <b>선착순 20명에게 기프티콘</b>을 드립니다. 안내를 받고 싶으시면 연락처를 남겨 주세요. 적지 않아도 설문은 그대로 반영됩니다.</p>
             <label class="field">
-              <span class="lbl">추첨 연락처 <span class="opt-tag">선택</span></span>
+              <span class="lbl">선착순 연락처 <span class="opt-tag">선택</span></span>
               <input type="text" id="drawTel" name="drawTel" placeholder="휴대전화 또는 이메일 (공개되지 않음)" maxlength="60" autocomplete="off">
             </label>
           </div>
@@ -791,7 +791,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
         <div class="sum-body" id="sumBody"></div>
         <div class="sum-foot">
           <span aria-hidden="true">🔒</span>
-          <span>이 응답은 ‘있을지도’ 사업 검토용으로만 쓰여요. 이름은 받지 않고, 개인을 특정해 공개하지 않습니다. 기프티콘 추첨 연락처는 추첨 안내에만 씁니다.</span>
+          <span>이 응답은 ‘있을지도’ 사업 검토용으로만 쓰여요. 이름은 받지 않고, 개인을 특정해 공개하지 않습니다. 기프티콘 선착순 연락처는 선착순 안내에만 씁니다.</span>
         </div>
       </div>
 
@@ -1164,7 +1164,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
         ['연령대', a.age]
       ]},
       { title:'한마디', onlyIf:!!a.comment, rows:[['숨은 가게·바라는 점', a.comment]] },
-      { title:'참여 혜택', onlyIf:!!a.drawTel, rows:[['기프티콘 추첨 연락처', a.drawTel]] }
+      { title:'참여 혜택', onlyIf:!!a.drawTel, rows:[['기프티콘 선착순 연락처', a.drawTel]] }
     ];
   }
 

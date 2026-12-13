@@ -102,7 +102,7 @@ class TestBuildConfig(unittest.TestCase):
             self.assertNotIn(gone, html)
         # 설문안내(기프티콘) — 헤더 링크·모달·설문 안내·선택 연락처
         for frag in ("hdGift", "설문안내", "giftModal", "giftGoAsk", "ogDrawNote", "ogDrawTel",
-                     "20명을 추첨해 기프티콘"):
+                     "선착순 20명에게 기프티콘"):
             self.assertIn(frag, html)
 
     def test_map_default_scope_options(self):

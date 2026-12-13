@@ -5,7 +5,7 @@
     Content-Type text/plain, payload {question_id, answer, respondent_id, comment})대로 보내는지
   · 설문 3종 페이지가 그 모듈을 불러오고, 완료하면 저장을 부르고, 저장 상태를 보여 주는지
   · 앱스크립트에 없는 type(store_survey·citizen_survey·org_survey)을 쓰지 않는지
-  · citizen-survey.html 의 JSON payload 에 기프티콘 추첨 연락처(drawTel)가 들어가는지
+  · citizen-survey.html 의 JSON payload 에 기프티콘 선착순 연락처(drawTel)가 들어가는지
   · 중복 전송 방지(지문)·실패 대기열·재전송 버튼이 있는지
   · 기존 ‘응답 복사’·‘JSON 저장’ 기능이 남아 있는지
 
@@ -105,7 +105,7 @@ class SurveyPagesTest(unittest.TestCase):
         self.assertIn("gifticonDrawContact: a.drawTel", block)
         # 9번 문항이 응답 여부·요약에도 들어간다
         self.assertIn("9: !!a.drawTel", page)
-        self.assertIn("기프티콘 추첨 연락처", page)
+        self.assertIn("기프티콘 선착순 연락처", page)
 
     def test_pages_do_not_use_unknown_types(self):
         for name in PAGES:

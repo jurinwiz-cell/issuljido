@@ -624,8 +624,8 @@ async def run_desktop(b):
        and await pg.locator("#ogSections #ogNews").count() == 0)
     ok("온가게 탭에 이야기·소식 안내 카드", await pg.locator("#ogStoriesCta").count() == 1)
     draw = await pg.locator("#ogDrawBanner").inner_text()
-    ok("이야기 탭 기프티콘 20명 추첨 안내", "20명을 추첨해 기프티콘" in draw and "연락처" in draw, draw[:50])
-    ok("이야기 카드 헤더 추첨 배지", await pg.locator(".og-card .gift-mini").count() >= 1)
+    ok("이야기 탭 기프티콘 선착순 20명 안내", "선착순 20명" in draw and "연락처" in draw, draw[:50])
+    ok("이야기 카드 헤더 선착순 배지", await pg.locator(".og-card .gift-mini").count() >= 1)
     tpos = await pg.evaluate("Math.round(document.querySelector('#ogStories').getBoundingClientRect().top)")
     ok("탭을 누르면 첫 화면에서 바로 이야기", 0 < tpos < 900, tpos)
     npos = await pg.evaluate("Math.round(document.querySelector('#ogNews').getBoundingClientRect().top)")
@@ -654,12 +654,12 @@ async def run_desktop(b):
     await pg.click("#mClose")
     await pg.wait_for_timeout(250)
 
-    # 사장님 3문항 폼 (기프티콘 추첨 연락처 안내 포함) — '이야기 보내기' 탭
+    # 사장님 3문항 폼 (기프티콘 선착순 연락처 안내 포함) — '이야기 보내기' 탭
     await pg.click("#exTabForm")
     await pg.wait_for_timeout(350)
     ok("이야기 보내기 탭 열림", await pg.locator("#ogStoryFormWrap").is_visible()
        and await pg.locator("#ogStoryGuide").is_hidden())
-    ok("이야기 폼 연락처 = 추첨 안내용", "기프티콘 추첨" in await pg.locator("#ogStoryTel").locator("xpath=preceding-sibling::label[1]").inner_text())
+    ok("이야기 폼 연락처 = 선착순 안내용", "기프티콘 선착순" in await pg.locator("#ogStoryTel").locator("xpath=preceding-sibling::label[1]").inner_text())
     await pg.click("#exTabCards")
     await pg.wait_for_timeout(250)
     ok("예시 이야기 탭 복귀", await pg.locator("#ogStoryGuide").is_visible())
@@ -691,12 +691,12 @@ async def run_desktop(b):
        and await pg.locator("#markPicks").count() == 0 and await pg.locator("#markVoteBtn").count() == 0
        and await pg.locator("#askVoteChip").count() == 0)
     ok("의견·설문 탭 상태 칩", await pg.locator("#askSurveyChip").is_visible())
-    ok("설문에 기프티콘 20명 추첨 안내", "20명을 추첨해 기프티콘" in await pg.locator("#ogDrawNote").inner_text())
-    ok("추첨 연락처 선택 입력", await pg.locator("#ogDrawTel").is_visible())
+    ok("설문에 기프티콘 선착순 20명 안내", "선착순 20명" in await pg.locator("#ogDrawNote").inner_text())
+    ok("선착순 연락처 선택 입력", await pg.locator("#ogDrawTel").is_visible())
     body_ask = await pg.locator("#panel-ask").inner_text()
     ok("의견 탭 문구에 투표 없음", "투표" not in body_ask)
 
-    # 시민 의견(온가게 패스) + 추첨 연락처
+    # 시민 의견(온가게 패스) + 선착순 연락처
     await pg.locator('#ogSurvey input[name="good"]').first.check()
     await pg.locator('#ogSurvey .seg label').first.click()
     await pg.wait_for_timeout(300)
@@ -708,7 +708,7 @@ async def run_desktop(b):
     await pg.wait_for_timeout(500)
     ok("의견 제출 완료", await pg.locator("#ogDone").is_visible())
     ok("의견 요약", "온가게 패스" in await pg.locator("#ogSum").inner_text())
-    ok("의견 요약에 추첨 연락처", "기프티콘 추첨 연락처" in await pg.locator("#ogSum").inner_text())
+    ok("의견 요약에 선착순 연락처", "기프티콘 선착순 연락처" in await pg.locator("#ogSum").inner_text())
     async with pg.expect_download() as dl2:
         await pg.click("#ogExportBtn")
     d2 = await dl2.value
@@ -748,7 +748,7 @@ async def run_desktop(b):
     ok("설문안내(기프티콘) → 의견·설문 탭", await pg.locator("#tab-ask").get_attribute("aria-selected") == "true"
        and await pg.locator("#ogDrawNote").is_visible())
     dn_txt = await pg.locator("#ogDrawNote").inner_text()
-    ok("의견·설문에 20명 추첨 안내", "20명을 추첨해 기프티콘" in dn_txt, dn_txt[:60])
+    ok("의견·설문에 선착순 20명 안내", "선착순 20명" in dn_txt, dn_txt[:60])
     ok("기프티콘 안내 모달·설문 링크 남아 있음", await pg.locator("#giftCard a[href='citizen-survey.html']").count() == 1
        and await pg.locator("#giftCard a[href='survey.html']").count() == 1)
     await pg.screenshot(path=f"{SHOT}/shot-desktop-gift-note.png")
@@ -1161,7 +1161,7 @@ async def run_forms(b):
     stories = [x for x in seen if x.get("type") == "news" and x["payload"].get("kind") == "가게 이야기"]
     ok("폼: 가게 이야기 → news(kind=가게 이야기)", len(stories) == 1, types())
 
-    # 3) 온가게 의견(시민 설문) — 기프티콘 추첨 연락처까지 answer 에
+    # 3) 온가게 의견(시민 설문) — 기프티콘 선착순 연락처까지 answer 에
     await pg.click("#tab-ask")
     await pg.wait_for_timeout(500)
     await pg.locator('#ogSurvey input[name="good"]').first.check()
@@ -1175,7 +1175,7 @@ async def run_forms(b):
     if surveys:
         pl = surveys[0]["payload"]
         ok("폼: 온가게 의견 question_id=온가게설문", pl.get("question_id") == "온가게설문", pl.get("question_id"))
-        ok("폼: 온가게 의견 추첨 연락처 보존", "010-7777-8888" in str(pl.get("answer")) and "온가게 패스 의향" in str(pl.get("answer")),
+        ok("폼: 온가게 의견 선착순 연락처 보존", "010-7777-8888" in str(pl.get("answer")) and "온가게 패스 의향" in str(pl.get("answer")),
            str(pl.get("answer"))[:120])
         ok("폼: 온가게 의견 규격 키 4개", set(pl.keys()) == {"question_id", "answer", "respondent_id", "comment"}, list(pl.keys()))
 
@@ -1341,9 +1341,9 @@ async def run_surveys(b):
             ok(f"설문({tag}): 응답자 id", bool(str(pl.get("respondent_id", "")).startswith("r")), pl.get("respondent_id"))
             ok(f"설문({tag}): ts 규격", len(str(body.get("ts", ""))) >= 16, body.get("ts"))
         if case["qid"] == "시민설문" and seen:
-            ok("설문(시민): 추첨 연락처가 시트로", "010-2222-3333" in str(seen[0]["payload"].get("answer")))
+            ok("설문(시민): 선착순 연락처가 시트로", "010-2222-3333" in str(seen[0]["payload"].get("answer")))
         if case["qid"] == "상점주설문" and seen:
-            ok("설문(상점주): 추첨 연락처가 시트로", "010-0000-0000" in str(seen[0]["payload"].get("answer")))
+            ok("설문(상점주): 선착순 연락처가 시트로", "010-0000-0000" in str(seen[0]["payload"].get("answer")))
         ok(f"설문({tag}): 복사·JSON 기능 유지",
            await pg.locator("#copySummary").is_visible() and await pg.locator("#saveJson").is_visible())
 

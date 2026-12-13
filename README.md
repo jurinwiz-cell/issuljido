@@ -31,13 +31,13 @@
 | index.html | 사장님 온가게 패스 | `owner_pass` | 가게패스_찜 | `action=pass_on/pass_off` |
 | index.html | 찜(♥) | `favorite` | 가게패스_찜 | |
 | survey.html | 상점주 설문 | `survey` | 시민설문 | `상점주설문` |
-| citizen-survey.html | 시민 설문(기프티콘 추첨 포함) | `survey` | 시민설문 | `시민설문` |
+| citizen-survey.html | 시민 설문(기프티콘 선착순 포함) | `survey` | 시민설문 | `시민설문` |
 | org-survey.html | 기관 설문 | `survey` | 시민설문 | `기관설문` |
 
 - 시트 한 줄의 모양: `id · ts · question_id · answer · respondent_id · comment`.
   **`answer` 에 “문항: 답” 여러 줄**로 응답 전체가 들어가고(빈 칸은 넣지 않음), `comment` 에는
-  설문에 있는 자유 의견이 들어갑니다. 기프티콘 추첨 연락처는 `answer` 의
-  `· 기프티콘 추첨 연락처: …` 줄로 남습니다(공개되지 않고 추첨 안내에만 씀).
+  설문에 있는 자유 의견이 들어갑니다. 기프티콘 선착순 연락처는 `answer` 의
+  `· 기프티콘 선착순 연락처: …` 줄로 남습니다(공개되지 않고 선착순 안내에만 씀).
 - `respondent_id` 는 브라우저마다 하나(설문 3종이 같은 값)로, 같은 사람의 응답을 묶어 볼 때 씁니다.
 - 지도에서 들어가는 **온가게 의견**도 같은 규격으로 바꿨습니다. 예전에는 `good`·`want`·`pass`
   필드를 그대로 보내 **연락처(`drawTel`)가 서버에서 버려졌는데**, 이제 응답 전체를 `answer`
@@ -56,8 +56,9 @@
   다시 완료를 눌러도 시트에 또 쓰지 않습니다. 내용을 고쳐 완료하면 새 응답으로 저장됩니다.
 - **실패하면 대기열**(`issuljido.sheet.queue.v1`)에 넣고 `[다시 저장]` 또는 다음에 설문을 열 때
   자동으로 다시 보냅니다.
+- 기프티콘 문구는 지도와 같은 **선착순**으로 맞췄습니다(설문 3종에 남아 있던 “추첨” 표현 교체).
 - 기존 **‘요약 복사’ · ‘응답 파일(JSON) 저장’** 은 그대로입니다. `citizen-survey.html` 의
-  JSON payload 에 빠져 있던 **`gifticonDrawContact`(9번 문항 추첨 연락처)** 도 넣었습니다.
+  JSON payload 에 빠져 있던 **`gifticonDrawContact`(9번 문항 선착순 연락처)** 도 넣었습니다.
 
 ### 다) 테스트·빌드·라이브 확인 (2026-12-13~14)
 
@@ -638,7 +639,7 @@ parts/head.html         스타일(설명 3종·아이콘 마커·마이페이지
 parts/body.html         마크업(온가게·생활지도·제보·마이페이지 4탭)
 parts/app.js            지도·필터·상세색/아이콘 마커·하트+업종 마커·대시보드 숫자 필터·반응 칩/고정·카드·모달·제보·온가게·마이페이지·광명사랑화폐 레이어
 survey.html             상점주 설문(3단계·8문항) — 완료하면 시트에 자동 저장(survey-store.js)
-citizen-survey.html     시민 설문(9문항, 9번 기프티콘 추첨 연락처) — 자동 저장
+citizen-survey.html     시민 설문(9문항, 9번 기프티콘 선착순 연락처) — 자동 저장
 org-survey.html         기관·단체 설문(6문항) — 자동 저장
 survey-store.js         설문 공통 저장 모듈 — data/config.json 주소로 type=survey POST,
                         응답 지문으로 중복 방지 · 실패 대기열 · [다시 저장]

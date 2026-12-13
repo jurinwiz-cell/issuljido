@@ -4369,7 +4369,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
   }
 
   /* 온가게 의견 → 시트 한 줄(payload) — 시트의 “시민설문” 탭에 들어간다.
-     answer 를 “문항: 답” 글로 만들어 기프티콘 추첨 연락처까지 빠짐없이 남긴다.
+     answer 를 “문항: 답” 글로 만들어 기프티콘 선착순 연락처까지 빠짐없이 남긴다.
      (시트 앱스스크립트의 survey 규격은 question_id·answer·respondent_id·comment 만 받는다.) */
   function surveySheetPayload(rec) {
     var lines = ['🌿 있을지도 · 온가게 의견', ''];  /* 시각은 시트 ts 열에 따로 남는다 */
@@ -4378,7 +4378,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     lines.push('· 3. 온가게 패스 의향: ' + (rec.pass || '(미응답)'));
     if (rec.passWant && rec.passWant.length) lines.push('· 3-1. 끌리는 패스 혜택: ' + rec.passWant.join(', '));
     if (rec.wish) lines.push('· 4. 고쳤으면 하는 점: ' + rec.wish);
-    if (rec.drawTel) lines.push('· 5. 기프티콘 추첨 연락처: ' + rec.drawTel);
+    if (rec.drawTel) lines.push('· 5. 기프티콘 선착순 연락처: ' + rec.drawTel);
     return {
       question_id: '온가게설문',
       respondent_id: guestId(),

@@ -434,7 +434,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
   *{transition:none !important;animation:none !important;scroll-behavior:auto !important}
 }
 
-/* ============================================================ 설문 참여 혜택(기프티콘 20명 추첨) */
+/* ============================================================ 설문 참여 혜택(기프티콘 선착순 20명) */
 .gift-note{display:flex;gap:9px;align-items:flex-start;background:#FFF7EC;border:1px solid #F3D9BC;border-left:4px solid #D97706;border-radius:12px;padding:10px 12px;margin:12px 0 0}
 .gift-note .gn-badge{flex:none;font-size:11.5px;font-weight:800;color:#8A4A22;background:#FFE9CF;border:1px solid #F0C89A;border-radius:99px;padding:2px 8px;white-space:nowrap;line-height:1.6}
 .gift-note p{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:0}
@@ -494,7 +494,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
       <ul class="tips">
         <li>5~6주 무료 파일럿입니다. 참여 비용·별도 앱 설치가 없어요.</li>
         <li>응답은 사업 검토와 해봄 등록 정보 보완에만 씁니다.</li>
-        <li>연락처·이메일은 선택이에요. <b>설문 참여자 중 20명을 추첨해 기프티콘</b>을 드리니, 추첨 응모를 원하실 때 연락처를 남겨 주세요.</li>
+        <li>연락처·이메일은 선택이에요. <b>설문 참여자 중 선착순 20명에게 기프티콘</b>을 드리니, 선착순 안내를 원하실 때 연락처를 남겨 주세요.</li>
         <li>작성 중인 내용은 이 기기 브라우저에만 잠깐 저장돼요.</li>
       </ul>
     </div>
@@ -511,7 +511,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
           <li>지도 연계·공동 홍보</li>
           <li>참여 비용 없음</li>
         </ul>
-        <div class="gift-note"><span class="gn-badge">🎁 20명 추첨</span><p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 20명을 추첨해 기프티콘을 드립니다.</b> 추첨 안내를 위해 확인 연락처를 남겨 주세요. 연락처를 적지 않아도 참여할 수 있습니다.</p></div>
+        <div class="gift-note"><span class="gn-badge">🎁 선착순 20명</span><p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 선착순 20명에게 기프티콘을 드립니다.</b> 선착순 안내를 위해 확인 연락처를 남겨 주세요. 연락처를 적지 않아도 참여할 수 있습니다.</p></div>
       </div>
     </div>
 
@@ -594,7 +594,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
                 <input type="email" id="email" name="email" placeholder="hello@example.org" maxlength="60" inputmode="email" autocomplete="off">
               </label>
             </div>
-            <p class="hint">안내를 받고 싶을 때만 적어 주세요. 지도에는 공개되지 않습니다. 남겨 주신 연락처는 <b>기프티콘 추첨(참여자 중 20명) 안내</b>에도 씁니다.</p>
+            <p class="hint">안내를 받고 싶을 때만 적어 주세요. 지도에는 공개되지 않습니다. 남겨 주신 연락처는 <b>기프티콘 선착순(참여자 중 20명) 안내</b>에도 씁니다.</p>
             <p class="err-msg" id="err1" hidden>단체·기업명, 조직 유형, 소재 동네를 확인해 주세요.</p>
           </div>
 
@@ -772,7 +772,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
         <div class="sum-body" id="sumBody"></div>
         <div class="sum-foot">
           <span aria-hidden="true">🔒</span>
-          <span>이 응답은 ‘있을지도’ 사업 검토와 해봄 등록 정보 보완에만 쓰여요. 참여자 중 20명 기프티콘 추첨 안내에만 연락처를 쓰고, 지도에는 공개되지 않습니다.</span>
+          <span>이 응답은 ‘있을지도’ 사업 검토와 해봄 등록 정보 보완에만 쓰여요. 참여자 중 선착순 20명 기프티콘 안내에만 연락처를 쓰고, 지도에는 공개되지 않습니다.</span>
         </div>
       </div>
 
@@ -1145,7 +1145,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
       ]},
       { title:'참여 의향', rows:[
         ['5~6주 실증 참여', a.intent],
-        ['기프티콘 추첨 응모', a.contact ? '응모(연락처 남김)' : '']
+        ['기프티콘 선착순 안내', a.contact ? '신청(연락처 남김)' : '']
       ]},
       { title:'연계 서비스 · 협력 방식', rows:[
         ['주요 서비스·분야', listText(a.areas, a.areaOther)],
