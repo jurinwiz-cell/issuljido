@@ -759,17 +759,19 @@ def main(argv=None):
         places = json.load(f)
     matches, ambiguous, mstats = match_places(places, merchants)
     filled = apply_matches(places, merchants, matches, ambiguous)
+    # 이미 API 좌표로 바뀌어 있는 곳까지 합친 값 — 다시 돌려도 같은 수가 나오게.
+    api_geom = len([1 for p in places if p.get("gmoney") and (p.get("og") or {}).get("geo") == "api"])
     print("[매칭] 확실 %d곳 (주소 %d · 거리 %d · 동 %d · 이름유사 %d) / 애매 %d곳(후보 %d)"
           % (mstats["matched"], mstats["matched_addr"], mstats["matched_near"],
              mstats["matched_dong"], mstats["matched_fuzzy"],
              mstats["ambiguous_places"], mstats["ambiguous_candidates"]))
-    print("[보완] 동 대표좌표 → 실제 좌표·주소 %d곳" % filled)
+    print("[보완] 동 대표좌표 → 실제 좌표·주소 %d곳 (이번 실행 새로 %d곳)" % (api_geom, filled))
 
     doc = build_doc(merchants, counts,
                     {"matched": mstats["matched"], "confirmed": mstats["confirmed"],
                      "ambiguous_places": mstats["ambiguous_places"],
                      "ambiguous_candidates": mstats["ambiguous_candidates"],
-                     "coord_filled": filled,
+                     "coord_filled": api_geom, "coord_filled_now": filled,
                      "excluded_closed": counts["closed"], "excluded_holiday": counts["holiday"],
                      "excluded_no_coord": counts["no_coord"]})
     amb_doc = build_ambiguous_doc(places, merchants, ambiguous)
