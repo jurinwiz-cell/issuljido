@@ -2847,6 +2847,32 @@
       '</div></details>';
   }
 
+
+  function initExCards() {
+    var cards = $$('[data-ex-card]'); if (!cards.length) return;
+    var cur = 0;
+    function show(i) {
+      cur = (i + cards.length) % cards.length;
+      cards.forEach(function (c, j) { c.hidden = j !== cur; });
+      $$('[data-ex-dot]').forEach(function (d, j) { d.classList.toggle('is-on', j === cur); });
+      var cnt = $('#exCount'); if (cnt) cnt.textContent = (cur + 1) + ' / ' + cards.length;
+    }
+    var prev = $('#exPrev'), next = $('#exNext');
+    if (prev) prev.addEventListener('click', function () { show(cur - 1); });
+    if (next) next.addEventListener('click', function () { show(cur + 1); });
+    $$('[data-ex-dot]').forEach(function (d) { d.addEventListener('click', function () { show(+d.dataset.exDot); }); });
+    var tabCards = $('#exTabCards'), tabForm = $('#exTabForm'), guide = $('#ogStoryGuide'), form = $('#ogStoryFormWrap');
+    function setTab(formOn) {
+      if (guide) guide.hidden = formOn;
+      if (form) { form.hidden = !formOn; if (formOn) form.open = true; }
+      if (tabCards) { tabCards.classList.toggle('is-on', !formOn); tabCards.setAttribute('aria-selected', String(!formOn)); }
+      if (tabForm) { tabForm.classList.toggle('is-on', formOn); tabForm.setAttribute('aria-selected', String(formOn)); }
+    }
+    if (tabCards) tabCards.addEventListener('click', function () { setTab(false); });
+    if (tabForm) tabForm.addEventListener('click', function () { setTab(true); });
+    setTab(false); show(0);
+  }
+
   function boot() {
     if (STATE.chipSort !== 'react' && STATE.chipSort !== 'count' && STATE.chipSort !== 'base') STATE.chipSort = 'react';
     ['#catSortSel', '#ogCatSortSel'].forEach(function (s) { var x = $(s); if (x) x.value = STATE.chipSort; });
@@ -2856,7 +2882,7 @@
     renderSignList(); renderAskStatus(); setMyMode(MYMODE); setSyncBadge();
     var dl = $('#ogPlaceList');
     if (dl) dl.innerHTML = SE_PLACES.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join('');
-    bind();
+    bind(); initExCards();
     /* 온가게 콘텐츠를 먼저 보여 주는 첫 화면 */
     switchTab('ongage');
     syncMineBtns();
