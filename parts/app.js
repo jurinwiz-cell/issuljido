@@ -1025,6 +1025,7 @@
     GM.count = cells.length;
     if (MAP.mode === 'kakao' && MAP.map) {
       gmClear();
+      GM.count = cells.length;  // gmClear 가 0으로 되돌리므로 다시 센다(내보내기·시험용)
       GM.kakao = cells.map(function (c) {
         var cir = new kakao.maps.Circle({
           center: new kakao.maps.LatLng(c.lat, c.lng),
