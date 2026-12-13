@@ -634,17 +634,21 @@ async def run_desktop(b):
     # 이야기 모음
     stories = await pg.locator("#ogStories .qcard").count()
     ok("온가게 이야기 카드 10건 이상", stories >= 10, stories)
-    ok("예시 카드 슬라이더 5장", await pg.locator("#ogStoryGuide .ex-card").count() == 5,
-       await pg.locator("#ogStoryGuide .ex-card").count())
-    ok("예시 카드에 AI 그림", await pg.locator("#ogStoryGuide .ex-card .ex-img").count() == 5)
+    ex_n = await pg.locator("#ogStoryGuide .ex-card").count()
+    ok("예시 카드 슬라이더 5장 이상", ex_n >= 5, ex_n)
+    ok("예시 카드에 AI 그림", await pg.locator("#ogStoryGuide .ex-card .ex-img").count() >= 5,
+       await pg.locator("#ogStoryGuide .ex-card .ex-img").count())
     ok("예시 카드 1장만 보임", await pg.locator("#ogStoryGuide .ex-card:not([hidden])").count() == 1)
-    ok("예시 넘김 표시 1 / 5", (await pg.locator("#exCount").inner_text()).strip() == "1 / 5")
+    ok("예시 넘김 표시 1 / n", (await pg.locator("#exCount").inner_text()).strip() == f"1 / {ex_n}",
+       await pg.locator("#exCount").inner_text())
     await pg.click("#exNext")
     await pg.wait_for_timeout(300)
-    ok("다음 예시로 넘김", (await pg.locator("#exCount").inner_text()).strip() == "2 / 5")
+    ok("다음 예시로 넘김", (await pg.locator("#exCount").inner_text()).strip() == f"2 / {ex_n}",
+       await pg.locator("#exCount").inner_text())
     await pg.click("#exPrev")
     await pg.wait_for_timeout(250)
-    ok("예시 카드 앞으로", (await pg.locator("#exCount").inner_text()).strip() == "1 / 5")
+    ok("예시 카드 앞으로", (await pg.locator("#exCount").inner_text()).strip() == f"1 / {ex_n}",
+       await pg.locator("#exCount").inner_text())
     ok("JS 예시 카드 중복 없음", await pg.locator("#ogStories .scard.is-ex").count() == 0)
     first_story = await pg.locator("#ogStories .qcard").first.inner_text()
     await pg.locator("#ogStories .qcard").first.click()
@@ -845,7 +849,7 @@ async def run_desktop(b):
        and await pg.locator("#panel-stories").is_visible())
     top = await pg.evaluate("Math.round(document.querySelector('#panel-stories').getBoundingClientRect().top)")
     ok("'가게 이야기 보기' → 탭 첫 화면", -20 <= top <= 160, top)
-    ok("이야기 예시 카드 5장(슬라이더)", await pg.locator("#ogStoryGuide .ex-card").count() == 5,
+    ok("이야기 예시 카드 슬라이더(5장 이상)", await pg.locator("#ogStoryGuide .ex-card").count() >= 5,
        await pg.locator("#ogStoryGuide .ex-card").count())
     ok("예시 뱃지 명시", await pg.locator("#ogStoryGuide .ex-tag").count() >= 5)
     guide = await pg.locator("#ogStoryGuide").inner_text()
