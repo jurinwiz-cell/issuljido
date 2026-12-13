@@ -64,6 +64,19 @@
   넘김, AI 그림)가 있어 그 위에 다시 얹었습니다. `parts/head.html`·`parts/app.js` 는 두 작업을
   모두 남기고, `index.html` 은 `build.py` 로 다시 만들었습니다.
 
+### 라이브 확인 (2026-12-13, `bca7419` 배포 뒤)
+- `BASE=https://jurinwiz-cell.github.io/issuljido/ python3 test_app.py --live` → **310개 통과·0개 실패**
+- 탭: 온가게 209 · **📖 이야기·소식 11** · 생활지도 **1,013** · 의견·설문 · 정보 보완·제보 · 마이페이지
+- 지도: 기본 `#resCount` **1,013곳**(🏪 생활가게 없음) → `#shopsBtn` 켜면 **1,421곳**, 다시 끄면 1,013곳
+- 이야기·소식 탭: 첫 화면에 기프티콘 추첨 안내 + 실제 이야기 11건 + 오늘 소식.
+  `#exTabForm` 으로 3문항 폼, `#exPrev`/`#exNext` 로 예시 5장(1 / 5 → 2 / 5)
+- 의견·설문 탭: `.og-mark`·`#markPicks`·`#markVoteBtn`·`#askVoteChip` **0개**, `#ogDrawNote`·`#ogDrawTel` 있음
+- 헤더 **🎁 설문안내(기프티콘)** → `#giftModal` 열림(20명 추첨·시민/상점주 설문 링크)
+- 모바일 390px: 브랜드와 버튼 겹침 없음, `scrollWidth` 390(가로 넘침 없음)
+- `survey.html`·`citizen-survey.html`·`org-survey.html` 라이브: 추첨 안내·선택 연락처 있음, 오류·넘침 없음
+- 스크린샷: `downloads/live-1~7-desktop-*.png`, `downloads/live-8~12-mobile-*.png`,
+  `downloads/live-sv-*.png`
+
 ## 2026-12-13(2) · 광명사랑화폐 가맹점 지도 — 핀·숫자 클러스터
 
 채준배 님 선택: 가맹점을 반투명 주황 원(얼룩) 대신 **핀·숫자 클러스터**로 표시.

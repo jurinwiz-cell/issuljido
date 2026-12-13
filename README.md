@@ -48,10 +48,14 @@
   가게 이야기 탭, 시민·상점주 설문으로 바로 이동합니다. 모바일은 헤더를 두 줄로 접어
   브랜드와 겹치지 않습니다.
 
-### 라) 테스트
+### 라) 테스트·라이브 확인
 
 - `python3 -m unittest discover -s tests` → **38개 통과**
-- `ISS_APP_DIR=/workspace/issuljido-repo python3 test_app.py` → **325개 통과·0개 실패**
+- `ISS_APP_DIR=/workspace/issuljido-repo python3 test_app.py` → **333개 통과·0개 실패**
+- 배포본(`bca7419`): `test_app.py --live` → **310개 통과·0개 실패**.
+  생활지도 기본 1,013곳 → 🏪 옵션 1,421곳, 의견·설문 탭에 마크 투표 0개,
+  헤더 설문안내 모달·모바일 390px 넘침 없음 확인.
+  스크린샷 `downloads/live-1~12`, `downloads/live-sv-*`.
 
 ## 2026-12-13 (2차) — 광명사랑화폐 가맹점 지도를 핀·숫자 클러스터로
 
