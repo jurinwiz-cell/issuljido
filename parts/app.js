@@ -1657,7 +1657,7 @@
         voted.want && voted.want.length ? '더 있었으면 하는 것: ' + voted.want.join(', ') : '',
         voted.pass ? '온가게 패스: ' + voted.pass : '',
         voted.wish ? '고칠 점: ' + voted.wish : '',
-        voted.drawTel ? '기프티콘 추첨 연락처: ' + voted.drawTel : ''
+        voted.drawTel ? '기프티콘 선착순 연락처: ' + voted.drawTel : ''
       ].filter(Boolean).join(' · ');
     }
     renderAskStatus();
