@@ -3,6 +3,65 @@
 사람이 어디서 이 프로젝트를 처음 만나도(커밋 로그만 보거나, 저장소만 받아서 열거나)
 이 파일만 읽으면 지금 모습에 이르는 과정을 알 수 있게 적습니다.
 
+## 2026-12-14 · 구글·카카오 로그인 + 고객정보 시트(customer) 연동
+
+채준배 님 지시: “구글 카카오로그인 + 시트연동방식으로 하고 추후에 db구축하는 것으로 하자.
+시트에 고객정보 시트를 추가하고 고객id와 고객이 선택, 저장하는 데이터들을 담도록 해줘.” → “모두 해줘.”
+
+로그인한 고객의 **관심 동네·분야·그룹, 칩 고정, 찜, 단골 패스 체크, 최근 본 가게, 고객/사장님 모드,
+내 가게**가 「있을지도_참여DB」의 **고객정보** 탭에 한 줄씩 쌓이고, 다른 기기에서 로그인하면 그대로
+이어집니다. **로그인하지 않은 방문자는 예전과 똑같이 이 브라우저(localStorage)에만** 저장됩니다.
+
+### 1) 시트 쪽 — `scripts/apps-script-customer.gs` (v2)
+- 기존 7가지 type(`news` `vote` `survey` `report` `owner_pass` `favorite` `sign_request`)은
+  **한 줄도 바꾸지 않고**, `customer` 만 더한 **완전한 파일**입니다. Code.gs 에 그대로 붙여넣으면 됩니다.
+- `POST {type:'customer', payload:{customer_id, …}, ts}` → **customer_id 기준 upsert**.
+  같은 고객이면 그 줄만 고치고 `created_at` 은 처음 값을 유지, `updated_at` 만 갱신합니다.
+- `GET ?type=customer&customer_id=google:…` → `{ok:true, customer:{…}}`, 없으면 `{ok:true, customer:null}`.
+  배열/객체 열(`dongs` `cats` `groups` `pins` `favs` `pass_used` `recent`)은 JSON 문자열로 저장하고
+  읽을 때 다시 배열/객체로 풀어 줍니다(사람이 손으로 적은 글은 지우지 않고 원문 유지).
+- `GET ?type=customer&all=1` → 고객 목록 요약(개인 기록 본문 없이 id·이름·시각만, 관리용).
+- `?type=ping` 이 `version:2` 와 `types:[…,'customer']` 를 돌려줍니다(배포 확인용).
+- **배포**: 확장 프로그램 → Apps Script → Code.gs 전체 교체 → 배포 → **배포 관리 → 편집 → 새 버전**
+  (`새 배포`로 만들면 /exec 주소가 바뀝니다). 자세한 순서는 파일 맨 위 주석 참고.
+
+### 2) 화면 — 로그인 카드(마이페이지 맨 위) · 헤더 로그인 버튼
+- 비로그인: `Google로 로그인` · `카카오로 로그인` + “로그인하면 다른 기기에서도 관심 동네·찜·단골
+  패스 기록이 이어집니다” 안내. `google_client_id` 가 비어 있으면 구글 버튼은
+  “관리자 설정(Google Client ID 등록) 후 바로 이용할 수 있습니다” 안내만 띄웁니다.
+- 로그인: `Google`/`카카오` 배지 · 이름 · 이메일, 동기화 상태(`구글시트 동기화됨 HH:MM` /
+  `동기화 중…` / `브라우저 저장됨 (시트 연동 준비 대기)` / `브라우저 저장됨 · 시트 전송 실패`),
+  `[지금 동기화]` `[로그아웃]`.
+- 구글: Google Identity Services(`accounts.google.com/gsi/client`)로 ID 토큰 → `google:<sub>`.
+  `#id_token=…` 로 돌아오는 리디렉션 방식도 받습니다(주소의 토큰은 즉시 지움).
+- 카카오: Kakao JS SDK 2.7.4 → `Kakao.Auth.login` → `/v2/user/me` → `kakao:<회원번호>`.
+  카카오 로그인 미활성·도메인 미등록이면 이유와 함께 등록할 Redirect URI 를 알려 줍니다.
+
+### 3) 동기화 규칙 (`CUSTOMER_SYNC`)
+- 로그인 세션은 `localStorage.issuljido.auth.v1`. 로그인 직후 **GET** 으로 시트 기록을 받아 병합:
+  관심 동네·분야·그룹은 **합집합**(지우는 개념이 없음), 찜·패스·고정·최근은 **시트에 기록이 있으면 시트 우선**
+  (지운 찜이 되살아나지 않게), 모드·내 가게는 값이 있을 때 시트 우선. 병합 결과는 다시 시트로 보냅니다.
+- 시트에 없던 고객이면 지금 브라우저 기록을 그대로 올립니다(첫 마이그레이션).
+- 고객이 무언가 바꾸면 **600ms 디바운스**로 `POST {type:'customer', payload, ts}` 한 번.
+  **시트 기록을 받기 전에는 보내지 않습니다**(빈 기록으로 시트를 덮어쓰지 않도록).
+- 시트가 아직 `customer` 를 모르면(`unknown type: customer`) 화면은
+  “브라우저에 저장됨 (시트 연동 준비 대기)” 로 알리고 멈추지 않습니다.
+
+### 4) 설정 — `data/config.json` (값만 넣으면 켜짐)
+```json
+"google_client_id": "",                                  // 발급 후 넣으면 구글 로그인 활성화
+"kakao_js_key": "80f346bbd4011e9c152e5fce65ff3900",     // 지도와 같은 JS 키(도메인 제한)
+"kakao_redirect_uri": ""                                 // 비면 현재 페이지 origin+pathname
+```
+
+### 5) 확인한 것
+- `python3 -m unittest discover -s tests` — 68개 통과(새 `tests/test_customer_sync.py` 17개 포함).
+  새 시험은 Apps Script 코드를 **QuickJS 로 실제 실행**해 첫 저장·upsert(`created_at` 유지)·
+  JSON 열 왕복·기존 type 보존까지 확인합니다.
+- `ISS_ONLY=customer python3 test_app.py` — 35개 통과(로그인 전 무전송, 구글 id_token 로그인,
+  기기 간 병합, 600ms 디바운스, `unknown type` 준비 대기, 로그아웃, 카카오 SDK 로그인).
+- `ISS_ONLY=forms,surveys python3 test_app.py` — 72개 통과(기존 설문·의견 저장 그대로).
+
 ## 2026-12-13(4) · 모든 설문·의견이 구글시트로 자동 저장
 
 채준배 님 지시: “이쓸지도 모든 설문·의견을 있을지도_참여DB 구글시트에 자동 저장되게 연결”.

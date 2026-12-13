@@ -134,10 +134,17 @@ try:
     config_raw = json.load(open(f"{BASE}/data/config.json", encoding="utf-8"))
 except (OSError, ValueError):
     config_raw = {}
+# 로그인 설정 — 값만 넣으면 켜진다(코드 수정 없이).
+#   google_client_id  비어 있으면 구글 버튼은 '설정 후 이용'만 안내한다.
+#   kakao_js_key      카카오 JS 키(도메인 제한, 지도 SDK와 같은 키) — 공개되어도 되는 값.
+#   kakao_redirect_uri 비어 있으면 현재 페이지 origin+pathname 을 쓴다.
 CONFIG = {
     "sheet_endpoint": str(config_raw.get("sheet_endpoint") or ""),
     "api_base_url": str(config_raw.get("api_base_url") or ""),
     "storage_mode": str(config_raw.get("storage_mode") or "local"),
+    "google_client_id": str(config_raw.get("google_client_id") or ""),
+    "kakao_js_key": str(config_raw.get("kakao_js_key") or ""),
+    "kakao_redirect_uri": str(config_raw.get("kakao_redirect_uri") or ""),
 }
 
 head = open(f"{BASE}/parts/head.html", encoding="utf-8").read()
@@ -168,6 +175,19 @@ assert "이쓸지도" in html, "브랜드 표기(온가게 이쓸지도)가 빠�
 assert "window.__ISSULJIDO_CONFIG__" in html, "저장 어댑터 설정(window.__ISSULJIDO_CONFIG__)이 빠졌습니다."
 assert REST not in config_js, "REST API 키가 설정에 들어갔습니다!"
 
+# 로그인·고객정보 시트 동기화 — 화면·설정·코드가 한쪽만 빠지면 빌드를 실패시킨다.
+for frag in ("google_client_id", "kakao_js_key", "kakao_redirect_uri"):
+    assert frag in config_js, f"로그인 설정({frag})이 index.html 설정에 없습니다!"
+for frag in ("loginCard", "btnGoogle", "btnKakao", "btnSyncNow", "btnLogout", "authBadge", "custSync"):
+    assert frag in html, f"로그인 화면 요소({frag})가 빠졌습니다!"
+for frag in ("CUSTOMER_SYNC", "issuljido.auth.v1", "'customer'"):
+    assert frag in html or frag in app, f"고객 동기화 코드({frag})가 빠졌습니다!"
+# 설문·소식 저장(기존 기능)은 이번 변경에서 한 줄도 망가지면 안 된다.
+for frag in ("function savedNote(", "function surveySheetPayload(", "STORE.save('survey'", "STORE.save('news'"):
+    assert frag in app, f"기존 저장 코드({frag})가 손상되었습니다!"
+if CONFIG["kakao_js_key"] and CONFIG["kakao_js_key"] in REST:
+    raise SystemExit("kakao_js_key 에 REST API 키가 들어갔습니다!")
+
 # 설문 3종도 같은 시트(있을지도_참여DB)로 보낸다 — 공통 저장 모듈이 빠지면 빌드를 실패시킨다.
 assert os.path.exists(f"{BASE}/survey-store.js"), "survey-store.js(설문 공통 저장 모듈)가 없습니다!"
 for page_name in ("survey.html", "citizen-survey.html", "org-survey.html"):
@@ -184,4 +204,5 @@ print(f"wrote {out}: {len(html)/1024:.0f} KB · places={len(places)} · se={meta
       f"ongage={ongage['counts']['total']} · gmoney={meta['gmoney']['matched']}/{meta['gmoney']['total']} "
       f"(+확인필요 {meta['gmoney']['ambiguous']}) · "
       f"opened={meta['openedCount']} · viewBox={round(W)}x{round(H,1)} · "
-      f"store={'sheet' if CONFIG['sheet_endpoint'] else ('api' if CONFIG['api_base_url'] else 'local')}")
+      f"store={'sheet' if CONFIG['sheet_endpoint'] else ('api' if CONFIG['api_base_url'] else 'local')} · "
+      f"login={'google+kakao' if CONFIG['google_client_id'] and CONFIG['kakao_js_key'] else ('kakao' if CONFIG['kakao_js_key'] else ('google' if CONFIG['google_client_id'] else 'off'))}")

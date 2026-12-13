@@ -834,6 +834,25 @@ oscta-l img,.sign-hero img{max-width:100%;height:auto}
 .sync-badge{font-size:12px;font-weight:800;color:#6B5547;background:#FBF4E9;border:1px solid var(--line);border-radius:99px;padding:3px 9px;white-space:nowrap}
 .sync-badge.ok{color:#0F6B43;background:var(--brand-50);border-color:var(--brand-100)}
 .sync-badge.wait{color:#8A4A22;background:var(--accent-50);border-color:#F2DFCD}
+
+/* ============================================================ 로그인 · 고객정보 시트 동기화 (2026-12-14) */
+.login-card{padding:16px 18px;margin-top:2px;border-color:#EBD9C4;background:linear-gradient(180deg,#FFFCF7 0,#fff 100%)}
+.login-card h2.login-t{font-size:18px;font-weight:800;letter-spacing:-.03em;margin-top:6px}
+.login-sub{margin-top:5px;font-size:12.5px;color:var(--ink-2);line-height:1.6}
+.login-out,.login-in{margin-top:12px}
+.login-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.login-btn{height:44px;border-radius:12px;font-weight:800;font-size:14px;gap:8px;padding:0 16px;display:inline-flex;align-items:center}
+.login-btn.kakao{background:#FEE500;border:1px solid #EFD900;color:#3C1E1E}
+.login-btn.kakao:hover{background:#F5DA00}
+.gsi-host{display:inline-flex;align-items:center;min-height:44px}
+.login-note{display:block;margin-top:8px;font-size:12px;line-height:1.6;color:#8A4A22;background:var(--accent-50);border:1px solid #F2DFCD;border-radius:10px;padding:7px 10px}
+.login-note[hidden]{display:none}
+.login-priv{margin-top:9px;font-size:11.5px;line-height:1.65;color:var(--muted)}
+.login-who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}
+.auth-badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:#fff;background:#4285F4;border-radius:99px;padding:3px 10px}
+.auth-badge.kakao{background:#3C1E1E}
+.auth-badge.off{background:#8A7A6E}
+.login-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
 .owner-card{background:linear-gradient(180deg,#FFF9F0 0,#fff 100%);border-color:#F0E2CF}
 .owner-pick{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:4px}
 .owner-pick .sel select{max-width:min(420px,100%);min-width:220px}
@@ -972,6 +991,11 @@ body[data-tab="stories"] .story-banner,body[data-tab="stories"] .hero{display:no
   .gift-banner p{font-size:12px}
   .gift-ways{gap:6px}
   .gift-acts .btn{flex:1 1 auto}
+  /* 로그인 카드 — 좁은 화면에서 버튼이 한 줄을 다 쓴다 */
+  .login-card{padding:13px}
+  .login-card h2.login-t{font-size:16.5px}
+  .login-btn{flex:1 1 44%;justify-content:center;padding:0 10px;font-size:13.5px}
+  .login-actions{justify-content:space-between}
 }
 </style>
 <!--LEAFLET_CSS-->

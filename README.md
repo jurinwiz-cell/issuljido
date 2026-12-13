@@ -9,6 +9,98 @@
 - 이름의 유래: 광명 시민참여 소셜리빙랩 6팀(C-2)의 「온가게」 시안과 이 프로젝트의 옛 이름
   「있을지도」를 합쳐 **온가게 이쓸지도**로 부릅니다. 저장소·폴더명은 계속 `issuljido`를 씁니다.
 
+## 2026-12-14 — 구글·카카오 로그인 + 고객정보 시트(customer) 연동
+
+채준배 님 지시: “구글 카카오로그인 + 시트연동방식으로 하고 추후에 db구축하는 것으로 하자.
+시트에 고객정보 시트를 추가하고 고객id와 고객이 선택, 저장하는 데이터들을 담도록 해줘.”(“모두 해줘.”)
+
+**로그인한 고객의 기록이 「있을지도_참여DB」 고객정보 시트에 쌓이고, 다른 기기에서 로그인하면 그대로
+이어집니다.** 로그인하지 않은 방문자는 예전과 똑같이 이 브라우저(localStorage)에만 저장됩니다.
+
+### 가) 지금 상태 — 무엇이 켜져 있고 무엇이 남았나
+
+| 항목 | 상태 |
+| --- | --- |
+| 화면(로그인 카드·배지·동기화 상태) | **배포됨** |
+| 카카오 로그인 키(`kakao_js_key`) | **설정됨**(지도와 같은 JS 키) — 카카오 개발자 콘솔에서 ‘카카오 로그인’ 활성화 + Redirect URI 등록 필요 |
+| 구글 로그인(`google_client_id`) | **비어 있음** — Google Cloud Console 에서 OAuth 클라이언트 ID(웹)를 만들어 이 값을 넣으면 즉시 켜집니다 |
+| 시트 `customer` 처리 | **코드 준비됨** — `scripts/apps-script-customer.gs` 를 시트 Apps Script 에 붙이고 **새 버전으로 배포**하면 켜집니다. 그 전에는 화면이 “브라우저에 저장됨 (시트 연동 준비 대기)” 로 알립니다 |
+
+### 나) 고객정보 시트 (탭 이름 `고객정보`)
+
+1행 헤더(A1:O1) — 이미 들어가 있습니다.
+
+```
+customer_id  provider  name  email  dongs  cats  groups  pins  favs
+pass_used    recent    mymode  owner_place  updated_at  created_at
+```
+
+| 열 | 내용 |
+| --- | --- |
+| `customer_id` | `google:<sub>` 또는 `kakao:<회원번호>` — **한 사람 = 한 줄**(upsert) |
+| `provider` | `google` / `kakao` |
+| `name` `email` | 로그인 프로필(누구 기록인지 표시용) |
+| `dongs` `cats` `groups` | 관심 동네·분야(대분류)·온가게 분야 — JSON 배열 |
+| `pins` | 칩 고정 `{"cat":[…],"og":[…]}` — JSON |
+| `favs` | 찜한 가게 id 배열 — JSON |
+| `pass_used` | 단골 패스 사용/방문 체크 `{placeId:{id,when}}` — JSON |
+| `recent` | 최근 본 가게 id 배열(12) — JSON |
+| `mymode` | `cust` / `owner` |
+| `owner_place` | 사장님이 고른 내 가게 id |
+| `updated_at` `created_at` | 마지막 저장 시각 / 처음 만든 시각(upsert 해도 유지) |
+
+### 다) Apps Script 규격 (v2)
+
+- 파일: **`scripts/apps-script-customer.gs`** — 기존 7개 type 은 그대로 두고 `customer` 만 더한
+  **완전한 파일**입니다. 기존 `Code.gs` 를 이 내용 전체로 바꿔 붙여넣으면 됩니다.
+- `POST {type:'customer', payload:{customer_id, provider, name, email, dongs, cats, groups, pins,
+  favs, pass_used, recent, mymode, owner_place}, ts}`
+  → `{ok:true, id:'customer:…', customer_id, sheet:'고객정보', created, updated}`
+- `GET ?type=customer&customer_id=…` → `{ok:true, customer:{…}}` / 없으면 `{ok:true, customer:null}`
+- `GET ?type=customer&all=1` → `{ok:true, count, items:[{customer_id, provider, name, mymode, updated_at, created_at}]}`
+- `GET ?type=ping` → `{ok:true, pong:true, …, version:2, types:[…,'customer']}` (배포 확인)
+- 배포: **배포 관리 → 편집 → 버전: 새 버전 → 배포** (`새 배포`는 /exec 주소가 바뀝니다).
+  자세한 순서·주의는 파일 맨 위 주석에 있습니다.
+
+### 라) 설정 (`data/config.json`)
+
+```json
+"google_client_id": "",
+"kakao_js_key": "80f346bbd4011e9c152e5fce65ff3900",
+"kakao_redirect_uri": ""
+```
+
+- `google_client_id`: Google Cloud Console → 사용자 인증 정보 → OAuth 클라이언트 ID(웹).
+  **승인된 자바스크립트 원본**에 `https://jurinwiz-cell.github.io` 를 넣어야 동작합니다.
+- `kakao_redirect_uri`: 비우면 현재 페이지 `origin+pathname`(`https://jurinwiz-cell.github.io/issuljido/index.html`)을
+  씁니다 — 카카오 콘솔의 Redirect URI 와 같아야 합니다.
+- 두 값 모두 **공개되어도 되는 키**(도메인 제한 JS 키)입니다. REST 키는 절대 넣지 않습니다(build.py 가 검사).
+
+### 마) 동기화 규칙
+
+- 로그인 세션: `localStorage.issuljido.auth.v1`.
+- 로그인 직후 **GET** → 시트 기록과 병합: 관심 동네·분야·그룹은 **합집합**, 찜·패스·고정·최근은
+  **시트에 기록이 있으면 시트 우선**(지운 찜이 되살아나지 않도록), 모드·내 가게는 값이 있을 때 시트 우선.
+  병합 결과는 다시 시트로 보냅니다. 시트에 없던 고객이면 지금 브라우저 기록을 올립니다.
+- 바뀔 때마다(**관심 동네·분야·그룹, 칩 고정, 찜, 패스 체크, 최근 본 가게, 고객/사장님 모드, 내 가게**)
+  **600ms 디바운스**로 `POST type:'customer'`. 시트 기록을 받기 전에는 보내지 않습니다(빈 기록으로 덮어쓰기 방지).
+- `unknown type: customer` 면 “브라우저에 저장됨 (시트 연동 준비 대기)” 로 알리고 앱은 그대로 동작합니다.
+- **로그아웃**은 이 기기의 로그인만 끊습니다(브라우저 기록·시트 기록은 그대로).
+
+### 바) 시험
+
+```bash
+python3 -m unittest discover -s tests                 # 68개 (test_customer_sync.py 17개 포함)
+ISS_APP_DIR=/workspace/issuljido-repo ISS_ONLY=customer python3 test_app.py        # 35개
+ISS_APP_DIR=/workspace/issuljido-repo ISS_ONLY=forms,surveys python3 test_app.py   # 72개
+```
+
+- `tests/test_customer_sync.py` 는 Apps Script 코드를 **QuickJS 로 실제 실행**합니다(SpreadsheetApp 모의) —
+  첫 저장, 같은 id upsert(`created_at` 유지), JSON 열 왕복, 기존 type 보존까지 확인.
+- `run_customer`(test_app.py)는 로그인 전 **고객정보 무전송**, 구글 id_token 로그인, 기기 간 병합,
+  디바운스, `unknown type` 준비 대기, 로그아웃, 카카오 SDK 로그인을 확인합니다.
+  (시트 주소는 늘 가짜 서버로 가로채 실제 참여DB에 쓰지 않습니다.)
+
 ## 2026-12-13 (4차) — 모든 설문·의견이 구글시트로 자동 저장
 
 지도(`index.html`)와 별도 설문 3종(`survey.html` · `citizen-survey.html` · `org-survey.html`)의
@@ -633,6 +725,7 @@ data/gmoney.json        광명사랑화폐 가맹점(계속사업자·좌표 있
 data/gmoney-ambiguous.json  가맹점일 수 있지만 확정할 수 없어 표시만 한 장소와 후보 가맹점
                         {updated, counts, places:[{id,name,category,address,dong,candidates:[{n,a,t,s,why}]}]}
 data/config.json        서버 저장 연동 자리 — sheet_endpoint(Apps Script) 또는 api_base_url(팀 서버)
+                        + 로그인 설정(google_client_id·kakao_js_key·kakao_redirect_uri)
                         비어 있으면 이 브라우저(localStorage)에만 저장한다
 assets/ongage-qr-logo-v2.png  온가게 공식 로고 ‘서로 안은 미소’ QR(안내판·QR 신청 모달용)
 data/raw/ongage-*.json  온가게 시안 원본(COS 210행, 마크 SVG, 유형·설문 문항)
@@ -640,17 +733,20 @@ scripts/collect.py      카카오 로컬 수집(디스크 캐시 .cache/kakao) �
 scripts/opened_at.py    개업일(인허가일) 보완 — 공개 인허가 조회 매칭(캐시 .cache/inhu)
 scripts/ongage.py       온가게 시안 데이터 추출·지오코딩·병합(캐시 .cache/kakao-og)
 scripts/sync_gmoney.py  광명사랑화폐 가맹점 수집·매칭(GG_API_KEY, --mock/--input/--dry-run)
+scripts/apps-script-customer.gs  시트(있을지도_참여DB) Apps Script v2 — 기존 7개 type + customer(고객정보 upsert)
+                        Code.gs 에 그대로 붙여넣고 ‘배포 관리 → 새 버전’으로 배포한다
 build.py                parts/ → index.html (REST 키·브랜드 표기 assert)
 parts/head.html         스타일(설명 3종·아이콘 마커·마이페이지·광명사랑화폐 배지) + 카카오 JS SDK 로더
 parts/body.html         마크업(온가게·생활지도·제보·마이페이지 4탭)
 parts/app.js            지도·필터·상세색/아이콘 마커·하트+업종 마커·대시보드 숫자 필터·반응 칩/고정·카드·모달·제보·온가게·마이페이지·광명사랑화폐 레이어
+                        + 구글/카카오 로그인 · CUSTOMER_SYNC(고객정보 시트 동기화)
 survey.html             상점주 설문(3단계·8문항) — 완료하면 시트에 자동 저장(survey-store.js)
 citizen-survey.html     시민 설문(9문항, 9번 기프티콘 선착순 연락처) — 자동 저장
 org-survey.html         기관·단체 설문(6문항) — 자동 저장
 survey-store.js         설문 공통 저장 모듈 — data/config.json 주소로 type=survey POST,
                         응답 지문으로 중복 방지 · 실패 대기열 · [다시 저장]
 test_app.py             Playwright 전수 테스트 (로컬 402 통과 · 라이브 포함 폼/설문 검증)
-tests/                  표준 unittest — 가맹점 정제·매칭·애매 분류·빌드·시트설정·설문 저장(네트워크 없이 51개 통과)
+tests/                  표준 unittest — 가맹점 정제·매칭·애매 분류·빌드·시트설정·설문 저장·고객정보(68개 통과)
 .github/workflows/sync-gmoney.yml  매일 03:00 KST 가맹점 자동 반영
 ```
 

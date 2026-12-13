@@ -142,6 +142,504 @@
   })();
   function setSyncBadge() { try { STORE.paint(); } catch (e) {} }
 
+  /* ---------------------------------------------------------------- 고객 로그인 · 고객정보 시트 동기화
+     "시트연동방식으로 하고 추후에 db구축" — 로그인한 고객의 관심·찜·패스 기록을
+     「있을지도_참여DB」의 고객정보 시트 한 줄(customer_id 기준 upsert)로 쌓는다.
+
+     · 로그인 전에는 예전과 100% 같다 — localStorage 에만 저장하고 서버로 아무것도 보내지 않는다.
+     · 로그인 직후: GET ?type=customer&customer_id=… 로 시트 기록을 받아 이 브라우저 기록과 병합하고,
+       시트에 없던 고객이면 지금 기록을 그대로 올린다(첫 마이그레이션).
+     · 고객이 무언가 바꾸면(관심 동네·분야·그룹, 칩 고정, 찜, 패스 체크, 최근 본 가게, 고객/사장님
+       모드, 내 가게) 600ms 디바운스로 POST {type:'customer', payload, ts} 를 보낸다.
+     · 시트 앱스크립트가 아직 customer 를 모르면("unknown type: customer") 화면은
+       "브라우저에 저장됨 (시트 연동 준비 대기)" 로 알리고 멈추지 않는다. */
+  var AUTHKEY = 'issuljido.auth.v1';
+  var AUTH = (function () {
+    var v = lsGet(AUTHKEY, null);
+    if (!v || typeof v !== 'object' || !v.customer_id) return null;
+    return {
+      customer_id: String(v.customer_id), provider: String(v.provider || ''),
+      name: String(v.name || ''), email: String(v.email || ''), since: String(v.since || '')
+    };
+  })();
+  var CSYNC = { state: AUTH ? 'idle' : 'off', message: '', timer: null, busy: false, queued: false, sent: 0, last: '',
+    ready: false, pendingTouch: false };
+
+  function shortTime() {
+    var d = new Date(), z = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return z(d.getHours()) + ':' + z(d.getMinutes());
+  }
+  function asList(v) {
+    if (Array.isArray(v)) return v;
+    if (typeof v === 'string' && v) { try { var p = JSON.parse(v); return Array.isArray(p) ? p : []; } catch (e) {} }
+    return [];
+  }
+  function asMap(v) {
+    if (v && typeof v === 'object' && !Array.isArray(v)) return v;
+    if (typeof v === 'string' && v) {
+      try { var p = JSON.parse(v); if (p && typeof p === 'object' && !Array.isArray(p)) return p; } catch (e) {}
+    }
+    return {};
+  }
+  function uniqList(a, b) {
+    var out = [], seen = {};
+    (a || []).concat(b || []).forEach(function (x) {
+      var k = String(x);
+      if (seen[k]) return;
+      seen[k] = 1; out.push(x);
+    });
+    return out;
+  }
+
+  var CUSTOMER_SYNC = (function () {
+    function endpoint() { return STORE.endpoint(); }
+
+    /* 고객이 고르고 저장한 것 — 시트 고객정보 열 이름과 같게 맞춘다. */
+    function payload() {
+      return {
+        customer_id: AUTH ? AUTH.customer_id : '',
+        provider: AUTH ? AUTH.provider : '',
+        name: AUTH ? AUTH.name : '',
+        email: AUTH ? AUTH.email : '',
+        dongs: (MY.dongs || []).slice(),
+        cats: (MY.cats || []).slice(),
+        groups: (MY.groups || []).slice(),
+        pins: getPins(),
+        favs: getFavs(),
+        pass_used: getPassUse(),
+        recent: getRecent(),
+        mymode: MYMODE === 'owner' ? 'owner' : 'cust',
+        owner_place: ownerSelId()
+      };
+    }
+
+    function label() {
+      if (!AUTH) return '로그인 전';   /* 이 브라우저에만 저장 */
+      if (!endpoint()) return '시트 미연결(브라우저 저장)';
+      if (CSYNC.state === 'syncing') return '동기화 중…';
+      if (CSYNC.state === 'synced') return '구글시트 동기화됨' + (CSYNC.last ? ' ' + CSYNC.last : '');
+      if (CSYNC.state === 'waiting') return '브라우저 저장됨 (시트 연동 준비 대기)';
+      if (CSYNC.state === 'fail') return '브라우저 저장됨 · 시트 전송 실패';
+      if (CSYNC.state === 'dirty') return '시트에 저장 중…';
+      if (CSYNC.state === 'local') return '시트 미연결(브라우저 저장)';
+      return '시트 동기화 준비';
+    }
+
+    function paint() {
+      var on = !!AUTH;
+      var out = document.getElementById('loginOut'), inn = document.getElementById('loginIn');
+      if (out) out.hidden = on;
+      if (inn) inn.hidden = !on;
+      var badge = document.getElementById('authBadge');
+      if (badge) {
+        badge.textContent = on ? (AUTH.provider === 'kakao' ? '카카오' : (AUTH.provider === 'google' ? 'Google' : (AUTH.provider || '로그인'))) : 'Google';
+        badge.classList.toggle('kakao', on && AUTH.provider === 'kakao');
+        badge.classList.toggle('off', !on);
+      }
+      var nm = document.getElementById('authName');
+      if (nm) nm.textContent = on ? (AUTH.name || '이름 없음') : '—';
+      var em = document.getElementById('authEmail');
+      if (em) em.textContent = on ? (AUTH.email || '') : '';
+      var st = document.getElementById('custSync');
+      if (st) {
+        st.textContent = label();
+        st.classList.toggle('ok', on && CSYNC.state === 'synced');
+        st.classList.toggle('wait', on && (CSYNC.state === 'waiting' || CSYNC.state === 'fail' || CSYNC.state === 'dirty'));
+      }
+      var lab = document.getElementById('hdLoginLbl');
+      if (lab) lab.textContent = on ? (AUTH.provider === 'kakao' ? '카카오' : 'Google') : '로그인';
+      var hd = document.getElementById('hdLogin');
+      if (hd) hd.setAttribute('aria-label', on ? '내 계정: ' + (AUTH.name || AUTH.customer_id) : '로그인');
+      var eb = document.getElementById('loginEyebrow');
+      if (eb) eb.textContent = on ? '🔐 계정에 연결됨 · 다른 기기에서도 이어집니다' : '🔐 로그인하면 기록이 이어집니다';
+      var sb = document.getElementById('loginSub');
+      if (sb) sb.textContent = on
+        ? '이 기기에서 바꾼 내용이 「있을지도_참여DB」 고객정보 시트에 저장되고, 다른 기기에서 로그인하면 그대로 받아 옵니다.'
+        : '로그인하면 다른 기기에서도 관심 동네·찜·단골 패스 기록이 이어집니다. 로그인하지 않아도 이 브라우저에는 그대로 저장됩니다.';
+      var cn = document.getElementById('custSyncNote');
+      if (cn) cn.textContent = CSYNC.message || '바뀔 때마다 자동으로 시트에 저장합니다. 다른 기기에서 로그인하면 이 기록을 그대로 받아 옵니다.';
+    }
+
+    /* 시트로 현재 상태 한 장을 보낸다(고객정보 한 줄 upsert). */
+    function post() {
+      if (!AUTH) return Promise.resolve(false);
+      if (!endpoint() || !window.fetch) { CSYNC.state = 'local'; paint(); return Promise.resolve(false); }
+      if (CSYNC.busy) { CSYNC.queued = true; return Promise.resolve(false); }
+      CSYNC.busy = true;
+      CSYNC.state = 'syncing'; CSYNC.message = ''; paint();
+      var body = JSON.stringify({ type: 'customer', payload: payload(), ts: nowText() });
+      var req;
+      try {
+        req = fetch(endpoint(), {
+          method: 'POST', mode: 'cors', cache: 'no-store',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body
+        });
+      } catch (e) {
+        CSYNC.busy = false; CSYNC.state = 'fail';
+        CSYNC.message = '브라우저에 저장했고 시트로는 못 보냈습니다 (' + String((e && e.message) || e) + '). [지금 동기화]로 다시 시도하세요.';
+        paint(); return Promise.resolve(false);
+      }
+      return req.then(function (r) {
+        return r.text().then(function (t) { return { ok: r.ok, text: t }; });
+      }).then(function (res) {
+        var d = null;
+        try { d = JSON.parse(res.text); } catch (e) { d = null; }
+        CSYNC.busy = false;
+        if (d && d.ok) {
+          CSYNC.state = 'synced'; CSYNC.sent++; CSYNC.last = shortTime(); CSYNC.message = '';
+        } else if (d && /unknown type/i.test(String(d.error || ''))) {
+          CSYNC.state = 'waiting';
+          CSYNC.message = '브라우저에 저장됨 (시트 연동 준비 대기) — 시트 앱스크립트에 customer 코드를 붙이고 새 버전으로 배포하면 자동으로 시트에 저장됩니다.';
+        } else {
+          CSYNC.state = 'fail';
+          CSYNC.message = '브라우저에 저장했고 시트로는 못 보냈습니다' + (d && d.error ? ' (' + String(d.error) + ')' : '') + '. [지금 동기화]로 다시 시도하세요.';
+        }
+        paint();
+        if (CSYNC.queued) { CSYNC.queued = false; setTimeout(post, 60); }
+        return CSYNC.state === 'synced';
+      }).catch(function (e) {
+        CSYNC.busy = false; CSYNC.state = 'fail';
+        CSYNC.message = '브라우저에 저장했고 시트로는 못 보냈습니다 (' + String((e && e.message) || e) + '). [지금 동기화]로 다시 시도하세요.';
+        paint();
+        return false;
+      });
+    }
+
+    /* 시트에서 이 고객의 기록을 받아 브라우저 기록과 병합한다. */
+    function merge(c) {
+      MY.dongs = uniqList(asList(c.dongs), MY.dongs);
+      MY.cats = uniqList(asList(c.cats), MY.cats);
+      MY.groups = uniqList(asList(c.groups), MY.groups);
+      lsSet(MYKEY, MY);
+
+      /* 찜·패스는 '지운 것'이 되살아나면 안 되므로 시트에 기록이 있으면 시트가 이긴다. */
+      var sheetFavs = asList(c.favs);
+      if (sheetFavs.length) lsSet(FAVKEY, sheetFavs.filter(function (id) { return !!findPlace(id); }));
+
+      var sp = asMap(c.pass_used);
+      if (Object.keys(sp).length) lsSet(PSUKEY, sp);
+
+      var pinsSheet = asMap(c.pins);
+      var pinCat = asList(pinsSheet.cat), pinOg = asList(pinsSheet.og);
+      if (pinCat.length || pinOg.length) setPins({ cat: pinCat, og: pinOg });
+
+      var re = asList(c.recent);
+      if (re.length) lsSet(RECKEY, re.filter(function (id) { return !!findPlace(id); }).slice(0, 12));
+
+      if (c.mymode === 'owner' || c.mymode === 'cust') { MYMODE = c.mymode; lsSet(MYMODEKEY, MYMODE); }
+      if (c.owner_place) lsSet(OWSELKEY, String(c.owner_place));
+    }
+
+    function applyLocal() {
+      renderChips(); renderOgChips(); renderList();
+      setMyMode(MYMODE); renderOwner(); renderMy(); renderMyIfOpen();
+    }
+
+    function pull() {
+      if (!AUTH) return Promise.resolve(null);
+      if (!endpoint() || !window.fetch) { CSYNC.state = 'local'; CSYNC.ready = true; paint(); return Promise.resolve(null); }
+      var base = endpoint();
+      var url = base + (base.indexOf('?') >= 0 ? '&' : '?') +
+        'type=customer&customer_id=' + encodeURIComponent(AUTH.customer_id);
+      CSYNC.state = 'syncing'; CSYNC.message = ''; paint();
+      /* 시트 기록을 받기 전에는 아무것도 보내지 않는다 — 빈 기록으로 시트를 덮어쓰면 안 된다. */
+      CSYNC.ready = false;
+      return fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (d) {
+        if (!d || d.ok === false) {
+          var err = d && d.error ? String(d.error) : '';
+          CSYNC.state = 'fail';
+          CSYNC.message = /unknown type/i.test(err)
+            ? '브라우저에 저장됨 (시트 연동 준비 대기) — 시트 앱스크립트에 customer 코드를 붙이고 새 버전으로 배포하면 자동으로 시트에 저장됩니다.'
+            : '시트 기록을 못 받아 왔습니다' + (err ? ' (' + err + ')' : '') + '. 이 브라우저 기록으로 계속 씁니다.';
+          paint();
+          finishPull();
+          return null;
+        }
+        var c = d.customer;
+        if (c && c.customer_id) { merge(c); applyLocal(); }
+        finishPull();
+        /* 시트에 없던 고객이면 지금 브라우저 기록을 그대로 올린다(첫 마이그레이션). */
+        return post();
+      }).catch(function (e) {
+        CSYNC.state = 'fail';
+        CSYNC.message = '시트 기록을 못 받아 왔습니다 (' + String((e && e.message) || e) + '). 이 브라우저 기록으로 계속 씁니다.';
+        paint();
+        finishPull();
+        return null;
+      });
+    }
+
+    /* 받아오기가 끝나면 그때부터 바뀐 것을 보낼 수 있다(그 사이 바뀐 게 있으면 한 번 보낸다). */
+    function finishPull() {
+      CSYNC.ready = true;
+      if (CSYNC.pendingTouch) { CSYNC.pendingTouch = false; touch(0); }
+    }
+
+    /* 고객이 무언가 바꿨다 — 600ms 모았다가 한 번만 보낸다. 로그인 전이면 아무 일도 없다. */
+    function touch(ms) {
+      if (!AUTH) return;
+      if (!endpoint()) { CSYNC.state = 'local'; paint(); return; }
+      /* 시트 기록을 아직 못 받았으면 미뤄 둔다(빈 기록으로 덮어쓰지 않는다). */
+      if (!CSYNC.ready) { CSYNC.pendingTouch = true; return; }
+      clearTimeout(CSYNC.timer);
+      if (CSYNC.state !== 'syncing') { CSYNC.state = 'dirty'; paint(); }
+      CSYNC.timer = setTimeout(function () { post(); }, ms == null ? 600 : ms);
+    }
+
+    return {
+      payload: payload, post: post, pull: pull, touch: touch, paint: paint, label: label, merge: merge,
+      state: function () {
+        return { loggedIn: !!AUTH, state: CSYNC.state, label: label(), message: CSYNC.message,
+          endpoint: endpoint(), sent: CSYNC.sent, last: CSYNC.last };
+      }
+    };
+  })();
+
+  /* 고객이 바꾼 것 — 저장 코드 곳곳에서 부른다(로그인 전에는 즉시 돌아온다). */
+  function customerTouch(ms) { try { if (CUSTOMER_SYNC) CUSTOMER_SYNC.touch(ms); } catch (e) {} }
+  function customerPaint() { try { if (CUSTOMER_SYNC) CUSTOMER_SYNC.paint(); } catch (e) {} }
+
+  /* ---------------------------------------------------------------- 로그인 (구글 · 카카오)
+     · 구글: Google Identity Services 로 ID 토큰을 받아 customer_id = "google:<sub>".
+       google_client_id 가 비어 있으면 버튼은 '관리자 설정 후 이용' 안내만 띄운다.
+     · 카카오: Kakao JS SDK(2.7.4) 로 로그인 → /v2/user/me 로 회원번호·닉네임·이메일.
+       customer_id = "kakao:<회원번호>". 로그인 미활성화/도메인 미등록이면 이유를 알려 준다.
+     · 리디렉션으로 돌아온 경우(#id_token=…)도 받아 준다(구글 OAuth 리디렉션 방식). */
+  var LOGIN = (function () {
+    var GID = String(CFG.google_client_id || '');
+    var KKEY = String(CFG.kakao_js_key || '');
+    var KREDIR = String(CFG.kakao_redirect_uri || '');
+    var gisLoading = null, asked = false;
+
+    function redirectUri() { return KREDIR || (window.location.origin + window.location.pathname); }
+    function note(id, msg) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.hidden = !msg;
+      el.textContent = msg || '';
+    }
+    function errText(e) {
+      try { return String((e && (e.error_description || e.msg || e.message || e.error)) || e || '알 수 없음'); }
+      catch (x) { return '알 수 없음'; }
+    }
+
+    function login(provider, profile) {
+      var id = String((profile && profile.id) || '').trim();
+      if (!id) { toast('로그인 정보를 받지 못했습니다. 다시 시도해 주세요.'); return Promise.resolve(false); }
+      AUTH = {
+        customer_id: provider + ':' + id, provider: provider,
+        name: String((profile && profile.name) || ''), email: String((profile && profile.email) || ''),
+        since: nowText()
+      };
+      lsSet(AUTHKEY, AUTH);
+      CSYNC.state = 'syncing'; CSYNC.message = ''; CSYNC.ready = false;
+      customerPaint(); renderMy();
+      var who = AUTH.name ? AUTH.name + '님' : '고객님';
+      toast(who + ', 로그인했습니다. 시트에 저장된 기록을 확인합니다.');
+      return CUSTOMER_SYNC.pull();
+    }
+
+    function logout(silent) {
+      AUTH = null;
+      try { localStorage.removeItem(AUTHKEY); } catch (e) {}
+      CSYNC.state = 'off'; CSYNC.message = ''; CSYNC.timer && clearTimeout(CSYNC.timer);
+      customerPaint();
+      if (!silent) toast('로그아웃했습니다. 이 브라우저 기록은 그대로 남아 있습니다.');
+    }
+
+    /* ---- 구글 ---- */
+    function loadGis() {
+      if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
+      if (gisLoading) return gisLoading;
+      gisLoading = new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true; s.defer = true;
+        s.onload = function () { res(); };
+        s.onerror = function () { gisLoading = null; rej(new Error('GIS 로드 실패')); };
+        document.head.appendChild(s);
+      });
+      return gisLoading;
+    }
+    function parseJwt(t) {
+      try {
+        var parts = String(t).split('.');
+        if (parts.length < 2) return null;
+        var b = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b.length % 4) b += '=';
+        var bin = atob(b), bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var txt = (window.TextDecoder) ? new TextDecoder('utf-8').decode(bytes) : decodeURIComponent(escape(bin));
+        return JSON.parse(txt);
+      } catch (e) { return null; }
+    }
+    function onGoogleCredential(resp) {
+      var p = parseJwt((resp && resp.credential) || '');
+      if (!p || !p.sub) { toast('구글 로그인 정보를 읽지 못했습니다. 다시 시도해 주세요.'); return; }
+      login('google', { id: p.sub, name: p.name || '', email: p.email || '' });
+    }
+    function googleClick() {
+      if (!GID) {
+        note('loginGoogleNote', '구글 로그인은 관리자가 Google Client ID 를 등록(data/config.json 의 google_client_id)하면 바로 켜집니다. 지금은 이 브라우저에만 저장됩니다.');
+        toast('관리자 설정(Google Client ID 등록) 후 바로 이용할 수 있습니다.');
+        return;
+      }
+      note('loginGoogleNote', '');
+      loadGis().then(function () {
+        try {
+          google.accounts.id.initialize({
+            client_id: GID, callback: onGoogleCredential,
+            ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true
+          });
+          var host = document.getElementById('gsiBtn');
+          if (host) {
+            /* 구글 공식 버튼을 그 자리에 그린다(사용자가 누르면 바로 계정 선택). */
+            google.accounts.id.renderButton(host, {
+              type: 'standard', theme: 'outline', size: 'large', text: 'signin_with',
+              shape: 'pill', logo_alignment: 'left', locale: 'ko', width: 220
+            });
+            host.hidden = false;
+            var mine = document.getElementById('btnGoogle');
+            if (mine) mine.hidden = true;
+          }
+          google.accounts.id.prompt();
+        } catch (e) {
+          toast('구글 로그인을 시작하지 못했습니다: ' + errText(e));
+        }
+      }).catch(function () {
+        toast('구글 로그인 도구를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+      });
+    }
+
+    /* ---- 카카오 ---- */
+    function loadKakao() {
+      if (window.Kakao && window.Kakao.Auth) return Promise.resolve();
+      return new Promise(function (res, rej) {
+        var s = document.createElement('script');
+        s.src = 'https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js';
+        s.async = true;
+        s.onload = function () { res(); };
+        s.onerror = function () { rej(new Error('Kakao SDK 로드 실패')); };
+        document.head.appendChild(s);
+      });
+    }
+    function kakaoFail(err) {
+      var t = errText(err);
+      var hint = '카카오 로그인을 시작하지 못했습니다. (' + t + ') 카카오 개발자 콘솔에서 ‘카카오 로그인’을 켜고 이 주소를 Redirect URI 에 등록해 주세요: ' + redirectUri();
+      note('loginKakaoNote', hint);
+      toast('카카오 로그인을 시작하지 못했습니다. (' + t + ')');
+    }
+    function kakaoProfile() {
+      if (asked) return;
+      asked = true;
+      Kakao.API.request({
+        url: '/v2/user/me',
+        success: function (r) {
+          asked = false;
+          var acct = (r && r.kakao_account) || {};
+          var prof = acct.profile || (r && r.properties) || {};
+          login('kakao', {
+            id: (r && (r.id || r.id_str)) || '',
+            name: acct.name || prof.nickname || '',
+            email: acct.email || ''
+          });
+        },
+        fail: function (e) { asked = false; kakaoFail(e); }
+      });
+    }
+    function kakaoClick() {
+      if (!KKEY) { toast('관리자 설정(kakao_js_key) 후 이용할 수 있습니다.'); return; }
+      note('loginKakaoNote', '');
+      loadKakao().then(function () {
+        try {
+          if (!Kakao.isInitialized || !Kakao.isInitialized()) Kakao.init(KKEY);
+        } catch (e) { /* 이미 초기화된 경우 */ }
+        var p = null;
+        try {
+          p = Kakao.Auth.login({ throughTalk: false, success: kakaoProfile, fail: kakaoFail });
+        } catch (e) { kakaoFail(e); return; }
+        /* SDK 버전에 따라 콜백 대신 Promise 를 돌려준다 — 둘 다 받아 준다. */
+        if (p && typeof p.then === 'function') {
+          p.then(function () { kakaoProfile(); }).catch(kakaoFail);
+        }
+      }).catch(function () {
+        toast('카카오 로그인 도구를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+      });
+    }
+
+    /* 리디렉션으로 돌아온 경우 — 구글 #id_token=… / 카카오 ?code=… */
+    function handleReturn() {
+      var hash = String(window.location.hash || '');
+      var search = String(window.location.search || '');
+      if (hash.indexOf('id_token=') >= 0) {
+        var m = /(?:^#|&)id_token=([^&]+)/.exec(hash);
+        var p = m ? parseJwt(decodeURIComponent(m[1])) : null;
+        try { history.replaceState(null, '', window.location.pathname + search); } catch (e) {}
+        if (p && p.sub) { login('google', { id: p.sub, name: p.name || '', email: p.email || '' }); return true; }
+      }
+      if (search.indexOf('code=') >= 0 && search.indexOf('id_token=') < 0) {
+        note('loginKakaoNote', '카카오 로그인이 코드로 돌아왔습니다. 이 화면에서는 바로 확인할 수 없어 ‘카카오로 로그인’ 버튼을 한 번 더 눌러 주세요.');
+      }
+      return false;
+    }
+
+    function focusCard() {
+      var el = document.getElementById('loginCard');
+      if (!el) return;
+      setTimeout(function () {
+        var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 70;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }, 120);
+    }
+
+    function init() {
+      var g = document.getElementById('btnGoogle');
+      if (g) g.addEventListener('click', googleClick);
+      var k = document.getElementById('btnKakao');
+      if (k) k.addEventListener('click', kakaoClick);
+      var sy = document.getElementById('btnSyncNow');
+      if (sy) sy.addEventListener('click', function () {
+        if (!AUTH) { toast('먼저 로그인해 주세요.'); return; }
+        CUSTOMER_SYNC.post().then(function (ok) {
+          toast(ok ? '시트에 저장했습니다.' : (CSYNC.message || '시트에 저장하지 못했습니다.'));
+        });
+      });
+      var lo = document.getElementById('btnLogout');
+      if (lo) lo.addEventListener('click', function () { logout(false); });
+      var hd = document.getElementById('hdLogin');
+      if (hd) hd.addEventListener('click', function () {
+        switchTab('my');
+        focusCard();
+        if (AUTH) toast('로그인됨 — ' + (AUTH.name || AUTH.customer_id));
+      });
+      if (GID) {
+        /* 이미 로그인한 사람에게는 공식 버튼을 미리 그려 둔다. */
+        loadGis().then(function () {
+          try { google.accounts.id.initialize({ client_id: GID, callback: onGoogleCredential, auto_select: false }); } catch (e) {}
+        }).catch(function () {});
+      }
+      customerPaint();
+      var redirected = handleReturn();
+      if (AUTH) {
+        if (!STORE.endpoint() || !window.fetch) CSYNC.ready = true;   /* 서버가 없으면 브라우저 저장만 */
+        else if (!redirected) setTimeout(function () { CUSTOMER_SYNC.pull(); }, 700);
+      } else {
+        CSYNC.ready = true;
+      }
+    }
+
+    return {
+      init: init, login: login, logout: logout, pull: CUSTOMER_SYNC.pull, post: CUSTOMER_SYNC.post,
+      paint: customerPaint, handleReturn: handleReturn, parseJwt: parseJwt,
+      config: function () {
+        return { google: !!GID, kakao: !!KKEY, redirect: redirectUri() };
+      }
+    };
+  })();
+
   /* ---------------------------------------------------------------- 분야 */
   var CATS = [
     { key: 'health', label: '건강·의료', icon: '🏥', color: '#C0453A', short: '건강·의료' },
@@ -298,6 +796,7 @@
     var i = p[kind].indexOf(key);
     if (i >= 0) p[kind].splice(i, 1); else p[kind].push(key);
     setPins(p);
+    customerTouch();
     return i < 0;
   }
 
@@ -343,6 +842,7 @@
     var p = findPlace(id);
     if (p) bump('cat', p.category, 3);
     syncFav(id, i < 0 ? 'add' : 'remove');
+    customerTouch();
     return i < 0;
   }
   function getRecent() { return lsGet(RECKEY, []).filter(function (id) { return !!findPlace(id); }); }
@@ -351,6 +851,7 @@
     var next = (list || []).filter(function (id) { return !!findPlace(id); });
     lsSet(FAVKEY, next);
     before.forEach(function (id) { if (next.indexOf(id) < 0) syncFav(id, 'remove'); });
+    customerTouch();
   }
   /* 온가게 패스 — 가게주인 설정(OPKEY)과 고객 사용/방문 체크(PSUKEY)를 따로 둔다. */
   function getOwnerPass() {
@@ -370,12 +871,14 @@
     var all = getPassUse();
     if (on) all[id] = { id: id, when: nowText() }; else delete all[id];
     lsSet(PSUKEY, all);
+    customerTouch();
     return on;
   }
   function pushRecent(id) {
     var list = getRecent().filter(function (x) { return x !== id; });
     list.unshift(id);
     lsSet(RECKEY, list.slice(0, 12));
+    customerTouch();
   }
 
   var STATE = {
@@ -1971,6 +2474,7 @@
   function setMyMode(m) {
     MYMODE = m === 'owner' ? 'owner' : 'cust';
     lsSet(MYMODEKEY, MYMODE);
+    customerTouch();
     $$('#myModeSeg button').forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.myMode === MYMODE));
     });
@@ -2583,6 +3087,7 @@
           return;
         }
         lsSet(MYKEY, MY);
+        customerTouch();
         renderMy();
         if (STATE.mine) apply({});
       });
@@ -2624,6 +3129,7 @@
       var opSel = $('#ownerPlace');
       if (opSel) opSel.addEventListener('change', function (e) {
         lsSet(OWSELKEY, e.target.value);
+        customerTouch();
         renderOwner();
       });
       var passOn = $('#ownerPassOn');
@@ -2694,6 +3200,7 @@
             renderChips(); renderOgChips(); renderList(); renderReports(); renderNews(); renderSurvey();
             renderSignList(); setMyMode(MYMODE); renderMy(); setSyncBadge();
             toast('내 기록 ' + n + '개 항목을 복원했습니다.');
+            customerTouch();
           } catch (err) {
             toast('JSON 파일을 읽지 못했습니다. 이 지도에서 내려받은 백업 파일인지 확인해 주세요.');
           }
@@ -3105,6 +3612,7 @@
     renderStories(); renderNews(); renderSurvey(); renderDash();
     syncShopsBtns();
     renderSignList(); renderAskStatus(); setMyMode(MYMODE); setSyncBadge();
+    LOGIN.init();
     var dl = $('#ogPlaceList');
     if (dl) dl.innerHTML = SE_PLACES.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join('');
     bind(); initExCards();
@@ -3189,6 +3697,21 @@
       pull: function (type) { return STORE.pull(type); },
       save: function (type, payload) { return STORE.save(type, payload); },
       types: function () { return STORE.types(); }
+    },
+    /* 로그인 · 고객정보 시트 동기화 — 화면·시험이 읽고 쓰는 창구 */
+    auth: {
+      get: function () {
+        return AUTH ? { customer_id: AUTH.customer_id, provider: AUTH.provider, name: AUTH.name, email: AUTH.email } : null;
+      },
+      login: function (provider, profile) { return LOGIN.login(provider, profile); },
+      logout: function () { LOGIN.logout(true); },
+      state: function () { return CUSTOMER_SYNC.state(); },
+      payload: function () { return CUSTOMER_SYNC.payload(); },
+      post: function () { return CUSTOMER_SYNC.post(); },
+      pull: function () { return CUSTOMER_SYNC.pull(); },
+      touch: function (ms) { return CUSTOMER_SYNC.touch(ms); },
+      config: function () { return LOGIN.config(); },
+      parseJwt: function (t) { return LOGIN.parseJwt(t); }
     },
     /* 온가게 패스 · 안내판 신청 */
     pass: function (id) { return passOf(id); },

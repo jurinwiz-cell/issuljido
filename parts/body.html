@@ -17,6 +17,10 @@
       </div>
     </div>
     <div class="hd-right">
+      <button class="icon-btn" id="hdLogin" type="button" title="구글·카카오 로그인으로 기록 이어가기" aria-label="로그인">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 8.2a4 4 0 1 0-4.6 5.2L8 19h2l1.6-3.3c.4.1.9.1 1.4.1a4 4 0 0 0 2-7.6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span class="lbl" id="hdLoginLbl">로그인</span>
+      </button>
       <button class="icon-btn" id="hdMy" type="button" aria-label="마이페이지 열기">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.8"/><path d="M4.8 20c.7-3.7 3.6-5.7 7.2-5.7s6.5 2 7.2 5.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span class="lbl">마이페이지</span>
@@ -734,9 +738,49 @@
 
   <!-- ============================================================ 마이페이지 -->
   <section class="wrap panel" id="panel-my" role="tabpanel" aria-labelledby="tab-my" tabindex="-1" hidden>
+    <!-- 로그인 · 고객정보 시트 동기화 (2026-12-14) — 로그인 전에는 이 브라우저에만 저장 -->
+    <div class="card login-card" id="loginCard">
+      <div class="login-head">
+        <div>
+          <span class="my-eyebrow" id="loginEyebrow">🔐 로그인하면 기록이 이어집니다</span>
+          <h2 class="login-t">관심 동네 · 찜 · 단골 패스, 기기를 바꿔도 그대로</h2>
+          <p class="login-sub" id="loginSub">로그인하면 다른 기기에서도 관심 동네·찜·단골 패스 기록이 이어집니다.</p>
+        </div>
+      </div>
+      <div class="login-out" id="loginOut">
+        <div class="login-btns">
+          <button class="btn btn-ghost login-btn" id="btnGoogle" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.06-1.3-.18-1.9H12v3.6h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.2Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6Z"/><path fill="#EA4335" d="M12 6.1c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.9 9.4 6.1 12 6.1Z"/></svg>
+            Google로 로그인
+          </button>
+          <div id="gsiBtn" class="gsi-host" hidden></div>
+          <button class="btn login-btn kakao" id="btnKakao" type="button">
+            <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3C1E1E" d="M12 3.2c-5 0-9 3.1-9 7 0 2.5 1.7 4.7 4.2 6l-.9 3.3c-.1.3.2.5.4.3l3.9-2.6c.5.1.9.1 1.4.1 5 0 9-3.1 9-7s-4-7.1-9-7.1Z"/></svg>
+            카카오로 로그인
+          </button>
+        </div>
+        <p class="login-note" id="loginGoogleNote" hidden></p>
+        <p class="login-note" id="loginKakaoNote" hidden></p>
+        <p class="login-priv">로그인은 <b>계정 식별자(고객 id)</b>와 이 지도에서 고른 <b>관심 동네·분야·찜·패스·최근 본 가게</b>만 「있을지도_참여DB」의 <b>고객정보</b> 시트에 저장합니다. 이름·이메일은 누구 기록인지 표시하는 데만 씁니다.</p>
+      </div>
+      <div class="login-in" id="loginIn" hidden>
+        <div class="login-who">
+          <span class="auth-badge" id="authBadge">Google</span>
+          <b id="authName">—</b>
+          <span class="muted" id="authEmail"></span>
+        </div>
+        <div class="login-actions">
+          <span class="sync-badge" id="custSync" aria-live="polite">시트 미연결</span>
+          <button class="btn btn-ghost btn-sm" id="btnSyncNow" type="button">지금 동기화</button>
+          <button class="btn btn-ghost btn-sm" id="btnLogout" type="button">로그아웃</button>
+        </div>
+        <p class="login-priv" id="custSyncNote">바뀔 때마다 자동으로 시트에 저장합니다. 다른 기기에서 로그인하면 이 기록을 그대로 받아 옵니다.</p>
+      </div>
+    </div>
+
     <div class="card my-hero">
       <div>
-        <span class="my-eyebrow">👤 마이페이지 · 로그인 없이 이 브라우저에 저장</span>
+        <span class="my-eyebrow">👤 마이페이지 · 내 기록</span>
         <h2>나의 온가게 이쓸지도</h2>
         <p class="my-banner" id="myBanner">관심 동네와 분야를 고르면 지도와 목록이 나에게 맞춰집니다.</p>
       </div>

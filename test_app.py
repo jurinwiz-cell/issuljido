@@ -376,6 +376,10 @@ async def run_desktop(b):
        await pg.locator(".pcard .badge.gmoney-q").count())
     amb_card = pg.locator(".pcard:has(.badge.gmoney-q)").first
     if await amb_card.count():
+        # 2026-12-14부터 목록 기본 탭은 ‘이야기’ — apply() 가 탭을 되돌려 카드 목록이 숨는다.
+        if await pg.locator("#listTabShops").count() and not await pg.locator("#cardList").is_visible():
+            await pg.click("#listTabShops")
+            await pg.wait_for_timeout(400)
         await amb_card.click()
         await pg.wait_for_timeout(500)
         body_m = await pg.locator("#modal").inner_text()
@@ -1257,6 +1261,224 @@ async def run_forms(b):
     await ctx.close()
 
 
+def jwt_token(payload):
+    """구글 ID 토큰 모양(JWT) — 서명은 검사하지 않으므로 payload 만 맞으면 된다."""
+    import base64
+
+    def b64(d):
+        return base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip("=")
+
+    return b64({"alg": "none", "typ": "JWT"}) + "." + b64(payload) + ".sig"
+
+
+async def run_customer(b):
+    """로그인(구글·카카오)과 고객정보 시트 동기화 — 비로그인 동작은 그대로인지까지."""
+    ctx = await b.new_context(viewport={"width": 1366, "height": 950}, locale="ko-KR")
+    posts = []
+    state = {"customer": None}
+
+    async def sheet(route):
+        req = route.request
+        if req.method == "POST":
+            try:
+                posts.append(json.loads(req.post_data))
+            except Exception:
+                posts.append({"raw": req.post_data})
+            body = json.dumps({"ok": True, "created": True, "updated": False})
+        elif "type=customer" in req.url:
+            body = json.dumps({"ok": True, "customer": state["customer"]})
+        else:
+            body = json.dumps({"ok": True, "items": []})
+        await route.fulfill(status=200, body=body,
+                            headers={"Access-Control-Allow-Origin": "*", "Content-Type": "application/json"})
+
+    await ctx.route("https://script.google.com/**", sheet)
+    pg = await ctx.new_page()
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+
+    def cust_posts():
+        return [p for p in posts if p.get("type") == "customer"]
+
+    def types():
+        return [p.get("type") for p in posts]
+
+    await pg.goto(URL, wait_until="load")
+    await wait_map(pg)
+
+    # ---------- 1) 로그인 전 — 예전과 똑같이 이 브라우저에만 ----------
+    await pg.evaluate("window.__ISSULJIDO_APP__.tab('my')")
+    await pg.wait_for_timeout(400)
+    ok("로그인: 마이페이지 위 로그인 카드", await pg.locator("#loginCard").is_visible())
+    ok("로그인: 구글·카카오 버튼", await pg.locator("#btnGoogle").is_visible()
+       and await pg.locator("#btnKakao").is_visible())
+    ok("로그인: 이어짐 안내문", "다른 기기에서도 관심 동네·찜·단골 패스" in await pg.locator("#loginSub").inner_text(),
+       await pg.locator("#loginSub").inner_text())
+    ok("로그인: 헤더 로그인 버튼", await pg.locator("#hdLogin").is_visible()
+       and await pg.locator("#hdLoginLbl").inner_text() == "로그인")
+    ok("로그인: 로그인 전에는 고객정보를 시트로 안 보냄", not cust_posts(), types())
+    await pg.click("#btnGoogle")
+    await pg.wait_for_timeout(300)
+    ok("로그인: Google Client ID 가 비면 설정 안내", await pg.locator("#loginGoogleNote").is_visible()
+       and "Google Client ID" in await pg.locator("#loginGoogleNote").inner_text(),
+       await pg.locator("#loginGoogleNote").inner_text())
+    ok("로그인: 계정 표시는 숨김", await pg.locator("#loginIn").is_hidden())
+
+    # 이 브라우저에 기록을 만들어 둔다(찜 1곳 + 관심 동네 1개)
+    await pg.evaluate("window.__ISSULJIDO_APP__.tab('ongage')")
+    await pg.wait_for_timeout(600)
+    if await pg.locator("#listTabShops").count():
+        await pg.click("#listTabShops")
+        await pg.wait_for_timeout(400)
+    first = await pg.locator(".pcard [data-fav]").first.get_attribute("data-fav")
+    await pg.locator(".pcard [data-fav]").first.click()
+    await pg.wait_for_timeout(400)
+    await pg.evaluate("window.__ISSULJIDO_APP__.tab('my')")
+    await pg.wait_for_timeout(400)
+    await pg.locator("#myDongs .my-chip").first.click()
+    await pg.wait_for_timeout(400)
+    lok = await pg.evaluate("window.__ISSULJIDO_APP__.my()")
+    ok("로그인: 비로그인 기록은 브라우저에 그대로", first in await pg.evaluate("window.__ISSULJIDO_APP__.favs()")
+       and bool(lok["dongs"]), lok)
+    ok("로그인: 그동안에도 고객정보 전송 없음", not cust_posts(), types())
+
+    pl = await pg.evaluate("window.__ISSULJIDO_APP__.auth.payload()")
+    ok("동기화: payload = 고객정보 13개 열", set(pl.keys()) == {
+        "customer_id", "provider", "name", "email", "dongs", "cats", "groups", "pins",
+        "favs", "pass_used", "recent", "mymode", "owner_place"}, sorted(pl.keys()))
+    ok("동기화: payload 배열·객체 모양", isinstance(pl["dongs"], list) and isinstance(pl["pins"], dict)
+       and isinstance(pl["pass_used"], dict) and pl["favs"] == [first] and pl["mymode"] in ("cust", "owner"),
+       {k: pl[k] for k in ("dongs", "favs", "pins", "mymode")})
+
+    # ---------- 2) 구글 로그인(리디렉션 id_token) — 시트에 없던 고객이면 지금 기록을 올린다 ----------
+    token = jwt_token({"sub": "10987654321", "name": "채준배", "email": "jurinwiz@gmail.com"})
+    # 해시만 바꾸면 문서가 다시 열리지 않는다 — 쿼리를 하나 붙여 실제로 다시 연다.
+    await pg.goto(URL + "?iss_login=1#id_token=" + token, wait_until="load")
+    await wait_map(pg)
+    await pg.wait_for_timeout(2000)
+    who = await pg.evaluate("window.__ISSULJIDO_APP__.auth.get()")
+    ok("구글: id_token 으로 로그인", (who or {}).get("customer_id") == "google:10987654321", who)
+    ok("구글: 주소의 토큰 흔적 정리", "id_token" not in (await pg.evaluate("location.hash")))
+    await pg.evaluate("window.__ISSULJIDO_APP__.tab('my')")
+    await pg.wait_for_timeout(500)
+    ok("구글: 프로필 배지·이름", await pg.locator("#loginIn").is_visible()
+       and "Google" in await pg.locator("#authBadge").inner_text()
+       and "채준배" in await pg.locator("#authName").inner_text(),
+       await pg.locator("#authBadge").inner_text())
+    ok("구글: 헤더 버튼이 계정 표시로", await pg.locator("#hdLoginLbl").inner_text() == "Google")
+    ok("구글: 시트 동기화됨 표시", "구글시트 동기화됨" in await pg.locator("#custSync").inner_text(),
+       await pg.locator("#custSync").inner_text())
+    first_post = cust_posts()[-1] if cust_posts() else {}
+    ok("구글: 첫 로그인 = 이 브라우저 기록 올리기", bool(first_post)
+       and first_post.get("payload", {}).get("customer_id") == "google:10987654321"
+       and first_post["payload"].get("favs") == [first]
+       and bool(first_post["payload"].get("dongs")), first_post.get("payload") if first_post else None)
+    ok("구글: POST 규격 {type,payload,ts}", first_post and set(first_post.keys()) == {"type", "payload", "ts"},
+       sorted(first_post.keys()) if first_post else None)
+
+    # ---------- 3) 다른 기기에서 로그인 — 시트 기록을 받아 병합 ----------
+    state["customer"] = {
+        "customer_id": "google:10987654321", "provider": "google", "name": "채준배",
+        "email": "jurinwiz@gmail.com", "dongs": ["하안동"], "cats": ["health"], "groups": [],
+        "pins": {"cat": ["health"], "og": []}, "favs": [first], "pass_used": {},
+        "recent": [first], "mymode": "cust", "owner_place": "",
+        "updated_at": "2026-12-14 01:00", "created_at": "2026-12-13 22:00",
+    }
+    before = len(cust_posts())
+    await pg.goto(URL, wait_until="load")
+    await wait_map(pg)
+    await pg.wait_for_timeout(2200)
+    my = await pg.evaluate("window.__ISSULJIDO_APP__.my()")
+    ok("병합: 시트 관심 동네가 더해짐", "하안동" in my["dongs"], my["dongs"])
+    ok("병합: 시트 관심 분야가 더해짐", "health" in my["cats"], my["cats"])
+    ok("병합: 시트 칩 고정 반영", (await pg.evaluate("window.__ISSULJIDO_APP__.pins()"))["cat"] == ["health"],
+       await pg.evaluate("window.__ISSULJIDO_APP__.pins()"))
+    merged = cust_posts()[before:]
+    ok("병합: 병합 결과를 다시 시트로", bool(merged) and "하안동" in merged[-1]["payload"]["dongs"],
+       merged[-1]["payload"]["dongs"] if merged else None)
+
+    # ---------- 4) 고객이 바꾸면 600ms 모아서 저장 ----------
+    await pg.evaluate("window.__ISSULJIDO_APP__.tab('ongage')")
+    await pg.wait_for_timeout(700)
+    if await pg.locator("#listTabShops").count():
+        await pg.click("#listTabShops")
+        await pg.wait_for_timeout(400)
+    n0 = len(cust_posts())
+    await pg.locator(".pcard [data-fav]").nth(1).click()
+    await pg.wait_for_timeout(250)
+    ok("저장: 바뀐 직후에는 보내지 않고 모음", len(cust_posts()) == n0, types()[-3:])
+    await pg.wait_for_timeout(1100)
+    ok("저장: 찜을 바꾸면 고객정보를 저장", len(cust_posts()) == n0 + 1, types()[-3:])
+    favs_now = await pg.evaluate("window.__ISSULJIDO_APP__.favs()")
+    last_post = cust_posts()[-1]["payload"] if cust_posts() else {}
+    ok("저장: 저장한 내용 = 지금 찜 목록", last_post.get("favs") == favs_now, (favs_now, last_post.get("favs")))
+
+    # ---------- 5) 시트가 아직 customer 를 모를 때 — 멈추지 않고 안내만 ----------
+    async def unknown(route):
+        if route.request.method == "POST":
+            body = json.dumps({"ok": False, "error": "unknown type: customer"})
+        else:
+            body = json.dumps({"ok": True, "customer": None, "error": "unknown type: customer"})
+        await route.fulfill(status=200, body=body,
+                            headers={"Access-Control-Allow-Origin": "*", "Content-Type": "application/json"})
+
+    await ctx.unroute("https://script.google.com/**")
+    await ctx.route("https://script.google.com/**", unknown)
+    await pg.locator(".pcard [data-fav]").nth(2).click()
+    await pg.wait_for_timeout(1400)
+    await pg.evaluate("window.__ISSULJIDO_APP__.tab('my')")
+    await pg.wait_for_timeout(500)
+    ok("준비대기: 시트가 customer 를 모르면 안내", "시트 연동 준비 대기" in await pg.locator("#custSync").inner_text(),
+       await pg.locator("#custSync").inner_text())
+    ok("준비대기: 정확한 안내문", "브라우저에 저장됨" in await pg.locator("#custSyncNote").inner_text(),
+       await pg.locator("#custSyncNote").inner_text())
+    ok("준비대기: 화면은 계속 동작(찜 3곳)", len(await pg.evaluate("window.__ISSULJIDO_APP__.favs()")) == 3,
+       await pg.evaluate("window.__ISSULJIDO_APP__.favs()"))
+    ok("준비대기: 로그인 상태 유지", await pg.locator("#loginIn").is_visible())
+
+    # ---------- 6) 로그아웃 → 카카오 로그인(SDK) ----------
+    await ctx.unroute("https://script.google.com/**")
+    await ctx.route("https://script.google.com/**", sheet)
+    state["customer"] = None
+
+    async def kakao_sdk(route):
+        body = """
+          window.Kakao = {
+            _inited: false,
+            isInitialized: function () { return this._inited; },
+            init: function (k) { this.key = k; this._inited = true; },
+            Auth: { login: function (o) { setTimeout(function () { o.success({}); }, 20); return null; } },
+            API: { request: function (o) { o.success({ id: 555000111, kakao_account: {
+              email: 'kakao@example.com', profile: { nickname: '광명이웃' } } }); } }
+          };
+        """
+        await route.fulfill(status=200, body=body,
+                            headers={"Content-Type": "application/javascript", "Access-Control-Allow-Origin": "*"})
+
+    await ctx.route("https://t1.kakaocdn.net/**", kakao_sdk)
+    await pg.evaluate("window.__ISSULJIDO_APP__.auth.logout()")
+    await pg.wait_for_timeout(400)
+    ok("로그아웃: 로그인 버튼으로 돌아감", await pg.locator("#loginOut").is_visible()
+       and await pg.locator("#loginIn").is_hidden()
+       and await pg.evaluate("localStorage.getItem('issuljido.auth.v1')") is None)
+    await pg.click("#btnKakao")
+    await pg.wait_for_timeout(2200)
+    kwho = await pg.evaluate("window.__ISSULJIDO_APP__.auth.get()")
+    ok("카카오: 회원번호로 로그인", (kwho or {}).get("customer_id") == "kakao:555000111", kwho)
+    ok("카카오: 배지·닉네임", "카카오" in await pg.locator("#authBadge").inner_text()
+       and "광명이웃" in await pg.locator("#authName").inner_text(),
+       (await pg.locator("#authBadge").inner_text(), await pg.locator("#authName").inner_text()))
+    kposts = [p for p in cust_posts() if p["payload"].get("customer_id") == "kakao:555000111"]
+    ok("카카오: 고객정보를 시트로 저장", bool(kposts) and kposts[-1]["payload"].get("provider") == "kakao",
+       kposts[-1]["payload"] if kposts else None)
+    ok("카카오: 이 브라우저 기록이 그대로 올라감", bool(kposts) and len(kposts[-1]["payload"]["favs"]) == 3,
+       kposts[-1]["payload"]["favs"] if kposts else None)
+
+    ok("동기화: 콘솔 페이지오류 없음", not errs, errs[:2])
+    await pg.screenshot(path=f"{SHOT}/shot-customer-login.png", full_page=False)
+    await ctx.close()
+
+
 SURVEY_CASES = [
     {
         "file": "survey.html", "qid": "상점주설문", "label": "상점주 설문",
@@ -1498,6 +1720,8 @@ async def main():
             await run_adapter(b)
         if want("forms"):
             await run_forms(b)
+        if want("customer"):
+            await run_customer(b)
         if want("surveys"):
             await run_surveys(b)
         if want("mobile"):
