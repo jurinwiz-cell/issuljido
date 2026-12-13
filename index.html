@@ -3480,17 +3480,40 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     clearTimeout(GM.timer);
     GM.timer = setTimeout(function () { if (MAP.mode === 'kakao') paintGmoney(); }, 80);
   }
+  /* 카카오 지도 DOM 크기(버전에 따라 getSize 가 없어 컨테이너에서 읽는다). */
+  function gmMapBox(map) {
+    var el = null;
+    try { el = map.getContainer ? map.getContainer() : (map.getNode ? map.getNode() : null); } catch (e) {}
+    var w = el ? el.clientWidth : 0, h = el ? el.clientHeight : 0;
+    if (!w || !h) { w = window.innerWidth; h = window.innerHeight; }
+    return { w: w, h: h };
+  }
+  /* 지도 컨테이너 기준 픽셀 좌표. containerPointFromCoords 가 없으면 중심점 기준으로 환산한다. */
+  function gmContainerPoint(map, proj, ll, W, H) {
+    try {
+      if (proj.containerPointFromCoords) {
+        var cp = proj.containerPointFromCoords(ll);
+        if (cp && isFinite(cp.x) && isFinite(cp.y)) return cp;
+      }
+    } catch (e) {}
+    try {
+      var c0 = proj.pointFromCoords(map.getCenter()), p1 = proj.pointFromCoords(ll);
+      return { x: p1.x - c0.x + W / 2, y: p1.y - c0.y + H / 2 };
+    } catch (e2) { return { x: 0, y: 0 }; }
+  }
+
   function gmKakaoRender() {
     var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
     gmKakaoClear();
     GM.count = 0; GM.clusters = 0; GM.pins = 0;
     if (!(MAP.mode === 'kakao' && MAP.map) || !GM.loaded) return;
-    var map = MAP.map, proj = map.getProjection(), sz = map.getSize();
-    var W = sz.width, H = sz.height, bounds = map.getBounds(), level = map.getLevel();
+    try {
+    var map = MAP.map, proj = map.getProjection(), box = gmMapBox(map);
+    var W = box.w, H = box.h, bounds = map.getBounds(), level = map.getLevel();
     var items = [];
     gmKakaoPoints().forEach(function (q) {
       if (!bounds.contain(q.ll)) return;
-      var cp = proj.containerPointFromCoords(q.ll);
+      var cp = gmContainerPoint(map, proj, q.ll, W, H);
       if (cp.x < -100 || cp.x > W + 100 || cp.y < -100 || cp.y > H + 100) return;
       items.push({ x: cp.x, y: cp.y, lat: q.lat, lng: q.lng, p: q.p });
     });
@@ -3529,6 +3552,10 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       }
     });
     GM.count = groups.length;
+    GM.err = null;
+    } catch (e) {
+      GM.err = String((e && e.message) || e);
+    }
     GM.ms = Math.round(((window.performance && performance.now) ? performance.now() : Date.now()) - t0);
   }
 
