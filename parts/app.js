@@ -381,7 +381,7 @@
   var STATE = {
     mode: 'ongage', cat: 'all', dong: '', sub: '', sort: 'category', q: '', page: 1, sel: null,
     ogGroup: '', ogDong: '', ogQ: '', ogPage: 1, mine: false,
-    openOnly: false, ogStory: false, ogVerified: false, gmoney: false, shops: false,
+    openOnly: false, ogStory: false, ogVerified: false, gmoney: false, shops: false, duty: false,
     chipSort: lsGet(CHIPKEY, 'react')
   };
   var PAGE = 40;
@@ -443,6 +443,29 @@
   function mineConfigured() { return !!(MY.dongs.length || MY.cats.length || MY.groups.length); }
   function mineOk(p) { return !STATE.mine || !mineConfigured() || interestMatch(p); }
 
+
+  /* 주말·야간 당번약국 — 공공데이터(국립중앙의료원 E-Gen 신고 시간, 2026-12-08 기준)에서
+     평일 밤 10시 이후까지 열고 토요일 영업이 확인되는 광명 약국. 지도 데이터에 있는 11곳만 표시한다.
+     공식 날짜별 당번 지정이 아니므로 방문 전 전화 확인 안내를 함께 보여 준다. */
+  var DUTY_PHARM = {
+    'k13554827': '공공심야약국 · 밤 10시~새벽 1시 · 토·일·공휴일 영업',
+    'k1882830091': '밤 11시까지 · 토·일·공휴일 영업',
+    'k8092003': '밤 11시까지 · 토·일·공휴일 영업',
+    'k9540272': '밤 11시까지 · 토·일·공휴일 영업',
+    'k9674862': '밤 10시까지 · 토·일·공휴일 영업',
+    'k10197699': '밤 10시까지 · 토요일 영업',
+    'k16450424': '밤 10시까지 · 토요일 영업',
+    'k1795028185': '금요일 밤 10시까지 · 토·일·공휴일 영업',
+    'k10560648': '밤 10시까지 · 토요일 영업',
+    'k16540093': '밤 10시까지 · 토요일 영업',
+    'k16798507': '밤 10시까지 · 토요일 영업'
+  };
+  function dutyInfo(p) { return DUTY_PHARM[p.id] || ''; }
+  function dutyBadge(p) {
+    var d = dutyInfo(p);
+    return d ? '<span class="badge duty" title="주말·야간 영업 약국 (공공데이터 기준, 방문 전 전화 확인) · ' + esc(d) + '">🌙 주말·야간 당번약국</span>' : '';
+  }
+
   function filtered() {
     if (STATE.mode === 'ongage') {
       var ot = tokens(STATE.ogQ);
@@ -468,6 +491,7 @@
       if (STATE.dong && p.dong !== STATE.dong) return false;
       if (STATE.sub && p.sub_category !== STATE.sub) return false;
       if (STATE.openOnly && !p.opened_at) return false;
+      if (STATE.duty && !dutyInfo(p)) return false;
       if (!mineOk(p)) return false;
       if (toks.length) {
         for (var i = 0; i < toks.length; i++) { if (p.__hay.indexOf(toks[i]) < 0) return false; }
@@ -658,6 +682,7 @@
     if (p.gmoney) top += '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>';
     else if (p.gmoney_ambiguous) top += '<span class="badge gmoney-q" title="광명사랑화폐 가맹점으로 보이지만 확인이 필요합니다">💳 확인 필요</span>';
     if (passOf(p.id)) top += '<span class="badge pass" title="온가게 패스 혜택">🎟️ 온가게 패스</span>';
+    top += dutyBadge(p);
     if (p.og && p.og.mark) {
       pGroups(p).slice(0, 2).forEach(function (g) {
         top += '<span class="og-grp"><i style="background:' + groupColor(g) + '"></i>' + esc(g) + '</span>';
@@ -1449,7 +1474,7 @@
       (og && !og.mark ? '<span class="badge ogc">온가게 후보</span>' : '') +
       (p.gmoney ? '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>' : '') +
       (!p.gmoney && p.gmoney_ambiguous ? '<span class="badge gmoney-q" title="광명사랑화폐 가맹점으로 보이지만 확인이 필요합니다">💳 확인 필요</span>' : '') +
-      '';
+      dutyBadge(p) + '';
     $('#mTitle').textContent = p.name;
     $('#mSub').innerHTML = '<span>' + esc(p.dong || '동 미확인') + '</span><span>' + esc(p.address || '주소 미확인') + '</span>';
 
@@ -1459,6 +1484,7 @@
       '<dt>주소</dt><dd>' + esc(p.address || '미확인') + '</dd>' +
       '<dt>개업일</dt><dd>' + (p.opened_at ? esc(p.opened_at.replace(/-/g, '.').replace(/\.(\d{2})$/, function (m, x) { return ' ' + x; })) + ' <span class="muted">(인허가일)</span>' : '<span class="muted">미확인 — 제보로 채울 수 있어요</span>') + '</dd>' +
       '<dt>전화</dt><dd>' + (p.phone ? '<a class="tel-link" href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">📞 ' + esc(p.phone) + '</a>' : '<span class="muted">미확인</span>') + '</dd>' +
+      (dutyInfo(p) ? '<dt>주말·야간 영업</dt><dd><b>주말·야간 당번약국</b> <span class="muted">· ' + esc(dutyInfo(p)) + ' (공공데이터 기준, 방문 전 전화로 확인해 주세요)</span></dd>' : '') +
       (p.gmoney ? '<dt>광명사랑화폐</dt><dd><b>가맹점</b>' + (p.gmoney_type ? ' <span class="muted">· ' + esc(p.gmoney_type) + '</span>' : '') + (GMD.stdDate ? ' <span class="muted">(' + esc(GMD.stdDate) + ' 기준)</span>' : (GMD.collected ? ' <span class="muted">(' + esc(GMD.collected) + ' 수집)</span>' : '')) + '</dd>' : '') +
       (!p.gmoney && p.gmoney_ambiguous ? '<dt>광명사랑화폐</dt><dd><b style="color:#8A6512">확인 필요</b>' + (p.gmoney_note ? ' <span class="muted">· ' + esc(p.gmoney_note) + '</span>' : '') + '</dd>' : '') +
       '</dl>';
@@ -2017,6 +2043,18 @@
     toast(STATE.mine ? '내 맞춤 추천을 켰습니다. 관심 조건에 맞는 곳만 보입니다.' : '내 맞춤 추천을 껐습니다.');
   }
 
+  function syncDutyBtn() {
+    var b = $('#dutyBtn');
+    if (b) b.setAttribute('aria-pressed', String(STATE.duty));
+  }
+  function toggleDuty() {
+    STATE.duty = !STATE.duty;
+    if (STATE.duty) { STATE.cat = 'health'; STATE.sub = '약국'; }
+    syncDutyBtn();
+    apply({});
+    toast(STATE.duty ? '주말·야간 당번약국 11곳만 보여 드립니다. 방문 전 전화로 확인해 주세요.' : '당번약국만 보기를 껐습니다.');
+  }
+
   function myExportData() {
     var d = { app: 'issuljido', version: 2, exported: nowText() };
     Object.keys(ALLKEYS).forEach(function (k) {
@@ -2225,6 +2263,8 @@
     var css = $('#catSortSel'); if (css) css.addEventListener('change', function (e) { setChipSort(e.target.value); });
     var ocss = $('#ogCatSortSel'); if (ocss) ocss.addEventListener('change', function (e) { setChipSort(e.target.value); });
     var mb = $('#mineBtn'); if (mb) mb.addEventListener('click', toggleMine);
+    var db = $('#dutyBtn'); if (db) db.addEventListener('click', toggleDuty);
+    $$('[data-duty-jump]').forEach(function (b) { b.addEventListener('click', function () { switchTab('map'); if (!STATE.duty) toggleDuty(); }); });
     var mbo = $('#mineBtnOg'); if (mbo) mbo.addEventListener('click', toggleMine);
     ['#gmoneyBtn', '#gmoneyBtnOg'].forEach(function (s) {
       var b = $(s);
@@ -2245,7 +2285,7 @@
     $('#sortSel').addEventListener('change', function (e) { STATE.sort = e.target.value; STATE.page = 1; renderList(); });
     $('#resetBtn').addEventListener('click', function () {
       $('#q').value = ''; $('#qClear').classList.remove('on');
-      apply({ cat: 'all', dong: '', sub: '', sort: 'category', q: '', openOnly: false, shops: false });
+      apply({ cat: 'all', dong: '', sub: '', sort: 'category', q: '', openOnly: false, shops: false, duty: false }); syncDutyBtn();
       $('#sortSel').value = 'category';
     });
     $('#ogResetBtn').addEventListener('click', function () {

@@ -484,6 +484,12 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 .badge.ogc{background:#FBF1E8;color:#8A4A22;border:1px solid #F2DFCD}
 /* 광명사랑화폐 가맹점 */
 .badge.gmoney{background:#FFF2E2;color:#A8401B;border:1px solid #F3C89B;letter-spacing:-.02em}
+.badge.duty{background:#E3F1EA;color:#0F6B43;border:1px solid #B9DCC8;letter-spacing:-.02em}
+.chip-duty[aria-pressed="true"]{background:#2E7D5B;border-color:#2E7D5B;color:#fff;box-shadow:0 4px 10px rgba(46,125,91,.25)}
+.chip-duty[aria-pressed="true"] .n{color:rgba(255,255,255,.85)}
+.kind-slogan{margin-top:10px;font-size:16px;font-weight:800;letter-spacing:-.02em;color:#8C3B12}
+.kind-list{margin:6px 0 10px;padding-left:18px;font-size:13.5px;line-height:1.65;color:var(--ink-2)}
+.ex-illu{position:absolute;inset:0;width:100%;height:100%}
 .badge.gmoney-q{background:#FFFBEC;color:#8A6512;border:1px dashed #E3C877;letter-spacing:-.02em}
 .chip-gmoney{align-self:center;border-color:#F3C89B;color:#A8401B;background:#FFF6EC}
 .chip-gmoney[aria-pressed="true"]{background:#A83A0A;border-color:#A83A0A;color:#fff;box-shadow:0 4px 10px rgba(194,65,12,.24)}
@@ -1776,6 +1782,7 @@ window.__KAKAO_READY__ = false;
           <option value="base">칩: 기본순</option>
         </select></label>
         <button class="chip chip-mine" id="mineBtn" type="button" aria-pressed="false">❤️ 내 맞춤</button>
+        <button class="chip chip-duty" id="dutyBtn" type="button" aria-pressed="false" title="공공데이터 기준 밤 10시 이후·주말 영업이 확인되는 약국만 보기">🌙 주말·야간 당번약국 <span class="n">11</span></button>
         <button class="chip chip-shops" id="shopsBtn" type="button" aria-pressed="false" title="일반 동네가게(🏪)까지 함께 봅니다. 기본은 꺼져 있습니다.">🏪 생활가게 함께 보기</button>
         <button class="chip chip-gmoney" id="gmoneyBtn" type="button" aria-pressed="false" hidden>💳 광명사랑화폐 가맹점 <span class="n">0</span></button>
         <span class="sp"></span>
@@ -1919,6 +1926,10 @@ window.__KAKAO_READY__ = false;
         <span class="si-kicker">📖 온가게 이야기 · 오늘 소식</span>
         <h2>왜 이 일을 시작했는지, 오늘은 무슨 일이 있는지</h2>
         <p>가게 주인이 직접 들려주는 세 문항과 그날그날의 소식을 한자리에 모았습니다. 스크롤을 내리지 않아도 이 화면에서 바로 읽고, 바로 남길 수 있습니다.</p>
+      <p class="kind-slogan">급할 때, 도움이 필요할 때, 도움이 되고 싶을 때 찾는 착한 지도</p>
+      <ul class="kind-list"><li>갑자기 아플 때 응급실, 약국 쉽게 찾게 해주세요.</li><li>집을 비워야 하는데 반려동물이 걱정될 때 믿고 맡길 곳 추천해주세요.</li></ul>
+      <button class="btn btn-primary btn-sm" type="button" data-duty-jump>🌙 주말·야간 당번약국 찾기</button>
+
       </div>
       <div class="si-r">
         <button class="btn btn-ghost btn-sm" type="button" data-jump-news>📣 오늘 소식 보기</button>
@@ -1952,7 +1963,7 @@ window.__KAKAO_READY__ = false;
           </div>
           <div class="story-guide" id="ogStoryGuide">
             <p class="sg-t">이야기가 모이면 이렇게 카드로 보입니다 <span class="sg-min">예시</span></p>
-            <p class="sg-note">아래 다섯 장은 모습을 보여 주는 예시이고 실제 가게가 아닙니다. 그림은 예시를 위해 AI로 만든 그림입니다.</p>
+            <p class="sg-note">아래 여섯 장은 모습을 보여 주는 예시이고 실제 가게가 아닙니다. 그림은 예시를 위해 AI로 만든 그림입니다.</p>
             <article class="ex-card" data-ex-card="0">
               <figure class="ex-ph" style="background:linear-gradient(135deg,#FFF1DE 0,#F6C6A5 100%)">
                 <span class="ex-tag">예시</span>
@@ -2023,10 +2034,25 @@ window.__KAKAO_READY__ = false;
                 <p class="ex-k">주민에게 전하는 한마디</p><p class="ex-p">아침 빵 냄새가 나면 문을 연 거예요. 들러 주세요.</p>
               </div>
             </article>
+
+            <article class="ex-card" data-ex-card="5" hidden>
+              <figure class="ex-ph" style="background:linear-gradient(135deg,#E7F0E9 0,#BFD8C6 100%)">
+                <span class="ex-tag">예시</span>
+                <svg class="ex-illu" viewBox="0 0 320 160" role="img" aria-label="밤에 불 켜진 약국 그림"><rect x="70" y="45" width="180" height="95" rx="10" fill="#FFFDF6"/><rect x="70" y="45" width="180" height="26" rx="10" fill="#2E7D5B"/><path d="M150 56h20v8h8v14h-8v8h-20v-8h-8V64h8z" fill="#fff"/><rect x="92" y="92" width="52" height="48" rx="5" fill="#FFE3A8"/><rect x="176" y="92" width="52" height="48" rx="5" fill="#DFF0E4"/><circle cx="272" cy="34" r="15" fill="#F6C453"/><path d="M278 22a15 15 0 1 0 8 24 12 12 0 0 1-8-24z" fill="#E7F0E9"/><text x="160" y="66" text-anchor="middle" font-size="13" font-weight="800" fill="#fff"></text></svg>
+                <figcaption>주말 밤, 불 켜진 약국 · 예시를 위해 만든 그림입니다</figcaption>
+              </figure>
+              <div class="ex-body">
+                <p class="ex-quote">“급할 때, 도움이 필요할 때, 도움이 되고 싶을 때 찾는 착한 지도”</p>
+                <p class="ex-meta">○○약국 · 건강 · 주말·야간 당번약국 예시</p>
+                <p class="ex-k">이 일을 시작한 계기</p><p class="ex-p">일요일 밤, 아이가 갑자기 열이 올라 집 주변 약국을 다급하게 찾던 이웃을 봤습니다. 주말과 야간에도 문을 여는 약국이 어디인지 한눈에 보이면 좋겠다고 생각했습니다.</p>
+                <p class="ex-k">이루고 싶은 가치</p><p class="ex-p">갑자기 아플 때 응급실과 약국을 쉽게 찾게 해드리고 싶습니다. 집을 비워야 하는데 반려동물이 걱정될 때도 믿고 맡길 곳을 추천받을 수 있는 지도이면 좋겠습니다.</p>
+                <p class="ex-k">주민에게 전하는 한마디</p><p class="ex-p">주말·야간에 급하시면 지도에서 당번약국부터 확인해 주세요. 방문 전 전화 한 통이면 더 정확합니다.</p>
+              </div>
+            </article>
             <div class="ex-pager">
               <button type="button" class="ex-nav" id="exPrev" aria-label="이전 예시 이야기">← 이전</button>
-              <span class="ex-dots"><button type="button" class="ex-dot is-on" data-ex-dot="0" aria-label="1번째 예시 이야기 보기"></button><button type="button" class="ex-dot" data-ex-dot="1" aria-label="2번째 예시 이야기 보기"></button><button type="button" class="ex-dot" data-ex-dot="2" aria-label="3번째 예시 이야기 보기"></button><button type="button" class="ex-dot" data-ex-dot="3" aria-label="4번째 예시 이야기 보기"></button><button type="button" class="ex-dot" data-ex-dot="4" aria-label="5번째 예시 이야기 보기"></button></span>
-              <span class="ex-count" id="exCount">1 / 5</span>
+              <span class="ex-dots"><button type="button" class="ex-dot is-on" data-ex-dot="0" aria-label="1번째 예시 이야기 보기"></button><button type="button" class="ex-dot" data-ex-dot="1" aria-label="2번째 예시 이야기 보기"></button><button type="button" class="ex-dot" data-ex-dot="2" aria-label="3번째 예시 이야기 보기"></button><button type="button" class="ex-dot" data-ex-dot="3" aria-label="4번째 예시 이야기 보기"></button><button type="button" class="ex-dot" data-ex-dot="4" aria-label="5번째 예시 이야기 보기"></button><button type="button" class="ex-dot" data-ex-dot="5" aria-label="6번째 예시 이야기 보기"></button></span>
+              <span class="ex-count" id="exCount">1 / 6</span>
               <button type="button" class="ex-nav" id="exNext" aria-label="다음 예시 이야기">다음 →</button>
             </div>
           </div>
@@ -2985,7 +3011,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
   var STATE = {
     mode: 'ongage', cat: 'all', dong: '', sub: '', sort: 'category', q: '', page: 1, sel: null,
     ogGroup: '', ogDong: '', ogQ: '', ogPage: 1, mine: false,
-    openOnly: false, ogStory: false, ogVerified: false, gmoney: false, shops: false,
+    openOnly: false, ogStory: false, ogVerified: false, gmoney: false, shops: false, duty: false,
     chipSort: lsGet(CHIPKEY, 'react')
   };
   var PAGE = 40;
@@ -3047,6 +3073,29 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
   function mineConfigured() { return !!(MY.dongs.length || MY.cats.length || MY.groups.length); }
   function mineOk(p) { return !STATE.mine || !mineConfigured() || interestMatch(p); }
 
+
+  /* 주말·야간 당번약국 — 공공데이터(국립중앙의료원 E-Gen 신고 시간, 2026-12-08 기준)에서
+     평일 밤 10시 이후까지 열고 토요일 영업이 확인되는 광명 약국. 지도 데이터에 있는 11곳만 표시한다.
+     공식 날짜별 당번 지정이 아니므로 방문 전 전화 확인 안내를 함께 보여 준다. */
+  var DUTY_PHARM = {
+    'k13554827': '공공심야약국 · 밤 10시~새벽 1시 · 토·일·공휴일 영업',
+    'k1882830091': '밤 11시까지 · 토·일·공휴일 영업',
+    'k8092003': '밤 11시까지 · 토·일·공휴일 영업',
+    'k9540272': '밤 11시까지 · 토·일·공휴일 영업',
+    'k9674862': '밤 10시까지 · 토·일·공휴일 영업',
+    'k10197699': '밤 10시까지 · 토요일 영업',
+    'k16450424': '밤 10시까지 · 토요일 영업',
+    'k1795028185': '금요일 밤 10시까지 · 토·일·공휴일 영업',
+    'k10560648': '밤 10시까지 · 토요일 영업',
+    'k16540093': '밤 10시까지 · 토요일 영업',
+    'k16798507': '밤 10시까지 · 토요일 영업'
+  };
+  function dutyInfo(p) { return DUTY_PHARM[p.id] || ''; }
+  function dutyBadge(p) {
+    var d = dutyInfo(p);
+    return d ? '<span class="badge duty" title="주말·야간 영업 약국 (공공데이터 기준, 방문 전 전화 확인) · ' + esc(d) + '">🌙 주말·야간 당번약국</span>' : '';
+  }
+
   function filtered() {
     if (STATE.mode === 'ongage') {
       var ot = tokens(STATE.ogQ);
@@ -3072,6 +3121,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       if (STATE.dong && p.dong !== STATE.dong) return false;
       if (STATE.sub && p.sub_category !== STATE.sub) return false;
       if (STATE.openOnly && !p.opened_at) return false;
+      if (STATE.duty && !dutyInfo(p)) return false;
       if (!mineOk(p)) return false;
       if (toks.length) {
         for (var i = 0; i < toks.length; i++) { if (p.__hay.indexOf(toks[i]) < 0) return false; }
@@ -3262,6 +3312,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     if (p.gmoney) top += '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>';
     else if (p.gmoney_ambiguous) top += '<span class="badge gmoney-q" title="광명사랑화폐 가맹점으로 보이지만 확인이 필요합니다">💳 확인 필요</span>';
     if (passOf(p.id)) top += '<span class="badge pass" title="온가게 패스 혜택">🎟️ 온가게 패스</span>';
+    top += dutyBadge(p);
     if (p.og && p.og.mark) {
       pGroups(p).slice(0, 2).forEach(function (g) {
         top += '<span class="og-grp"><i style="background:' + groupColor(g) + '"></i>' + esc(g) + '</span>';
@@ -4053,7 +4104,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       (og && !og.mark ? '<span class="badge ogc">온가게 후보</span>' : '') +
       (p.gmoney ? '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>' : '') +
       (!p.gmoney && p.gmoney_ambiguous ? '<span class="badge gmoney-q" title="광명사랑화폐 가맹점으로 보이지만 확인이 필요합니다">💳 확인 필요</span>' : '') +
-      '';
+      dutyBadge(p) + '';
     $('#mTitle').textContent = p.name;
     $('#mSub').innerHTML = '<span>' + esc(p.dong || '동 미확인') + '</span><span>' + esc(p.address || '주소 미확인') + '</span>';
 
@@ -4063,6 +4114,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       '<dt>주소</dt><dd>' + esc(p.address || '미확인') + '</dd>' +
       '<dt>개업일</dt><dd>' + (p.opened_at ? esc(p.opened_at.replace(/-/g, '.').replace(/\.(\d{2})$/, function (m, x) { return ' ' + x; })) + ' <span class="muted">(인허가일)</span>' : '<span class="muted">미확인 — 제보로 채울 수 있어요</span>') + '</dd>' +
       '<dt>전화</dt><dd>' + (p.phone ? '<a class="tel-link" href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">📞 ' + esc(p.phone) + '</a>' : '<span class="muted">미확인</span>') + '</dd>' +
+      (dutyInfo(p) ? '<dt>주말·야간 영업</dt><dd><b>주말·야간 당번약국</b> <span class="muted">· ' + esc(dutyInfo(p)) + ' (공공데이터 기준, 방문 전 전화로 확인해 주세요)</span></dd>' : '') +
       (p.gmoney ? '<dt>광명사랑화폐</dt><dd><b>가맹점</b>' + (p.gmoney_type ? ' <span class="muted">· ' + esc(p.gmoney_type) + '</span>' : '') + (GMD.stdDate ? ' <span class="muted">(' + esc(GMD.stdDate) + ' 기준)</span>' : (GMD.collected ? ' <span class="muted">(' + esc(GMD.collected) + ' 수집)</span>' : '')) + '</dd>' : '') +
       (!p.gmoney && p.gmoney_ambiguous ? '<dt>광명사랑화폐</dt><dd><b style="color:#8A6512">확인 필요</b>' + (p.gmoney_note ? ' <span class="muted">· ' + esc(p.gmoney_note) + '</span>' : '') + '</dd>' : '') +
       '</dl>';
@@ -4621,6 +4673,18 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     toast(STATE.mine ? '내 맞춤 추천을 켰습니다. 관심 조건에 맞는 곳만 보입니다.' : '내 맞춤 추천을 껐습니다.');
   }
 
+  function syncDutyBtn() {
+    var b = $('#dutyBtn');
+    if (b) b.setAttribute('aria-pressed', String(STATE.duty));
+  }
+  function toggleDuty() {
+    STATE.duty = !STATE.duty;
+    if (STATE.duty) { STATE.cat = 'health'; STATE.sub = '약국'; }
+    syncDutyBtn();
+    apply({});
+    toast(STATE.duty ? '주말·야간 당번약국 11곳만 보여 드립니다. 방문 전 전화로 확인해 주세요.' : '당번약국만 보기를 껐습니다.');
+  }
+
   function myExportData() {
     var d = { app: 'issuljido', version: 2, exported: nowText() };
     Object.keys(ALLKEYS).forEach(function (k) {
@@ -4829,6 +4893,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     var css = $('#catSortSel'); if (css) css.addEventListener('change', function (e) { setChipSort(e.target.value); });
     var ocss = $('#ogCatSortSel'); if (ocss) ocss.addEventListener('change', function (e) { setChipSort(e.target.value); });
     var mb = $('#mineBtn'); if (mb) mb.addEventListener('click', toggleMine);
+    var db = $('#dutyBtn'); if (db) db.addEventListener('click', toggleDuty);
+    $$('[data-duty-jump]').forEach(function (b) { b.addEventListener('click', function () { switchTab('map'); if (!STATE.duty) toggleDuty(); }); });
     var mbo = $('#mineBtnOg'); if (mbo) mbo.addEventListener('click', toggleMine);
     ['#gmoneyBtn', '#gmoneyBtnOg'].forEach(function (s) {
       var b = $(s);
@@ -4849,7 +4915,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     $('#sortSel').addEventListener('change', function (e) { STATE.sort = e.target.value; STATE.page = 1; renderList(); });
     $('#resetBtn').addEventListener('click', function () {
       $('#q').value = ''; $('#qClear').classList.remove('on');
-      apply({ cat: 'all', dong: '', sub: '', sort: 'category', q: '', openOnly: false, shops: false });
+      apply({ cat: 'all', dong: '', sub: '', sort: 'category', q: '', openOnly: false, shops: false, duty: false }); syncDutyBtn();
       $('#sortSel').value = 'category';
     });
     $('#ogResetBtn').addEventListener('click', function () {
