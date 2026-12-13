@@ -1648,7 +1648,7 @@ window.__KAKAO_READY__ = false;
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.8"/><path d="M4.8 20c.7-3.7 3.6-5.7 7.2-5.7s6.5 2 7.2 5.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span class="lbl">마이페이지</span>
       </button>
-      <a class="icon-btn" id="surveyLink" href="survey.html">상점주 설문 ↗</a>
+      <a class="icon-btn" id="surveyLink" href="survey.html" hidden style="display:none">상점주 설문 ↗</a>
       <button class="icon-btn gift" id="hdGift" type="button" title="설문 참여자 20명 기프티콘 추첨 안내">
         <span aria-hidden="true">🎁</span>
         <span class="gift-lbl">설문안내<span class="gift-sub">(기프티콘)</span></span>
@@ -2180,18 +2180,40 @@ window.__KAKAO_READY__ = false;
         </div>
       </div>
 
-      <div class="card og-card sign-card">
+      <div class="card og-card ask-story-card">
         <div class="og-card-h">
-          <h3>온가게 안내판·QR 신청 <span class="cnt" id="signCnt">0</span></h3>
-          <span class="sp"></span>
-          <button class="btn btn-primary btn-sm" type="button" data-sign-open>🏷️ 신청서 열기</button>
+          <h3>우리 가게 이야기 들려주기 <span class="sub">(사장님·담당자)</span></h3>
         </div>
-        <p class="og-card-sub">우리 가게에도 <b>‘서로 안은 미소’</b>를 걸어주세요. 공식 안내판의 QR을 찍으면 가게 이야기와 오늘 소식을 바로 볼 수 있습니다. <b>양면 영업안내판 · 자석보드 · QR 스티커</b> 가운데 골라 드립니다.</p>
-        <div class="sign-logo-row">
-          <img src="assets/ongage-qr-logo-v2.png" alt="온가게 공식 QR 로고 — 서로 안은 미소" width="72" height="72" loading="lazy">
-          <p class="mini-hint">QR을 찍으면 이 지도(<a href="https://jurinwiz-cell.github.io/issuljido/" target="_blank" rel="noopener">온가게 이쓸지도</a>)가 열립니다. 신청 뒤 담당자가 확인해 제작·전달합니다.</p>
-        </div>
-        <div class="sign-list" id="signList"></div>
+        <p class="og-card-sub">사장님 가게의 이야기를 온가게 맵에 실어 드립니다. 위 예시처럼 한두 줄씩만 적어 주세요. 2~3분이면 됩니다. 팀이 확인한 뒤 올립니다. 온가게 연대는 광명의 작은 가게들이 서로 손님을 반기고 함께 알리는 모임입니다.</p>
+        <form id="askStoryForm" novalidate>
+          <div class="field">
+            <label for="askStoryPlace">가게 이름 <span class="req">필 수</span></label>
+            <input id="askStoryPlace" type="text" maxlength="60" list="ogPlaceList" placeholder="예: ○○반찬 협동조합" autocomplete="off">
+          </div>
+          <div class="field" id="fAskStoryStart">
+            <label for="askStoryStart">이 일을 시작한 계기 <span class="req">필 수</span></label>
+            <textarea id="askStoryStart" maxlength="220" placeholder="예: 동네 경로당에서 봉사하다가 저녁을 거르시는 어르신이 많다는 걸 알았습니다."></textarea>
+            <span class="err">다섯 글자 이상 적어 주세요.</span>
+          </div>
+          <div class="field">
+            <label for="askStoryValue">가게에서 가장 소중히 여기는 것 <span class="muted">(선택)</span></label>
+            <textarea id="askStoryValue" maxlength="220" placeholder="예: 끼니를 거르는 이웃이 줄어드는 것이 우리의 성적표입니다." style="min-height:58px"></textarea>
+          </div>
+          <div class="field">
+            <label for="askStoryWord">주민에게 전하는 한마디 <span class="muted">(선택)</span></label>
+            <input id="askStoryWord" type="text" maxlength="80" placeholder="예: 퇴근길에 들러 주세요. 오늘 만든 반찬이 가장 맛있습니다." autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="askStoryTel">확인 연락처 <span class="muted" style="font-weight:600">(기프티콘 추첨 안내용 · 공개되지 않음)</span></label>
+            <input id="askStoryTel" type="text" maxlength="60" placeholder="전화번호 또는 이메일 (선택 · 추첨 응모를 원하시면 남겨 주세요)">
+            <p class="mini-hint">기프티콘 추첨 응모를 원하시는 분만 남겨 주세요. 적지 않아도 이야기는 그대로 접수됩니다.</p>
+          </div>
+          <label class="agree" id="askStoryAgreeWrap">
+            <input type="checkbox" id="askStoryAgree">
+            <span>위 이야기를 온가게에 공개하는 것과, 확인을 위해 이름과 연락처를 수집하는 것에 동의합니다. 연락처는 실증이 끝나면 지웁니다.</span>
+          </label>
+          <button class="btn btn-primary submit" type="submit">이야기 보내기</button>
+        </form>
       </div>
     </div>
   </section>
@@ -2417,8 +2439,8 @@ window.__KAKAO_READY__ = false;
       <p>출처: 카카오맵 로컬 · 광명시 공개데이터 · 해봄 사경단체 · 온가게 시안 데이터 · 이웃 제보. 장소 <span id="ftCount">0</span>곳 가운데 사경단체 <span id="ftOg">0</span>곳을 온가게로 싣고, <span id="ftOpen">0</span>곳은 개업일(인허가일)이 확인되었습니다. 주소가 확인되지 않은 곳은 동 대표 좌표로 표시합니다. 지도 저작권 © Kakao · © OpenStreetMap contributors.</p>
     </div>
     <div class="links">
-      <a href="survey.html">상점주 설문 ↗</a>
-      <a href="citizen-survey.html">시민 설문 ↗</a>
+      <a href="survey.html" hidden style="display:none">상점주 설문 ↗</a>
+      <a href="citizen-survey.html" hidden style="display:none">시민 설문 ↗</a>
       <button type="button" id="ftReset">저장된 제보 지우기</button>
     </div>
   </div>
@@ -2485,8 +2507,8 @@ window.__KAKAO_READY__ = false;
       <div class="gift-acts">
         <button class="btn btn-primary btn-sm" id="giftGoAsk" type="button">📝 의견·설문 참여하기</button>
         <button class="btn btn-ghost btn-sm" id="giftGoStory" type="button">📖 가게 이야기 남기기</button>
-        <a class="btn btn-ghost btn-sm" href="citizen-survey.html">🙋 시민 설문 ↗</a>
-        <a class="btn btn-ghost btn-sm" href="survey.html">🏪 상점주 설문 ↗</a>
+        <a class="btn btn-ghost btn-sm" href="citizen-survey.html" hidden style="display:none">🙋 시민 설문 ↗</a>
+        <a class="btn btn-ghost btn-sm" href="survey.html" hidden style="display:none">🏪 상점주 설문 ↗</a>
       </div>
     </div>
     <div class="mfoot">
@@ -5229,9 +5251,44 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       toast('가게 이야기를 보냈습니다. 확인하면 이 지도에 실립니다.');
     });
 
+    /* ---- 의견·설문: 가게 이야기 보내기(안내판 카드 자리) */
+    var askStoryForm = $('#askStoryForm');
+    if (askStoryForm) askStoryForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = $('#askStoryPlace').value.trim();
+      var start = $('#askStoryStart').value.trim();
+      var value = $('#askStoryValue').value.trim();
+      var word = $('#askStoryWord').value.trim();
+      var tel = $('#askStoryTel').value.trim();
+      var ok = start.length >= 5;
+      $('#fAskStoryStart').classList.toggle('invalid', !ok);
+      $('#askStoryAgreeWrap').classList.toggle('invalid', !$('#askStoryAgree').checked);
+      if (!name) { toast('가게 이름을 적어 주세요.'); try { $('#askStoryPlace').focus(); } catch (e2) {} return; }
+      if (!ok) { toast('이 일을 시작한 계기를 다섯 글자 이상 적어 주세요.'); return; }
+      if (!$('#askStoryAgree').checked) { toast('이야기를 싣는 데 동의해 주세요.'); return; }
+      var when = nowText();
+      var rec = { id: 't' + Date.now().toString(36), name: name, kind: '가게 이야기',
+        start: start, value: value, word: word, tel: tel, text: start, when: when };
+      lsSet(NKEY, getNews().concat([rec]));
+      STORE.save('news', { name: name, kind: '가게 이야기', start: start, value: value, word: word, tel: tel, when: when });
+      askStoryForm.reset();
+      $('#fAskStoryStart').classList.remove('invalid');
+      $('#askStoryAgreeWrap').classList.remove('invalid');
+      renderStories(); renderNews(); renderMyIfOpen();
+      toast('가게 이야기를 보냈습니다. 확인하면 이 지도에 실립니다.');
+    });
+
     /* ---- 설문안내(기프티콘) */
     var hdGift = $('#hdGift');
-    if (hdGift) hdGift.addEventListener('click', openGift);
+    if (hdGift) hdGift.addEventListener('click', function () {
+      switchTab('ask');
+      setTimeout(function () {
+        var el = $('#panel-ask') || $('#ogDrawNote');
+        if (!el) return;
+        var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 80;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }, 60);
+    });
     ['#giftClose', '#giftClose2', '#giftBd'].forEach(function (sel) {
       var b = $(sel);
       if (b) b.addEventListener('click', closeGift);

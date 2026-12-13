@@ -2647,9 +2647,44 @@
       toast('가게 이야기를 보냈습니다. 확인하면 이 지도에 실립니다.');
     });
 
+    /* ---- 의견·설문: 가게 이야기 보내기(안내판 카드 자리) */
+    var askStoryForm = $('#askStoryForm');
+    if (askStoryForm) askStoryForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = $('#askStoryPlace').value.trim();
+      var start = $('#askStoryStart').value.trim();
+      var value = $('#askStoryValue').value.trim();
+      var word = $('#askStoryWord').value.trim();
+      var tel = $('#askStoryTel').value.trim();
+      var ok = start.length >= 5;
+      $('#fAskStoryStart').classList.toggle('invalid', !ok);
+      $('#askStoryAgreeWrap').classList.toggle('invalid', !$('#askStoryAgree').checked);
+      if (!name) { toast('가게 이름을 적어 주세요.'); try { $('#askStoryPlace').focus(); } catch (e2) {} return; }
+      if (!ok) { toast('이 일을 시작한 계기를 다섯 글자 이상 적어 주세요.'); return; }
+      if (!$('#askStoryAgree').checked) { toast('이야기를 싣는 데 동의해 주세요.'); return; }
+      var when = nowText();
+      var rec = { id: 't' + Date.now().toString(36), name: name, kind: '가게 이야기',
+        start: start, value: value, word: word, tel: tel, text: start, when: when };
+      lsSet(NKEY, getNews().concat([rec]));
+      STORE.save('news', { name: name, kind: '가게 이야기', start: start, value: value, word: word, tel: tel, when: when });
+      askStoryForm.reset();
+      $('#fAskStoryStart').classList.remove('invalid');
+      $('#askStoryAgreeWrap').classList.remove('invalid');
+      renderStories(); renderNews(); renderMyIfOpen();
+      toast('가게 이야기를 보냈습니다. 확인하면 이 지도에 실립니다.');
+    });
+
     /* ---- 설문안내(기프티콘) */
     var hdGift = $('#hdGift');
-    if (hdGift) hdGift.addEventListener('click', openGift);
+    if (hdGift) hdGift.addEventListener('click', function () {
+      switchTab('ask');
+      setTimeout(function () {
+        var el = $('#panel-ask') || $('#ogDrawNote');
+        if (!el) return;
+        var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 80;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }, 60);
+    });
     ['#giftClose', '#giftClose2', '#giftBd'].forEach(function (sel) {
       var b = $(sel);
       if (b) b.addEventListener('click', closeGift);
