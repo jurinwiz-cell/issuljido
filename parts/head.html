@@ -453,14 +453,6 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 .og-form-wrap[open] summary::before{content:"－ "}
 .og-form-wrap form{margin-top:9px}
 .og-form-wrap .submit{width:100%;height:40px;margin-top:4px}
-.og-mark{margin-top:14px}
-.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:4px 0 12px}
-.pick{display:grid;gap:5px;justify-items:center;padding:9px;border:2px solid var(--line);border-radius:14px;background:#fff;transition:.15s;text-align:center}
-.pick:hover{border-color:#D8C6B2;background:#FFFDF9}
-.pick[aria-pressed="true"]{border-color:var(--accent);background:#FFF6EE;box-shadow:0 0 0 3px rgba(217,119,66,.12)}
-.pick svg{width:100%;max-width:150px;height:auto;display:block}
-.pick b{font-size:12.5px;font-weight:800;letter-spacing:-.02em}
-.pick span{font-size:11.5px;color:var(--muted);line-height:1.35}
 .status{margin:10px 0 0;font-size:13px;font-weight:700;color:var(--brand-700);background:var(--brand-50);border:1px solid var(--brand-100);border-radius:9px;padding:8px 10px}
 .note{font-size:13px;line-height:1.65;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-top:8px}
 .note b{color:var(--brand-700)}
@@ -543,10 +535,6 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
   .og-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:720px){
-  .picks{gap:6px}
-  .pick{padding:6px;border-radius:11px}
-  .pick b{font-size:12px}
-  .pick span{font-size:10.5px}
   .og-seg{grid-template-columns:1fr}
   .og-card{padding:13px}
   .og-lead{font-size:12px}
@@ -743,6 +731,9 @@ body[data-tab="report"] .story-banner,body[data-tab="report"] .hero{display:none
 .story-guide .sg-list{display:grid;gap:3px;margin:6px 0 0;padding-left:17px;font-size:12px;color:var(--ink-2);line-height:1.5}
 .story-guide .sg-list li b{font-weight:800;color:var(--ink)}
 .story-guide .sg-list li span{color:var(--muted);margin-left:4px;font-size:12px}
+.og-story-list{margin:2px 0 12px}
+.og-story-list-h{font-size:12px;font-weight:800;color:var(--brand-700);margin:0 0 6px;letter-spacing:.01em}
+.og-story-list .og-stories{max-height:none}
 .ex-tabs{display:flex;gap:6px;margin:9px 0}
 .ex-tab{flex:1;height:38px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:800;font-size:13.5px;color:var(--ink-2);cursor:pointer}
 .ex-tab.is-on{background:var(--brand);border-color:var(--brand);color:#fff}
@@ -875,6 +866,80 @@ oscta-l img,.sign-hero img{max-width:100%;height:auto}
   .owner-pick .sel select{width:100%;min-width:0}
   .oscta-l{flex-direction:column;align-items:flex-start;gap:8px}
   .oscta-l img{width:64px;height:64px}
+}
+
+/* ============================================================ 설문안내(기프티콘) · 헤더 */
+.icon-btn.gift{background:#FFF6EC;border-color:#F3C89B;color:#A8401B;font-weight:800}
+.icon-btn.gift:hover{background:#FFEEDD;border-color:#E9B87E}
+.icon-btn.gift .gift-lbl{display:inline-flex;align-items:center;gap:3px}
+.icon-btn.gift .gift-sub{font-weight:700;color:#8A4A22;opacity:.9}
+.gift-note{display:flex;gap:9px;align-items:flex-start;background:#FFF7EC;border:1px solid #F3D9BC;border-left:4px solid #D97706;border-radius:12px;padding:9px 11px;margin:9px 0 11px}
+.gn-badge{flex:none;align-self:flex-start;font-size:11.5px;font-weight:800;color:#8A4A22;background:#FFE9CF;border:1px solid #F0C89A;border-radius:99px;padding:2px 8px;white-space:nowrap;line-height:1.6}
+.gift-note p{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:0}
+.gift-note b{color:#8A4A22}
+.gift-mini{display:inline-flex;align-items:center;font-size:11.5px;font-weight:800;color:#8A4A22;background:#FFF2E2;border:1px solid #F3C89B;border-radius:99px;padding:1px 8px;line-height:1.7}
+.gift-banner{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;margin-top:12px;background:linear-gradient(120deg,#FFF8EE 0,#fff 72%);border-color:#F3D9BC}
+.gift-banner p{font-size:13px;line-height:1.65;color:var(--ink-2);margin:0}
+.gift-banner b{color:#8A4A22}
+.gift-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.gift-ways{display:grid;gap:7px;margin-top:4px}
+.gift-way{display:flex;gap:9px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:8px 10px}
+.gift-way .gw-ic{flex:none;font-size:16px;line-height:1.3}
+.gift-way b{display:block;font-size:13px;font-weight:800;letter-spacing:-.02em}
+.gift-way span{display:block;font-size:12px;color:var(--muted);line-height:1.5;margin-top:1px}
+.gift-acts .btn{height:36px}
+.gift-acts a.btn:hover{text-decoration:none}
+
+/* ============================================================ 이야기·소식 탭 */
+body[data-tab="stories"] .story-banner,body[data-tab="stories"] .hero{display:none}
+.stories-intro{padding:16px 18px;margin-top:2px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:linear-gradient(180deg,#FFF9F0 0,#fff 100%);border-color:#F0E2CF}
+.si-kicker{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:#8A4A22;background:var(--accent-50);border:1px solid #F2DFCD;border-radius:99px;padding:3px 9px}
+.stories-intro h2{font-size:18px;font-weight:800;letter-spacing:-.03em;margin-top:6px}
+.stories-intro p{font-size:13.5px;color:var(--ink-2);line-height:1.65;margin-top:5px;max-width:68ch}
+.si-r{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#panel-stories .og-grid{margin-top:12px}
+#panel-stories .og-stories{max-height:none}
+#panel-stories .og-news{max-height:none}
+
+/* 기본 지도 범위 옵션 칩 */
+.chip-shops{border-color:#CFE0D3;color:#0F6B43;background:#F3FAF5}
+.chip-shops[aria-pressed="true"]{background:#0F6B43;border-color:#0F6B43;color:#fff;box-shadow:0 4px 10px rgba(15,107,67,.22)}
+
+/* ============================================================ 온가게 탭의 이야기·소식 안내 카드 */
+.stories-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;background:linear-gradient(120deg,#FFF9F0 0,#fff 72%)}
+.scta-l{min-width:0;flex:1}
+.scta-l h3{font-size:15px;font-weight:800;letter-spacing:-.02em}
+.scta-l p{font-size:12.5px;color:var(--ink-2);line-height:1.62;margin-top:3px;max-width:66ch}
+
+/* 설문 카드 = 왼쪽, 신청 카드 = 오른쪽 (마크 투표를 빼 두 칸을 채운다) */
+.ask-grid .sign-card{grid-column:auto}
+.ask-grid .og-survey{grid-column:auto}
+.og-survey #ogDrawTel{margin-top:6px}
+
+@media (max-width:980px){
+  .stories-intro{grid-template-columns:1fr;gap:10px;padding:14px}
+  .si-r{justify-content:flex-start}
+  .ask-grid .sign-card,.ask-grid .og-survey{grid-column:auto}
+}
+@media (max-width:980px){
+  /* 중간 폭에서는 설문안내에서 괄호 문구만 접어 한 줄을 지킨다. */
+  .icon-btn.gift .gift-sub{display:none}
+}
+@media (max-width:720px){
+  #surveyLink{display:none}
+  /* 좁은 화면: 브랜드는 첫 줄, 버튼은 둘째 줄 — 겹치지 않게 */
+  .hd-in{height:auto;flex-wrap:wrap;padding:9px 0 8px;row-gap:7px}
+  .brand{flex:1 1 auto;min-width:0}
+  .brand-sub{max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hd-right{margin-left:0;flex:1 1 100%;justify-content:flex-end;gap:6px}
+  .icon-btn.gift{padding:0 11px;font-size:12.5px}
+  .stories-intro{padding:13px}
+  .stories-intro h2{font-size:16.5px}
+  .gift-banner{padding:10px 11px;gap:8px}
+  .gift-note{padding:8px 9px;gap:7px}
+  .gift-banner p{font-size:12px}
+  .gift-ways{gap:6px}
+  .gift-acts .btn{flex:1 1 auto}
 }
 </style>
 <!--LEAFLET_CSS-->

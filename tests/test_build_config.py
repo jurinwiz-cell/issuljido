@@ -85,13 +85,30 @@ class TestBuildConfig(unittest.TestCase):
         """스토리 배너·의견 탭·안내판 신청·가게주인 마이페이지가 배포본에 연결돼 있다."""
         self.assertEqual(self._build().returncode, 0)
         html = self._html()
-        for frag in ("story-banner", "sbStory", "sbMap", "오늘도 따뜻한 가게 이야기로 인사드립니다",
-                     "panel-ask", "tab-ask", "askVoteChip", "askSurveyChip",
-                     "ogStoryGuide", "ogStoryForm", "STORY_EXAMPLES",
+        for frag in ("story-banner", "sbStory", "sbMap", "함께할 온가게를 찾고 있습니다",
+                     "panel-ask", "tab-ask", "askSurveyChip", "의견·설문",
+                     "panel-stories", "tab-stories", "ogDrawBanner", "tabStoryNum",
+                     "ogStoryGuide", "ogStoryForm", "exTabCards", "exTabForm", "ex-card", "exPrev", "exNext",
                      "signModal", "signForm", "assets/ongage-qr-logo-v2.png",
                      "ownerCard", "ownerPlace", "ownerPassBenefit", "ownerFavList",
                      "favDelSel", "data-sel-fav", "data-pass-toggle", "myPassCnt"):
             self.assertIn(frag, html)
+        # 마크 투표는 삭제했다 — 화면·스크립트 어디에도 남지 않는다.
+        for gone in ("askVoteChip", "markPicks", "markVoteBtn", "markMsg", "og-mark"):
+            self.assertNotIn(gone, html)
+        # 설문안내(기프티콘) — 헤더 링크·모달·설문 안내·선택 연락처
+        for frag in ("hdGift", "설문안내", "giftModal", "giftGoAsk", "ogDrawNote", "ogDrawTel",
+                     "20명을 추첨해 기프티콘"):
+            self.assertIn(frag, html)
+
+    def test_map_default_scope_options(self):
+        """지도 기본 범위 = 온가게+건강·돌봄·집수리, 생활가게·가맹점은 옵션 칩."""
+        self.assertEqual(self._build().returncode, 0)
+        html = self._html()
+        for frag in ("shopsBtn", "생활가게 함께 보기", "defaultScopeCount", "STATE.shops",
+                     "지정", "gmoneyBtn"):
+            self.assertIn(frag, html)
+        self.assertNotIn("STATE.pick", html)
 
     def test_official_logo_asset(self):
         """안내판 신청에 쓰는 공식 로고 파일이 저장소에 함께 배포된다."""

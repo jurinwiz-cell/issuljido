@@ -453,14 +453,6 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 .og-form-wrap[open] summary::before{content:"－ "}
 .og-form-wrap form{margin-top:9px}
 .og-form-wrap .submit{width:100%;height:40px;margin-top:4px}
-.og-mark{margin-top:14px}
-.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:4px 0 12px}
-.pick{display:grid;gap:5px;justify-items:center;padding:9px;border:2px solid var(--line);border-radius:14px;background:#fff;transition:.15s;text-align:center}
-.pick:hover{border-color:#D8C6B2;background:#FFFDF9}
-.pick[aria-pressed="true"]{border-color:var(--accent);background:#FFF6EE;box-shadow:0 0 0 3px rgba(217,119,66,.12)}
-.pick svg{width:100%;max-width:150px;height:auto;display:block}
-.pick b{font-size:12.5px;font-weight:800;letter-spacing:-.02em}
-.pick span{font-size:11.5px;color:var(--muted);line-height:1.35}
 .status{margin:10px 0 0;font-size:13px;font-weight:700;color:var(--brand-700);background:var(--brand-50);border:1px solid var(--brand-100);border-radius:9px;padding:8px 10px}
 .note{font-size:13px;line-height:1.65;color:var(--ink-2);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-top:8px}
 .note b{color:var(--brand-700)}
@@ -543,10 +535,6 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
   .og-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:720px){
-  .picks{gap:6px}
-  .pick{padding:6px;border-radius:11px}
-  .pick b{font-size:12px}
-  .pick span{font-size:10.5px}
   .og-seg{grid-template-columns:1fr}
   .og-card{padding:13px}
   .og-lead{font-size:12px}
@@ -743,6 +731,9 @@ body[data-tab="report"] .story-banner,body[data-tab="report"] .hero{display:none
 .story-guide .sg-list{display:grid;gap:3px;margin:6px 0 0;padding-left:17px;font-size:12px;color:var(--ink-2);line-height:1.5}
 .story-guide .sg-list li b{font-weight:800;color:var(--ink)}
 .story-guide .sg-list li span{color:var(--muted);margin-left:4px;font-size:12px}
+.og-story-list{margin:2px 0 12px}
+.og-story-list-h{font-size:12px;font-weight:800;color:var(--brand-700);margin:0 0 6px;letter-spacing:.01em}
+.og-story-list .og-stories{max-height:none}
 .ex-tabs{display:flex;gap:6px;margin:9px 0}
 .ex-tab{flex:1;height:38px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:800;font-size:13.5px;color:var(--ink-2);cursor:pointer}
 .ex-tab.is-on{background:var(--brand);border-color:var(--brand);color:#fff}
@@ -875,6 +866,80 @@ oscta-l img,.sign-hero img{max-width:100%;height:auto}
   .owner-pick .sel select{width:100%;min-width:0}
   .oscta-l{flex-direction:column;align-items:flex-start;gap:8px}
   .oscta-l img{width:64px;height:64px}
+}
+
+/* ============================================================ 설문안내(기프티콘) · 헤더 */
+.icon-btn.gift{background:#FFF6EC;border-color:#F3C89B;color:#A8401B;font-weight:800}
+.icon-btn.gift:hover{background:#FFEEDD;border-color:#E9B87E}
+.icon-btn.gift .gift-lbl{display:inline-flex;align-items:center;gap:3px}
+.icon-btn.gift .gift-sub{font-weight:700;color:#8A4A22;opacity:.9}
+.gift-note{display:flex;gap:9px;align-items:flex-start;background:#FFF7EC;border:1px solid #F3D9BC;border-left:4px solid #D97706;border-radius:12px;padding:9px 11px;margin:9px 0 11px}
+.gn-badge{flex:none;align-self:flex-start;font-size:11.5px;font-weight:800;color:#8A4A22;background:#FFE9CF;border:1px solid #F0C89A;border-radius:99px;padding:2px 8px;white-space:nowrap;line-height:1.6}
+.gift-note p{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:0}
+.gift-note b{color:#8A4A22}
+.gift-mini{display:inline-flex;align-items:center;font-size:11.5px;font-weight:800;color:#8A4A22;background:#FFF2E2;border:1px solid #F3C89B;border-radius:99px;padding:1px 8px;line-height:1.7}
+.gift-banner{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;margin-top:12px;background:linear-gradient(120deg,#FFF8EE 0,#fff 72%);border-color:#F3D9BC}
+.gift-banner p{font-size:13px;line-height:1.65;color:var(--ink-2);margin:0}
+.gift-banner b{color:#8A4A22}
+.gift-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.gift-ways{display:grid;gap:7px;margin-top:4px}
+.gift-way{display:flex;gap:9px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:8px 10px}
+.gift-way .gw-ic{flex:none;font-size:16px;line-height:1.3}
+.gift-way b{display:block;font-size:13px;font-weight:800;letter-spacing:-.02em}
+.gift-way span{display:block;font-size:12px;color:var(--muted);line-height:1.5;margin-top:1px}
+.gift-acts .btn{height:36px}
+.gift-acts a.btn:hover{text-decoration:none}
+
+/* ============================================================ 이야기·소식 탭 */
+body[data-tab="stories"] .story-banner,body[data-tab="stories"] .hero{display:none}
+.stories-intro{padding:16px 18px;margin-top:2px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;background:linear-gradient(180deg,#FFF9F0 0,#fff 100%);border-color:#F0E2CF}
+.si-kicker{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:#8A4A22;background:var(--accent-50);border:1px solid #F2DFCD;border-radius:99px;padding:3px 9px}
+.stories-intro h2{font-size:18px;font-weight:800;letter-spacing:-.03em;margin-top:6px}
+.stories-intro p{font-size:13.5px;color:var(--ink-2);line-height:1.65;margin-top:5px;max-width:68ch}
+.si-r{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#panel-stories .og-grid{margin-top:12px}
+#panel-stories .og-stories{max-height:none}
+#panel-stories .og-news{max-height:none}
+
+/* 기본 지도 범위 옵션 칩 */
+.chip-shops{border-color:#CFE0D3;color:#0F6B43;background:#F3FAF5}
+.chip-shops[aria-pressed="true"]{background:#0F6B43;border-color:#0F6B43;color:#fff;box-shadow:0 4px 10px rgba(15,107,67,.22)}
+
+/* ============================================================ 온가게 탭의 이야기·소식 안내 카드 */
+.stories-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;background:linear-gradient(120deg,#FFF9F0 0,#fff 72%)}
+.scta-l{min-width:0;flex:1}
+.scta-l h3{font-size:15px;font-weight:800;letter-spacing:-.02em}
+.scta-l p{font-size:12.5px;color:var(--ink-2);line-height:1.62;margin-top:3px;max-width:66ch}
+
+/* 설문 카드 = 왼쪽, 신청 카드 = 오른쪽 (마크 투표를 빼 두 칸을 채운다) */
+.ask-grid .sign-card{grid-column:auto}
+.ask-grid .og-survey{grid-column:auto}
+.og-survey #ogDrawTel{margin-top:6px}
+
+@media (max-width:980px){
+  .stories-intro{grid-template-columns:1fr;gap:10px;padding:14px}
+  .si-r{justify-content:flex-start}
+  .ask-grid .sign-card,.ask-grid .og-survey{grid-column:auto}
+}
+@media (max-width:980px){
+  /* 중간 폭에서는 설문안내에서 괄호 문구만 접어 한 줄을 지킨다. */
+  .icon-btn.gift .gift-sub{display:none}
+}
+@media (max-width:720px){
+  #surveyLink{display:none}
+  /* 좁은 화면: 브랜드는 첫 줄, 버튼은 둘째 줄 — 겹치지 않게 */
+  .hd-in{height:auto;flex-wrap:wrap;padding:9px 0 8px;row-gap:7px}
+  .brand{flex:1 1 auto;min-width:0}
+  .brand-sub{max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hd-right{margin-left:0;flex:1 1 100%;justify-content:flex-end;gap:6px}
+  .icon-btn.gift{padding:0 11px;font-size:12.5px}
+  .stories-intro{padding:13px}
+  .stories-intro h2{font-size:16.5px}
+  .gift-banner{padding:10px 11px;gap:8px}
+  .gift-note{padding:8px 9px;gap:7px}
+  .gift-banner p{font-size:12px}
+  .gift-ways{gap:6px}
+  .gift-acts .btn{flex:1 1 auto}
 }
 </style>
 <style>
@@ -1584,6 +1649,10 @@ window.__KAKAO_READY__ = false;
         <span class="lbl">마이페이지</span>
       </button>
       <a class="icon-btn" id="surveyLink" href="survey.html">상점주 설문 ↗</a>
+      <button class="icon-btn gift" id="hdGift" type="button" title="설문 참여자 20명 기프티콘 추첨 안내">
+        <span aria-hidden="true">🎁</span>
+        <span class="gift-lbl">설문안내<span class="gift-sub">(기프티콘)</span></span>
+      </button>
       <button class="icon-btn primary" id="hdReport" type="button">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
         알려 주기
@@ -1644,13 +1713,17 @@ window.__KAKAO_READY__ = false;
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-5.6 7-11.2A7 7 0 0 0 5 9.8C5 15.4 12 21 12 21Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9.6" r="2.4" fill="currentColor"/></svg>
         온가게 (가치소비) <span class="num" id="tabOgNum">0</span>
       </button>
+      <button class="tab" role="tab" id="tab-stories" aria-controls="panel-stories" aria-selected="false" data-tab="stories">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4.6h6.2c1 0 1.8.8 1.8 1.8v12c0-1-.8-1.8-1.8-1.8H4V4.6Zm16 0h-6.2c-1 0-1.8.8-1.8 1.8v12c0-1 .8-1.8 1.8-1.8H20V4.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        📖 이야기·소식 <span class="num" id="tabStoryNum">0</span>
+      </button>
       <button class="tab" role="tab" id="tab-map" aria-controls="panel-map" aria-selected="false" data-tab="map">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 4 6 2 6-2v14l-6 2-6-2-6 2V6l6-2Zm0 0v14m6-12v14" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
         생활지도 <span class="num" id="tabMapNum">0</span>
       </button>
       <button class="tab" role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false" data-tab="ask">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4.8h16v11H12l-4.6 3.6v-3.6H4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-        의견·투표 <span class="num" id="tabAskNum">0</span>
+        의견·설문 <span class="num" id="tabAskNum">0</span>
       </button>
       <button class="tab" role="tab" id="tab-report" aria-controls="panel-report" aria-selected="false" data-tab="report">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -1703,7 +1776,8 @@ window.__KAKAO_READY__ = false;
           <option value="base">칩: 기본순</option>
         </select></label>
         <button class="chip chip-mine" id="mineBtn" type="button" aria-pressed="false">❤️ 내 맞춤</button>
-        <button class="chip chip-gmoney" id="gmoneyBtn" type="button" aria-pressed="false" hidden>💳 광명사랑화폐 <span class="n">0</span></button>
+        <button class="chip chip-shops" id="shopsBtn" type="button" aria-pressed="false" title="일반 동네가게(🏪)까지 함께 봅니다. 기본은 꺼져 있습니다.">🏪 생활가게 함께 보기</button>
+        <button class="chip chip-gmoney" id="gmoneyBtn" type="button" aria-pressed="false" hidden>💳 광명사랑화폐 가맹점 <span class="n">0</span></button>
         <span class="sp"></span>
         <button class="clear-all" id="resetBtn" type="button">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>필터 초기화
@@ -1739,7 +1813,8 @@ window.__KAKAO_READY__ = false;
           <option value="base">칩: 기본순</option>
         </select></label>
         <button class="chip chip-mine" id="mineBtnOg" type="button" aria-pressed="false">❤️ 내 맞춤</button>
-        <button class="chip chip-gmoney" id="gmoneyBtnOg" type="button" aria-pressed="false" hidden>💳 광명사랑화폐 <span class="n">0</span></button>
+        <button class="chip chip-shops" id="ogGoMap" type="button" title="온가게와 함께 건강·돌봄·집수리 거점을 생활지도에서 봅니다.">🗺️ 건강·돌봄 함께 보기</button>
+        <button class="chip chip-gmoney" id="gmoneyBtnOg" type="button" aria-pressed="false" hidden>💳 광명사랑화폐 가맹점 <span class="n">0</span></button>
         <span class="sp"></span>
         <button class="clear-all" id="ogResetBtn" type="button">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>조건 지우기
@@ -1769,7 +1844,7 @@ window.__KAKAO_READY__ = false;
           <div class="legend" id="mapLegend"></div>
           <details class="disc disc--notice" id="mapNoteDisc" data-kind="notice">
             <summary><span class="dk">⚠️ 시험운영·데이터 참고</span><span class="dt">지도 표시 안내</span><span class="chev" aria-hidden="true">▾</span></summary>
-            <div class="disc-body"><p class="map-note" id="mapNote">카카오맵 위에 <b>주소가 확인된 곳</b>을 대분류 아이콘과 상세구분 색으로 표시합니다. 카카오맵 키에 이 도메인이 등록되지 않았거나 오프라인이면 <b>기본 도로 지도(OpenStreetMap)</b>, 그마저 안 되면 <b>동별 지도</b>로 자동 전환됩니다.</p></div>
+            <div class="disc-body"><p class="map-note" id="mapNote">기본 지도는 <b>온가게(하트)와 건강·돌봄·집수리 같은 공익·필수 거점</b>을 먼저 보여 줍니다. <b>🏪 생활가게(일반 동네가게)</b>와 <b>💳 광명사랑화폐 가맹점</b>은 위의 옵션 칩을 켜면 함께 보입니다. 카카오맵 키에 이 도메인이 등록되지 않았거나 오프라인이면 <b>기본 도로 지도(OpenStreetMap)</b>, 그마저 안 되면 <b>동별 지도</b>로 자동 전환됩니다.</p></div>
           </details>
         </div>
       </div>
@@ -1816,16 +1891,61 @@ window.__KAKAO_READY__ = false;
         <div class="og-fields" id="ogFieldStats" role="group" aria-label="생활 분야별 온가게 수"></div>
       </div>
 
+      <div class="card og-card stories-cta" id="ogStoriesCta">
+        <div class="scta-l">
+          <h3>📖 온가게 이야기 · 오늘 소식</h3>
+          <p>사장님이 들려주는 세 문항(시작한 계기·이루고 싶은 것·전하는 한마디)과 오늘 마감·휴무 소식은 <b>이야기·소식</b> 탭에서 한 번에 봅니다. 이야기 모집에 참여한 사장님·담당자와 시민 설문 참여자 가운데 <b>20명을 추첨해 기프티콘</b>을 드립니다.</p>
+        </div>
+        <button class="btn btn-primary btn-sm" type="button" data-jump-story>📖 이야기·소식 열기</button>
+      </div>
+
+      <div class="card og-card og-sign-cta">
+        <div class="oscta-l">
+          <img src="assets/ongage-qr-logo-v2.png" alt="온가게 공식 QR 로고 — 서로 안은 미소" width="86" height="86" loading="lazy">
+          <div>
+            <h3>온가게 공식 안내판·QR을 신청하세요</h3>
+            <p>공식 로고 ‘서로 안은 미소’가 들어간 <b>양면 영업안내판 · 자석보드 · QR 스티커</b> 가운데 골라 드립니다. 가게 문 앞에 붙이면 이 지도에서 찾아온 손님이 바로 알아봅니다.</p>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" type="button" data-sign-open>🏷️ 신청서 열기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 이야기·소식 -->
+  <section class="wrap panel" id="panel-stories" role="tabpanel" aria-labelledby="tab-stories" tabindex="-1" hidden>
+    <div class="card stories-intro">
+      <div class="si-l">
+        <span class="si-kicker">📖 온가게 이야기 · 오늘 소식</span>
+        <h2>왜 이 일을 시작했는지, 오늘은 무슨 일이 있는지</h2>
+        <p>가게 주인이 직접 들려주는 세 문항과 그날그날의 소식을 한자리에 모았습니다. 스크롤을 내리지 않아도 이 화면에서 바로 읽고, 바로 남길 수 있습니다.</p>
+      </div>
+      <div class="si-r">
+        <button class="btn btn-ghost btn-sm" type="button" data-jump-news>📣 오늘 소식 보기</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-sign-open>🏷️ 안내판·QR 신청</button>
+      </div>
+    </div>
+
+    <div class="card gift-banner" id="ogDrawBanner">
+      <span class="gn-badge">🎁 20명 추첨</span>
+      <p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 20명을 추첨해 기프티콘을 드립니다.</b> 추첨 안내를 위해 확인 연락처를 남겨 주세요. 연락처를 적지 않아도 참여할 수 있습니다.</p>
+    </div>
+
       <div class="og-grid">
         <div class="card og-card">
           <div class="og-card-h">
             <h3>온가게 이야기 모집</h3>
             <span class="sub" id="ogStoryCnt">0건</span>
+            <span class="gift-mini">🎁 참여자 20명 추첨</span>
           </div>
           <details class="disc disc--guide" data-kind="guide">
             <summary><span class="dk">📋 이용·제보 안내</span><span class="dt">이야기 읽는 법</span><span class="chev" aria-hidden="true">▾</span></summary>
             <div class="disc-body"><p>온가게가 이 일을 시작한 계기와 소중히 여기는 것을 직접 들려주는 자리입니다. 지금 가게 이야기를 모으고 있습니다. 사장님이라면 아래 예시를 보고 바로 밑에 가게 이야기를 적어 주세요.</p></div>
           </details>
+          <div class="og-story-list">
+            <p class="og-story-list-h">올라온 온가게 이야기</p>
+          <div class="og-stories" id="ogStories"></div>
+          </div>
           <div class="ex-tabs" role="tablist" aria-label="온가게 이야기 보기 방식">
             <button type="button" class="ex-tab is-on" id="exTabCards" role="tab" aria-selected="true">예시 이야기</button>
             <button type="button" class="ex-tab" id="exTabForm" role="tab" aria-selected="false">이야기 보내기</button>
@@ -1910,7 +2030,6 @@ window.__KAKAO_READY__ = false;
               <button type="button" class="ex-nav" id="exNext" aria-label="다음 예시 이야기">다음 →</button>
             </div>
           </div>
-          <div class="og-stories" id="ogStories"></div>
           <details class="og-form-wrap" id="ogStoryFormWrap">
             <summary>우리 가게 이야기 들려주기 (사장님·담당자)</summary>
             <p class="og-card-sub">사장님 가게의 이야기를 온가게 맵에 실어 드립니다. 위 예시처럼 한두 줄씩만 적어 주세요. 2~3분이면 됩니다. 팀이 확인한 뒤 올립니다. 온가게 연대는 광명의 작은 가게들이 서로 손님을 반기고 함께 알리는 모임입니다.</p>
@@ -1933,8 +2052,9 @@ window.__KAKAO_READY__ = false;
                 <input id="ogStoryWord" type="text" maxlength="80" placeholder="예: 퇴근길에 들러 주세요. 오늘 만든 반찬이 가장 맛있습니다." autocomplete="off">
               </div>
               <div class="field">
-                <label for="ogStoryTel">확인 연락처 <span class="muted" style="font-weight:600">(공개되지 않음)</span></label>
-                <input id="ogStoryTel" type="text" maxlength="60" placeholder="전화번호 또는 이메일 (선택)">
+                <label for="ogStoryTel">확인 연락처 <span class="muted" style="font-weight:600">(기프티콘 추첨 안내용 · 공개되지 않음)</span></label>
+                <input id="ogStoryTel" type="text" maxlength="60" placeholder="전화번호 또는 이메일 (선택 · 추첨 응모를 원하시면 남겨 주세요)">
+                <p class="mini-hint">기프티콘 추첨 응모를 원하시는 분만 남겨 주세요. 적지 않아도 이야기는 그대로 접수됩니다.</p>
               </div>
               <label class="agree" id="ogStoryAgreeWrap">
                 <input type="checkbox" id="ogStoryAgree">
@@ -1989,55 +2109,34 @@ window.__KAKAO_READY__ = false;
         </div>
       </div>
 
-      <div class="card og-card og-sign-cta">
-        <div class="oscta-l">
-          <img src="assets/ongage-qr-logo-v2.png" alt="온가게 공식 QR 로고 — 서로 안은 미소" width="86" height="86" loading="lazy">
-          <div>
-            <h3>온가게 공식 안내판·QR을 신청하세요</h3>
-            <p>공식 로고 ‘서로 안은 미소’가 들어간 <b>양면 영업안내판 · 자석보드 · QR 스티커</b> 가운데 골라 드립니다. 가게 문 앞에 붙이면 이 지도에서 찾아온 손님이 바로 알아봅니다.</p>
-          </div>
-        </div>
-        <button class="btn btn-primary btn-sm" type="button" data-sign-open>🏷️ 신청서 열기</button>
-      </div>
-    </div>
   </section>
 
-  <!-- ============================================================ 의견·투표 -->
+  <!-- ============================================================ 의견·설문 -->
   <section class="wrap panel" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" tabindex="-1" hidden>
     <div class="card ask-intro">
       <div>
-        <span class="ask-kicker">💬 의견·투표</span>
+        <span class="ask-kicker">💬 의견·설문</span>
         <h2>온가게를 함께 만들어 주세요</h2>
-        <p>마크를 고르고, 온가게 패스를 써 볼지 들려주세요. 이름·연락처는 묻지 않고, 세 문항이면 충분합니다. 모인 의견은 더 쓰기 좋게 고치는 데 씁니다.</p>
+        <p>세 문항이면 충분합니다. 연락처는 <b>기프티콘 추첨 응모를 원하실 때만</b> 선택으로 받고, 그 밖에는 묻지 않습니다. 모인 의견은 더 쓰기 좋게 고치는 데 씁니다.</p>
       </div>
       <div class="ask-side">
-        <span class="ask-chip" id="askVoteChip">🗳️ 마크 투표 전</span>
         <span class="ask-chip" id="askSurveyChip">📝 의견 전</span>
       </div>
     </div>
 
     <div class="ask-grid">
-      <div class="card og-card og-mark">
-        <div class="og-card-h">
-          <h3><span class="og-word">온가게</span> 마크를 골라 주세요 <span class="warn">(필수)</span></h3>
-        </div>
-        <details class="disc disc--info" data-kind="info">
-          <summary><span class="dk">ℹ️ 가치·소개</span><span class="dt">온가게 마크란</span><span class="chev" aria-hidden="true">▾</span></summary>
-          <div class="disc-body"><p>믿을 만한 맛집 문 앞에 붙는 표시처럼, 온가게 마크는 따뜻한 가치를 실현하는 광명의 사회연대경제 기업에 드리는 표시입니다. 세 후보 가운데 마음에 드는 그림을 누르고 투표해 주세요.</p></div>
-        </details>
-        <div class="picks" id="markPicks"></div>
-        <button class="btn btn-primary" id="markVoteBtn" type="button" disabled>그림을 먼저 골라 주세요</button>
-        <p class="status" id="markMsg" hidden aria-live="polite"></p>
-      </div>
-
       <div class="card og-card og-survey">
         <div class="og-card-h">
           <h3>온가게, 어떠셨나요? <span class="sub">(1분)</span></h3>
         </div>
         <details class="disc disc--guide" id="ogSurveyDisc" data-kind="guide">
           <summary><span class="dk">📋 이용·제보 안내</span><span class="dt">설문은 이렇게 쓰입니다</span><span class="chev" aria-hidden="true">▾</span></summary>
-          <div class="disc-body"><p>온가게는 광명 시민이 함께 만들어 가는 실험입니다. 이름과 연락처는 묻지 않고, 알려 주신 내용은 더 쓰기 좋게 고치는 데 씁니다. 세 문항 가운데 1번과 3번은 꼭 골라 주세요.</p></div>
+          <div class="disc-body"><p>온가게는 광명 시민이 함께 만들어 가는 실험입니다. 알려 주신 내용은 더 쓰기 좋게 고치는 데 씁니다. 세 문항 가운데 1번과 3번은 꼭 골라 주세요.</p></div>
         </details>
+        <div class="gift-note" id="ogDrawNote">
+          <span class="gn-badge">🎁 20명 추첨</span>
+          <p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 20명을 추첨해 기프티콘을 드립니다.</b> 추첨 안내를 위해 확인 연락처를 남겨 주세요. 적지 않아도 의견은 그대로 반영됩니다.</p>
+        </div>
         <form id="ogSurvey" novalidate>
           <div class="og-q">
             <p class="q">1. 온가게에서 쓸모 있었던 것을 골라 주세요. <small>(2개까지)</small></p>
@@ -2061,6 +2160,11 @@ window.__KAKAO_READY__ = false;
             <p class="q">4. 불편했거나 고쳤으면 하는 점을 알려 주세요. <small>(선택)</small></p>
             <textarea id="ogWish" maxlength="500" placeholder="예: 가게 찾기가 어려웠어요, 글씨가 작아요, 이런 정보가 없어서 아쉬웠어요" aria-label="불편했거나 고쳤으면 하는 점"></textarea>
           </div>
+          <div class="og-q">
+            <p class="q">5. 기프티콘 추첨 응모 <small>(선택)</small></p>
+            <p class="mini-hint">참여자 중 <b>20명을 추첨해 기프티콘</b>을 드립니다. 응모를 원하시면 추첨 안내를 받을 연락처를 남겨 주세요. 적지 않아도 설문은 그대로 반영됩니다.</p>
+            <input id="ogDrawTel" type="text" maxlength="60" placeholder="휴대전화 또는 이메일 (공개되지 않음)" aria-label="기프티콘 추첨 연락처(선택)" autocomplete="off">
+          </div>
           <p class="err" id="ogErr" hidden></p>
           <button class="btn btn-primary submit" type="submit">의견 보내기</button>
         </form>
@@ -2070,7 +2174,7 @@ window.__KAKAO_READY__ = false;
           <div class="og-sum"><h4>보내신 내용</h4><p id="ogSum" class="muted"></p></div>
           <p class="mini-hint">지금은 시험 운영이라 <b>이 브라우저에만</b> 저장됩니다. 모아 둔 의견은 아래 버튼으로 내려받아 회의 자료로 쓸 수 있어요.</p>
           <div class="og-actions">
-            <button class="btn btn-ghost btn-sm" id="ogExportBtn" type="button">의견·소식·투표 JSON 내려받기</button>
+            <button class="btn btn-ghost btn-sm" id="ogExportBtn" type="button">의견·소식 JSON 내려받기</button>
             <button class="btn btn-ghost btn-sm" id="ogAgainBtn" type="button">다시 의견 남기기</button>
           </div>
         </div>
@@ -2298,7 +2402,7 @@ window.__KAKAO_READY__ = false;
 
       <div class="card my-card" style="grid-column:1/-1">
         <h3>내 반응 기록 <span class="cnt soft" id="myActCnt">0</span></h3>
-        <p class="my-sub">이 브라우저에서 남긴 온가게 소식·정보 제보·마크 투표·시민 의견과 찜한 가게를 한눈에 봅니다. 행을 누르면 해당 가게나 화면으로 이동합니다.</p>
+        <p class="my-sub">이 브라우저에서 남긴 온가게 소식·정보 제보·시민 의견과 찜한 가게를 한눈에 봅니다. 행을 누르면 해당 가게나 화면으로 이동합니다.</p>
         <div id="myActs"></div>
         <p class="my-note">이 브라우저(localStorage)에 먼저 저장하고, <b>구글 시트·팀 서버</b> 주소(config)가 들어오면 같은 내용을 서버로도 보냅니다. 기기를 바꿀 때는 위의 <b>JSON 백업</b>으로 내려받아 <b>JSON 복원</b>으로 옮길 수 있어요.</p>
       </div>
@@ -2349,6 +2453,45 @@ window.__KAKAO_READY__ = false;
       </button>
       <span class="sp"></span>
       <button class="btn btn-ghost btn-sm" id="mClose2" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ 설문안내(기프티콘) -->
+<div class="modal" id="giftModal" hidden>
+  <div class="mbd" id="giftBd"></div>
+  <div class="mcard" role="dialog" aria-modal="true" aria-labelledby="giftTitle" id="giftCard">
+    <div class="mhead">
+      <div class="t">
+        <div class="meta"><span class="badge ogc">🎁 20명 추첨</span><span class="badge og">설문 참여 혜택</span></div>
+        <h2 id="giftTitle">설문 참여하고 기프티콘 받아 가세요</h2>
+        <div class="sub"><span>온가게 이야기 모집 · 시민 설문 · 상점주 설문</span></div>
+      </div>
+      <button class="mclose" id="giftClose" type="button" aria-label="닫기">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="mbody">
+      <div class="gift-note" id="giftNoteModal">
+        <span class="gn-badge">🎁 20명 추첨</span>
+        <p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 20명을 추첨해 기프티콘을 드립니다.</b> 추첨 안내를 위해 확인 연락처를 남겨 주세요. 연락처를 적지 않아도 참여할 수 있습니다.</p>
+      </div>
+      <div class="gift-ways">
+        <div class="gift-way"><span class="gw-ic">📖</span><div><b>가게 이야기 남기기</b><span>사장님·담당자가 세 문항(시작한 계기·이루고 싶은 가치·전하는 한마디)을 남깁니다.</span></div></div>
+        <div class="gift-way"><span class="gw-ic">📝</span><div><b>시민 의견 남기기</b><span>온가게를 써 본 느낌과 바라는 점을 세 문항으로 들려주세요.</span></div></div>
+        <div class="gift-way"><span class="gw-ic">🏪</span><div><b>상점주 설문</b><span>가게 이야기와 참여 의향을 3분 안에 남길 수 있습니다.</span></div></div>
+      </div>
+      <p class="mini-hint">응모는 <b>한 사람 한 번</b>으로 모아 추첨합니다. 당첨 안내는 남겨 주신 연락처로만 드리고, 연락처는 지도에 공개되지 않습니다.</p>
+      <div class="gift-acts">
+        <button class="btn btn-primary btn-sm" id="giftGoAsk" type="button">📝 의견·설문 참여하기</button>
+        <button class="btn btn-ghost btn-sm" id="giftGoStory" type="button">📖 가게 이야기 남기기</button>
+        <a class="btn btn-ghost btn-sm" href="citizen-survey.html">🙋 시민 설문 ↗</a>
+        <a class="btn btn-ghost btn-sm" href="survey.html">🏪 상점주 설문 ↗</a>
+      </div>
+    </div>
+    <div class="mfoot">
+      <span class="sp"></span>
+      <button class="btn btn-ghost btn-sm" id="giftClose2" type="button">닫기</button>
     </div>
   </div>
 </div>
@@ -2576,7 +2719,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
         return { mode: remote() ? 'remote' : 'local', endpoint: endpoint(), state: S.status,
           pending: q().length, sent: S.sent, error: S.error };
       },
-      types: function () { return ['news', 'vote', 'survey', 'report', 'owner_pass', 'sign_request', 'favorite']; }
+      types: function () { return ['news', 'survey', 'report', 'owner_pass', 'sign_request', 'favorite']; }
     };
   })();
   function setSyncBadge() { try { STORE.paint(); } catch (e) {} }
@@ -2819,8 +2962,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
 
   var STATE = {
     mode: 'ongage', cat: 'all', dong: '', sub: '', sort: 'category', q: '', page: 1, sel: null,
-    ogGroup: '', ogDong: '', ogQ: '', pick: '', ogPage: 1, mine: false,
-    openOnly: false, ogStory: false, ogVerified: false, gmoney: false,
+    ogGroup: '', ogDong: '', ogQ: '', ogPage: 1, mine: false,
+    openOnly: false, ogStory: false, ogVerified: false, gmoney: false, shops: false,
     chipSort: lsGet(CHIPKEY, 'react')
   };
   var PAGE = 40;
@@ -2848,8 +2991,14 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     });
   })();
 
+  /* 기본 지도 범위 — 온가게 + 건강·돌봄·집수리 같은 공익·필수 거점.
+     일반 동네가게(shop)와 광명사랑화폐 가맹점(gmoney)은 옵션 칩을 켰을 때만 더한다. */
+  function defaultScopeCount() {
+    return PLACES.filter(function (p) { return p.category !== 'shop'; }).length;
+  }
+  function allScopeCount() { return STATE.shops ? PLACES.length : defaultScopeCount(); }
   function catCount(k) {
-    if (k === 'all') return PLACES.length;
+    if (k === 'all') return allScopeCount();
     return PLACES.filter(function (p) { return p.category === k; }).length;
   }
   function ogGroupCount(g) {
@@ -2895,6 +3044,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     var toks = tokens(STATE.q);
     return PLACES.filter(function (p) {
       if (STATE.gmoney && !p.gmoney) return false;
+      /* 가맹점만 보기(옵션)를 켰을 때는 가게 분류와 상관없이 가맹점을 모두 보여 준다. */
+      if (STATE.cat === 'all' && !STATE.shops && !STATE.gmoney && p.category === 'shop') return false;
       if (STATE.cat !== 'all' && p.category !== STATE.cat) return false;
       if (STATE.dong && p.dong !== STATE.dong) return false;
       if (STATE.sub && p.sub_category !== STATE.sub) return false;
@@ -3038,6 +3189,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     if (!sel) return;
     var counts = {};
     PLACES.forEach(function (p) {
+      if (STATE.cat === 'all' && !STATE.shops && p.category === 'shop') return;
       if (STATE.cat !== 'all' && p.category !== STATE.cat) return;
       if (STATE.dong && p.dong !== STATE.dong) return;
       counts[p.sub_category] = (counts[p.sub_category] || 0) + 1;
@@ -3171,6 +3323,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       if (STATE.dong) out.push(['dong', STATE.dong]);
       if (STATE.sub) out.push(['sub', STATE.sub]);
       if (STATE.openOnly) out.push(['open', '개업일 확인']);
+      if (STATE.shops) out.push(['shops', '🏪 생활가게 함께']);
       if (STATE.q) out.push(['q', '"' + STATE.q + '"']);
     }
     el.innerHTML = out.map(function (o) {
@@ -3398,6 +3551,21 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
              count: 0, clusters: 0, pins: 0, bubble: null, kpts: null, timer: null, ms: 0, leafOpen: false };
 
   function gmAvailable() { return !!(GMD && (GMD.total | 0) > 0); }
+
+  function syncShopsBtns() {
+    var b = $('#shopsBtn');
+    if (b) b.setAttribute('aria-pressed', String(!!STATE.shops));
+  }
+
+  function toggleShops() {
+    var next = !STATE.shops;
+    var patch = { shops: next };
+    if (STATE.cat === 'shop') patch.cat = 'all';
+    apply(patch);
+    toast(next
+      ? '생활가게(일반 동네가게)까지 함께 봅니다. 다시 누르면 접습니다.'
+      : '생활가게를 접었습니다. 온가게와 건강·돌봄·집수리 거점 위주로 봅니다.');
+  }
 
   function syncGmoneyBtns() {
     ['#gmoneyBtn', '#gmoneyBtnOg'].forEach(function (s) {
@@ -3757,7 +3925,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     syncGmoneyBtns();
     if (STATE.gmoney) gmFetch();
     apply({});
-    toast(STATE.gmoney ? '광명사랑화폐 가맹점만 골라 보고, 지도에 주황 핀·숫자로 묶어 표시합니다.' : '광명사랑화폐 필터를 껐습니다.');
+    toast(STATE.gmoney ? '광명사랑화폐 가맹점만 골라 보고, 지도에 주황 핀·숫자로 묶어 표시합니다.' : '광명사랑화폐 가맹점 보기를 껐습니다. 온가게·건강·돌봄 위주로 돌아갑니다.');
   }
 
   function fitAll() {
@@ -3989,7 +4157,6 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
 
   /* ---------------------------------------------------------------- 온가게: 소식·투표·의견 */
   var NKEY = 'issuljido.ongage.news.v1';
-  var MKEY = 'issuljido.ongage.mark.v1';
   var SKEY = 'issuljido.ongage.survey.v1';
   var NEWS_KINDS = ['오늘 마감·품절', '휴무 안내', '새 상품·메뉴', '행사·모집'];
 
@@ -4031,40 +4198,14 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
         '</div>';
     }).join('') + ex;
     $('#ogNewsCnt').textContent = items.length + '건';
+    renderStoryCounts();
   }
 
   function renderAskStatus() {
-    var voted = lsGet(MKEY, null);
     var sv = lsGet(SKEY, null);
-    var vc = $('#askVoteChip'), sc = $('#askSurveyChip'), num = $('#tabAskNum');
-    if (vc) { vc.textContent = voted ? '🗳️ 마크 투표 완료' : '🗳️ 마크 투표 전'; vc.classList.toggle('on', !!voted); }
+    var sc = $('#askSurveyChip'), num = $('#tabAskNum');
     if (sc) { sc.textContent = sv ? '📝 의견 보냈음' : '📝 의견 전'; sc.classList.toggle('on', !!sv); }
-    if (num) num.textContent = String((voted ? 1 : 0) + (sv ? 1 : 0));
-  }
-
-  function renderMarks() {
-    var el = $('#markPicks');
-    if (!el) return;
-    var voted = lsGet(MKEY, null);
-    var marks = OG.marks || [];
-    el.innerHTML = marks.map(function (m, i) {
-      var on = voted ? voted.label === m.label : STATE.pick === m.label;
-      return '<button type="button" class="pick" data-mark="' + esc(m.label) + '" aria-pressed="' + on + '"' + (voted ? ' disabled' : '') + '>' +
-        m.svg + '<b>' + esc(m.name || m.label.replace(/^\d+\.\s*/, '')) + '</b><span>' + esc(m.sub || '') + '</span></button>';
-    }).join('');
-    var btn = $('#markVoteBtn');
-    if (voted) {
-      btn.disabled = true;
-      btn.textContent = '투표했어요 ✓';
-      var msg = $('#markMsg');
-      msg.hidden = false;
-      msg.textContent = '“' + (voted.name || voted.label.replace(/^\d+\.\s*/, '')) + '”에 투표하셨습니다. 고맙습니다. 지금은 이 브라우저에만 저장되며, 모인 투표는 의견 내려받기로 회의 자료에 쓸 수 있습니다.';
-    } else {
-      var any = !!STATE.pick;
-      btn.disabled = !any;
-      btn.textContent = any ? '이 마크에 투표하기' : '그림을 먼저 골라 주세요';
-    }
-    renderAskStatus();
+    if (num) num.textContent = String(sv ? 1 : 0);
   }
 
   function renderSurvey() {
@@ -4097,7 +4238,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
         voted.good && voted.good.length ? '쓸모 있었던 것: ' + voted.good.join(', ') : '',
         voted.want && voted.want.length ? '더 있었으면 하는 것: ' + voted.want.join(', ') : '',
         voted.pass ? '온가게 패스: ' + voted.pass : '',
-        voted.wish ? '고칠 점: ' + voted.wish : ''
+        voted.wish ? '고칠 점: ' + voted.wish : '',
+        voted.drawTel ? '기프티콘 추첨 연락처: ' + voted.drawTel : ''
       ].filter(Boolean).join(' · ');
     }
     renderAskStatus();
@@ -4129,22 +4271,26 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
 
   function renderDash() { hero(); ogStats(); ogFieldStats(); }
 
+  /* 이야기·소식 탭 배지 — 올라온 이야기 + 담당자가 남긴 소식 수 */
+  function renderStoryCounts() {
+    var el = $('#tabStoryNum');
+    if (!el) return;
+    var stories = SE_PLACES.filter(function (p) { return p.og && p.og.story; }).length;
+    var own = getNews().filter(function (n) { return n.kind === '가게 이야기'; }).length;
+    var news = getNews().filter(function (n) { return n.kind !== '가게 이야기'; }).length;
+    el.textContent = String(stories + own + news);
+  }
+
   function renderStories() {
     var el = $('#ogStories');
     if (!el) return;
     var story = SE_PLACES.filter(function (p) { return p.og && p.og.story; });
     var own = getNews().filter(function (n) { return n.kind === '가게 이야기'; });
-    var html = '<p class="mini-hint" style="margin:0 0 7px">아래 <b>예시</b> 카드는 실제 가게가 아니라, 이야기가 이렇게 실린다는 것을 보여 주는 예입니다. 사장님은 세 문항만 적어 주세요.</p>';
-    html += STORY_EXAMPLES.map(function (x) {
-      return '<div class="scard is-ex">' +
-        '<p class="meta">' + esc(x.n) + ' · ' + esc(x.g) + '<span class="ex-badge">예시</span></p>' +
-        '<h3 class="st" style="margin-top:4px">' + esc(x.t) + '</h3>' +
-        '<div class="qa">' +
-        '<p class="k">이 일을 시작한 계기</p><p>' + esc(x.a) + '</p>' +
-        '<p class="k">이루고 싶은 가치</p><p>' + esc(x.b) + '</p>' +
-        '<p class="k">주민에게 전하는 한마디</p><p>' + esc(x.c) + '</p>' +
-        '</div></div>';
-    }).join('');
+    /* 예시 카드는 위 카드 슬라이더(#ogStoryGuide)가 맡는다 — 여기에는 실제로 올라온 이야기만. */
+    var html = '';
+    if (story.length || own.length) {
+      html += '<p class="mini-hint" style="margin:0 0 7px">지도에 올라온 <b>실제 온가게 이야기</b>입니다. 가게를 누르면 자세히 볼 수 있어요.</p>';
+    }
     html += story.map(function (p) {
       return '<button type="button" class="qcard" data-id="' + esc(p.id) + '">' +
         '<span class="qt">“' + esc(p.og.story) + '”</span>' +
@@ -4161,32 +4307,13 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     if (!story.length && !own.length) html += '<p class="mini-hint">아직 담당자가 올린 이야기가 없습니다. 첫 이야기의 주인공이 되어 주세요.</p>';
     el.innerHTML = html;
     $('#ogStoryCnt').textContent = (story.length + own.length) + '건';
+    renderStoryCounts();
   }
-
-  /* 예시 이야기 카드 — 실제 가게가 아니라 쓰는 법을 보여 주는 예 (ongage 스토리 페이지와 같은 톤) */
-  var STORY_EXAMPLES = [
-    { n: '○○반찬 협동조합', g: '먹거리', t: '“혼자 드시는 저녁이 없도록”',
-      a: '혼자 사는 어르신이 매일 같은 반찬만 드시는 걸 보고, 적은 양으로도 골고루 담아 드리기 시작했어요.',
-      b: '밥 한 끼가 외롭지 않게, 동네에서 서로 챙기는 식탁을 만듭니다.',
-      c: '“오늘은 뭐 드셨어요? 내일은 제가 챙겨둘게요.”' },
-    { n: '△△공방 협동조합', g: '교육·문화', t: '“새것보다 오래 쓰는 마음”',
-      a: '버려지는 옷과 가구가 아까워, 고쳐 입고 쓰는 재미를 동네 사람들과 나누고 싶어 문을 열었어요.',
-      b: '새것보다 오래 쓰는 마음, 손으로 고치는 기술을 다음 세대에 전합니다.',
-      c: '“버리기 전에 한 번만 가져와 보세요. 같이 고쳐봐요.”' },
-    { n: '□□베이커리', g: '먹거리', t: '“이웃이 얼굴을 익히는 자리”',
-      a: '동네에 잠깐 앉아 쉬어 갈 곳이 없어서, 누구나 편히 들어올 수 있는 자리를 만들었어요.',
-      b: '커피 한 잔보다 오래 머무는 이야기, 이웃이 얼굴을 익히는 공간입니다.',
-      c: '“급하지 않으시면 천천히 앉았다 가세요.”' },
-    { n: '골목책방 협동조합', g: '교육·문화', t: '“동네의 질문과 상상이 모이는 곳”',
-      a: '아이들이 책을 고르는 모습을 가까이에서 보고 싶어, 골목 안에 작은 책방을 열었어요.',
-      b: '책을 파는 곳을 넘어, 동네의 질문과 상상이 모이는 자리입니다.',
-      c: '“오늘은 어떤 이야기가 필요하세요? 같이 찾아봐요.”' }
-  ];
 
   /* ---------------------------------------------------------------- 마이페이지 */
   var ALLKEYS = {
     my: MYKEY, favs: FAVKEY, recent: RECKEY, pins: PINKEY, react: REACTKEY,
-    reports: RKEY, news: NKEY, mark: MKEY, survey: SKEY,
+    reports: RKEY, news: NKEY, survey: SKEY,
     ownerpass: OPKEY, passuse: PSUKEY, signs: SIGNKEY, ownerplace: OWSELKEY, mymode: MYMODEKEY
   };
   var FAVSEL = {};
@@ -4337,6 +4464,20 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     document.body.style.overflow = 'hidden';
     setTimeout(function () { try { $('#signName').focus(); } catch (e) {} }, 80);
   }
+  function openGift() {
+    var el = $('#giftModal');
+    if (!el) return;
+    el.hidden = false;
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () { try { $('#giftClose').focus(); } catch (e) {} }, 60);
+  }
+  function closeGift() {
+    var el = $('#giftModal');
+    if (!el) return;
+    el.hidden = true;
+    document.body.style.overflow = '';
+  }
+
   function closeSign() {
     var el = $('#signModal');
     if (!el) return;
@@ -4352,8 +4493,6 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     getReports().forEach(function (r) {
       a.push(['✏️', '<b>정보 제보</b> · ' + esc(r.name) + ' (' + esc(r.dong || '동 미확인') + ')', r.when]);
     });
-    var m = lsGet(MKEY, null);
-    if (m) a.push(['🗳️', '<b>온가게 마크 투표</b> · ' + esc(m.name || String(m.label || '').replace(/^\d+\.\s*/, '')), m.when]);
     getSigns().forEach(function (s) {
       a.push(['🏷️', '<b>안내판·QR 신청</b> · ' + esc(s.name) + ' (' + esc((s.kinds || []).join(', ')) + ')', s.when]);
     });
@@ -4487,6 +4626,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     $('#panel-report').hidden = name !== 'report';
     $('#panel-my').hidden = name !== 'my';
     $('#panel-ask').hidden = name !== 'ask';
+    $('#panel-stories').hidden = name !== 'stories';
     $('#tbAll').hidden = !inMap || ogMode;
     $('#tbOg').hidden = !inMap || !ogMode;
     $('#ogSections').hidden = !inMap || !ogMode;
@@ -4494,17 +4634,20 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     $('#mapTitle').textContent = ogMode ? '온가게 지도 · 광명' : '광명시 생활지도';
     $('#mapNote').innerHTML = ogMode
       ? '온가게(사경단체)를 <b>대분류 아이콘</b>과 <b>생활 분야 색</b>으로 표시합니다. <b>주소가 확인되지 않은 곳</b>은 동 대표 좌표로 표시되니, 방문 전에 전화로 확인해 주세요.'
-      : '카카오맵 위에 <b>주소가 확인된 곳</b>을 <b>대분류 아이콘</b>과 <b>상세구분 색</b>으로 표시합니다. 카카오맵 키에 이 도메인이 등록되지 않았거나 오프라인이면 <b>기본 도로 지도(OpenStreetMap)</b>, 그마저 안 되면 <b>동별 지도</b>로 자동 전환됩니다.';
+      : '기본 지도는 <b>온가게(하트)</b>와 <b>건강·돌봄·집수리</b> 같은 공익·필수 거점을 함께 보여 줍니다. <b>🏪 생활가게</b>와 <b>💳 광명사랑화폐 가맹점</b>은 위의 옵션 칩을 켜면 더해집니다. 당번약국·응급실처럼 확인되는 대로 채울 거점은 자료가 들어오는 대로 싣습니다. 카카오맵 키에 이 도메인이 등록되지 않았거나 오프라인이면 <b>기본 도로 지도(OpenStreetMap)</b>, 그마저 안 되면 <b>동별 지도</b>로 자동 전환됩니다.';
     if (name === 'report') { try { $('#rName').focus(); } catch (e) {} }
     else if (name === 'my') {
       renderMy();
     }
     else if (name === 'ask') {
-      renderMarks(); renderSurvey(); renderSignList(); renderAskStatus();
+      renderSurvey(); renderSignList(); renderAskStatus();
+    }
+    else if (name === 'stories') {
+      renderStories(); renderNews(); renderStoryCounts();
     }
     else if (name === 'ongage') {
       STATE.ogPage = 1;
-      renderOgChips(); renderStories(); renderNews(); renderMarks(); renderSurvey();
+      renderOgChips(); renderStories(); renderNews(); renderSurvey();
       legend();
       apply({});
     } else {
@@ -4539,6 +4682,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     Object.keys(patch).forEach(function (k) { STATE[k] = patch[k]; });
     syncMineBtns();
     syncGmoneyBtns();
+    syncShopsBtns();
     if (STATE.mode === 'ongage') {
       STATE.ogPage = 1;
       renderOgChips();
@@ -4562,7 +4706,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     STATE.q = ''; STATE.ogQ = ''; STATE.cat = 'all'; STATE.dong = ''; STATE.sub = '';
     STATE.ogGroup = ''; STATE.ogDong = ''; STATE.mine = false; STATE.sort = 'category';
     STATE.openOnly = false; STATE.ogStory = false; STATE.ogVerified = false;
-    STATE.gmoney = false;
+    STATE.gmoney = false; STATE.shops = false;
   }
 
   function scrollToResults() {
@@ -4668,13 +4812,22 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       var b = $(s);
       if (b) b.addEventListener('click', toggleGmoney);
     });
+    var shopsBtn = $('#shopsBtn');
+    if (shopsBtn) shopsBtn.addEventListener('click', toggleShops);
+    var ogGoMap = $('#ogGoMap');
+    if (ogGoMap) ogGoMap.addEventListener('click', function () {
+      switchTab('map');
+      apply({ shops: false });
+      syncShopsBtns();
+      toast('생활지도에서 온가게와 함께 건강·돌봄·집수리를 봅니다. 🏪 생활가게는 옵션 칩으로 켤 수 있어요.');
+    });
     $('#dongSel').addEventListener('change', function (e) { apply({ dong: e.target.value, sub: '' }); });
     $('#ogDongSel').addEventListener('change', function (e) { apply({ ogDong: e.target.value }); });
     $('#subSel').addEventListener('change', function (e) { apply({ sub: e.target.value }); });
     $('#sortSel').addEventListener('change', function (e) { STATE.sort = e.target.value; STATE.page = 1; renderList(); });
     $('#resetBtn').addEventListener('click', function () {
       $('#q').value = ''; $('#qClear').classList.remove('on');
-      apply({ cat: 'all', dong: '', sub: '', sort: 'category', q: '', openOnly: false });
+      apply({ cat: 'all', dong: '', sub: '', sort: 'category', q: '', openOnly: false, shops: false });
       $('#sortSel').value = 'category';
     });
     $('#ogResetBtn').addEventListener('click', function () {
@@ -4705,6 +4858,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       else if (k === 'ogstory') patch.ogStory = false;
       else if (k === 'ogverified') patch.ogVerified = false;
       else if (k === 'gmoney') patch.gmoney = false;
+      else if (k === 'shops') patch.shops = false;
       else patch[k] = '';
       apply(patch);
     });
@@ -4737,6 +4891,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     $('#mbd').addEventListener('click', closeModal);
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
+      if (!$('#giftModal').hidden) { closeGift(); return; }
+      if (!$('#signModal').hidden) { closeSign(); return; }
       if (!$('#modal').hidden) { closeModal(); return; }
       gmBubbleClose();
       if (MAP.mode === 'leaf' && MAP.leaf) { try { MAP.leaf.closePopup(); } catch (err) {} }
@@ -4771,11 +4927,11 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
 
     /* ---- 온가게 스토리 배너: 가게 이야기 보기 · 지도 탐색 · 안내판 신청 ---- */
     function jumpToStories() {
-      switchTab('ongage');
+      switchTab('stories');
       setTimeout(function () {
-        var el = $('#ogStories');
+        var el = $('#panel-stories');
         if (!el) return;
-        var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 128;
+        var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 66;
         /* 목록이 길어 거리가 멀다 — 바로 이동해야 기다리지 않는다(html 의 smooth 무시). */
         var root = document.documentElement, prev = root.style.scrollBehavior;
         root.style.scrollBehavior = 'auto';
@@ -4805,6 +4961,17 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     if (sbMap) sbMap.addEventListener('click', function () { switchTab('map'); focusMap(); });
     var sbSign = $('#sbSign');
     if (sbSign) sbSign.addEventListener('click', function () { openSign(''); });
+    function jumpToNews() {
+      switchTab('stories');
+      setTimeout(function () {
+        var el = $('#ogNews');
+        if (!el) return;
+        var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 96;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        try { $('#ogNewsFormWrap').open = true; } catch (e) {}
+      }, 170);
+    }
+    $$('[data-jump-news]').forEach(function (b) { b.addEventListener('click', jumpToNews); });
     /* 온가게 반·안내판 버튼 */
     $$('[data-jump-story]').forEach(function (b) { b.addEventListener('click', jumpToStories); });
     $$('[data-sign-open]').forEach(function (b) {
@@ -4954,7 +5121,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
             MY = normalizeMy(lsGet(MYKEY, {}));
             MYMODE = lsGet(MYMODEKEY, 'cust') === 'owner' ? 'owner' : 'cust';
             STATE.chipSort = lsGet(CHIPKEY, STATE.chipSort);
-            renderChips(); renderOgChips(); renderList(); renderReports(); renderNews(); renderMarks(); renderSurvey();
+            renderChips(); renderOgChips(); renderList(); renderReports(); renderNews(); renderSurvey();
             renderSignList(); setMyMode(MYMODE); renderMy(); setSyncBadge();
             toast('내 기록 ' + n + '개 항목을 복원했습니다.');
           } catch (err) {
@@ -4972,7 +5139,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
         STATE.mine = false;
         FAVSEL = {};
         MYMODE = 'cust';
-        renderChips(); renderList(); renderReports(); renderNews(); renderMarks(); renderSurvey();
+        renderChips(); renderList(); renderReports(); renderNews(); renderSurvey();
         renderSignList(); setMyMode('cust'); renderMy(); setSyncBadge();
         toast('내 기록을 모두 지웠습니다.');
       });
@@ -5005,23 +5172,6 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     $('#ogStories').addEventListener('click', function (e) {
       var b = e.target.closest('.qcard'); if (!b) return;
       openModal(b.dataset.id, false);
-    });
-
-    /* ---- 온가게: 마크 투표 */
-    $('#markPicks').addEventListener('click', function (e) {
-      var b = e.target.closest('.pick'); if (!b || b.disabled) return;
-      STATE.pick = b.dataset.mark;
-      $$('#markPicks .pick').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.mark === STATE.pick)); });
-      $('#markVoteBtn').disabled = false;
-      $('#markVoteBtn').textContent = '이 마크에 투표하기';
-    });
-    $('#markVoteBtn').addEventListener('click', function () {
-      if (!STATE.pick) return;
-      var m = (OG.marks || []).filter(function (x) { return x.label === STATE.pick; })[0] || { label: STATE.pick };
-      lsSet(MKEY, { label: m.label, name: m.name || m.label.replace(/^\d+\.\s*/, ''), when: nowText() });
-      STORE.save('vote', { label: m.label, name: m.name || m.label.replace(/^\d+\.\s*/, ''), when: nowText() });
-      renderMarks();
-      toast('온가게 마크에 투표했습니다. 고맙습니다!');
     });
 
     /* ---- 온가게: 소식 */
@@ -5078,6 +5228,27 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       renderStories(); renderNews(); renderMyIfOpen();
       toast('가게 이야기를 보냈습니다. 확인하면 이 지도에 실립니다.');
     });
+
+    /* ---- 설문안내(기프티콘) */
+    var hdGift = $('#hdGift');
+    if (hdGift) hdGift.addEventListener('click', openGift);
+    ['#giftClose', '#giftClose2', '#giftBd'].forEach(function (sel) {
+      var b = $(sel);
+      if (b) b.addEventListener('click', closeGift);
+    });
+    var giftAsk = $('#giftGoAsk');
+    if (giftAsk) giftAsk.addEventListener('click', function () {
+      closeGift();
+      switchTab('ask');
+      setTimeout(function () {
+        var el = $('#ogDrawNote');
+        if (!el) return;
+        var y = el.getBoundingClientRect().top + (window.pageYOffset || 0) - 80;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }, 220);
+    });
+    var giftStory = $('#giftGoStory');
+    if (giftStory) giftStory.addEventListener('click', function () { closeGift(); jumpToStories(); });
 
     /* ---- 안내판·QR 신청 */
     var sClose = $('#signClose'); if (sClose) sClose.addEventListener('click', closeSign);
@@ -5150,8 +5321,9 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       if (!good.length) { err.textContent = '1번 문항에서 쓸모 있었던 것을 하나 이상 골라 주세요.'; err.hidden = false; err.classList.add('on'); return; }
       if (!pass) { err.textContent = '3번 문항에서 온가게 패스에 대한 생각을 골라 주세요.'; err.hidden = false; err.classList.add('on'); return; }
       err.hidden = true; err.classList.remove('on');
+      var drawTelEl = $('#ogDrawTel');
       var rec = { good: good, want: want, pass: pass, passWant: passWant,
-        wish: $('#ogWish').value.trim(), when: nowText() };
+        wish: $('#ogWish').value.trim(), drawTel: drawTelEl ? drawTelEl.value.trim() : '', when: nowText() };
       lsSet(SKEY, rec);
       STORE.save('survey', rec);
       renderSurvey();
@@ -5160,19 +5332,20 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     $('#ogAgainBtn').addEventListener('click', function () {
       lsSet(SKEY, null);
       try { localStorage.removeItem(SKEY); } catch (e) {}
+      var dt = $('#ogDrawTel'); if (dt) dt.value = '';
       $('#ogDone').hidden = true;
       $('#ogSurvey').hidden = false;
       renderSurvey();
     });
     $('#ogExportBtn').addEventListener('click', function () {
-      var data = { mark: lsGet(MKEY, null), news: getNews(), survey: lsGet(SKEY, null), exported: nowText() };
+      var data = { news: getNews(), survey: lsGet(SKEY, null), exported: nowText() };
       var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'ongage-opinions-' + new Date().toISOString().slice(0, 10) + '.json';
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
-      toast('의견·소식·투표를 JSON으로 내려받았습니다.');
+      toast('의견·소식을 JSON으로 내려받았습니다.');
     });
 
     /* ---- 제보 폼 */
@@ -5244,7 +5417,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
 
   /* ---------------------------------------------------------------- 시작 */
   function hero() {
-    $('#tabMapNum').textContent = fmt(PLACES.length);
+    $('#tabMapNum').textContent = fmt(allScopeCount());
     $('#tabOgNum').textContent = fmt(SE_PLACES.length);
     $('#ftCount').textContent = fmt(PLACES.length);
     $('#ftOg').textContent = fmt(SE_PLACES.length);
@@ -5282,10 +5455,10 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       '<div class="disc-body"><p class="legend-note" style="margin-bottom:7px"><b>아이콘 모양 = 대분류</b>, <b>원의 색 = 상세구분</b>입니다. 색을 펼쳐 보세요.</p>' +
       '<p class="legend-note legend-note--heart" style="margin:-2px 0 7px"><b>온가게(하트) · 안쪽 기호 = 업종</b> — 하트 안의 작은 기호가 생활 분야(먹거리·돌봄·건강·교육·문화·환경·생활·일·디지털·그 밖에)를 나타냅니다. 돌봄은 <b>손하트(🫶)</b> 모양입니다.</p>' + rows +
       '<p class="legend-note" style="margin-top:6px">핀을 누르면 상세, 여럿이 모이면 숫자로 묶입니다.</p>' +
+      '<p class="legend-note" style="margin-top:6px"><b>기본 지도 범위</b> — 온가게(하트)와 건강·돌봄·집수리 같은 공익·필수 거점을 먼저 보여 줍니다. <b>🏪 생활가게</b>는 「생활가게 함께 보기」, <b>💳 광명사랑화폐 가맹점</b>은 「광명사랑화폐 가맹점」 옵션 칩을 켜면 더해집니다.</p>' +
       (gmAvailable() ? '<p class="legend-note" style="margin-top:6px"><b>💳 광명사랑화폐 가맹점</b> — 필터를 켜면 가맹점을 <b>주황 핀</b>으로 보여 줍니다. 여럿이 모인 곳은 <b>숫자 배지</b>로 묶이고, 숫자를 누르면 그 구역으로 확대됩니다. 핀을 누르면 상호·업종·주소가 뜹니다.</p>' : '') +
       '</div></details>';
   }
-
 
   function initExCards() {
     var cards = $$('[data-ex-card]'); if (!cards.length) return;
@@ -5317,7 +5490,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     ['#catSortSel', '#ogCatSortSel'].forEach(function (s) { var x = $(s); if (x) x.value = STATE.chipSort; });
     hero(); legend(); renderChips(); renderOgChips(); renderDongSelect(); renderSubSelect(); renderList(); renderReports();
     syncGmoneyBtns();
-    renderStories(); renderNews(); renderMarks(); renderSurvey(); renderDash();
+    renderStories(); renderNews(); renderSurvey(); renderDash();
+    syncShopsBtns();
     renderSignList(); renderAskStatus(); setMyMode(MYMODE); setSyncBadge();
     var dl = $('#ogPlaceList');
     if (dl) dl.innerHTML = SE_PLACES.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join('');
@@ -5373,6 +5547,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       return { mode: MAP.mode };
     },
     toggleGmoney: toggleGmoney,
+    toggleShops: toggleShops,
+    scope: function () { return { shops: !!STATE.shops, count: allScopeCount(), base: defaultScopeCount() }; },
     ogGroup: function (g) { apply({ ogGroup: g }); },
     ogGroups: function () { return GROUPS; },
     /* 아래는 화면에서 확인하기 어려운 구조를 시험·문서에서 읽기 위한 창구 */

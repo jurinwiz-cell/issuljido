@@ -7,7 +7,7 @@
 <title>있을지도 · 광명시민 의견 설문 (약 2분)</title>
 <meta name="description" content="프랜차이즈 대신 우리 동네 숨은 가게와 단골을 이어 주는 광명시 시민참여 소셜리빙랩 '있을지도'. 사업이 필요한지, 이용할 의향이 있는지 2분으로 알려 주세요. 로그인·앱 설치 없이 카톡 링크로 바로 응답.">
 <meta property="og:title" content="있을지도 · 광명시민 의견 설문 (약 2분)">
-<meta property="og:description" content="우리 동네 숨은 가게와 단골을 이어 주는 '있을지도'가 광명에 필요할까요? 8문항, 2분이면 됩니다.">
+<meta property="og:description" content="우리 동네 숨은 가게와 단골을 이어 주는 '있을지도'가 광명에 필요할까요? 9문항, 2분이면 됩니다.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230F6B43'/%3E%3Cpath d='M16 26s8-6.4 8-12.8A8 8 0 0 0 8 13.2C8 19.6 16 26 16 26Z' fill='%23fff'/%3E%3Ccircle cx='16' cy='13' r='3' fill='%230F6B43'/%3E%3C/svg%3E">
 <style>
@@ -417,6 +417,13 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){
   *{transition:none !important;animation:none !important;scroll-behavior:auto !important}
 }
+
+/* ============================================================ 설문 참여 혜택(기프티콘 20명 추첨) */
+.gift-note{display:flex;gap:9px;align-items:flex-start;background:#FFF7EC;border:1px solid #F3D9BC;border-left:4px solid #D97706;border-radius:12px;padding:10px 12px;margin:12px 0 0}
+.gift-note .gn-badge{flex:none;font-size:11.5px;font-weight:800;color:#8A4A22;background:#FFE9CF;border:1px solid #F0C89A;border-radius:99px;padding:2px 8px;white-space:nowrap;line-height:1.6}
+.gift-note p{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:0}
+.gift-note b{color:#8A4A22}
+@media (max-width:560px){.gift-note{padding:9px 10px;gap:7px}.gift-note p{font-size:12px}}
 </style>
 </head>
 <body>
@@ -435,10 +442,10 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
       <span class="hero-tag">시민 의견</span>
     </div>
     <h1>우리 동네 단골 가게,<br>‘있을지도’가 필요할까요?</h1>
-    <p class="lede">광명시에 사는 시민의 생각을 듣고 싶어요. <b>2분, 8문항</b>이면 충분합니다.</p>
+    <p class="lede">광명시에 사는 시민의 생각을 듣고 싶어요. <b>2분, 9문항</b>이면 충분합니다.</p>
     <ul class="meta">
       <li>로그인·앱 설치 없이</li>
-      <li>8문항 · 약 2분</li>
+      <li>9문항 · 약 2분</li>
       <li>선택 문항은 건너뛰기</li>
     </ul>
   </div>
@@ -448,7 +455,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
   <div class="pbar-in">
     <div class="pbar-top">
       <span class="pbar-step"><span id="pbStep">1</span><span class="of"> / 3단계</span> <span class="pbar-name" id="pbName">· 필요성·이용 의향</span></span>
-      <span class="pbar-count" id="pbCount">응답 0 / 8</span>
+      <span class="pbar-count" id="pbCount">응답 0 / 9</span>
     </div>
     <div class="track" role="progressbar" aria-label="설문 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="33" id="pbTrack">
       <div class="fill" id="pbFill" style="width:33%"></div>
@@ -463,14 +470,14 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
       <ol class="steps" id="steps">
         <li class="cur" data-s="1"><span class="n">1</span><span>필요성·이용 의향</span><span class="cnt" data-cnt="1">0/3</span></li>
         <li data-s="2"><span class="n">2</span><span>업종·혜택·정보</span><span class="cnt" data-cnt="2">0/3</span></li>
-        <li data-s="3"><span class="n">3</span><span>거주 동네·한마디</span><span class="cnt" data-cnt="3">0/2</span></li>
+        <li data-s="3"><span class="n">3</span><span>거주 동네·한마디</span><span class="cnt" data-cnt="3">0/3</span></li>
       </ol>
     </div>
     <div class="side-card">
       <div class="side-h">알아두세요</div>
       <ul class="tips">
         <li>응답은 사업 검토·통계 목적으로만 쓰고, 개인을 특정해 공개하지 않아요.</li>
-        <li>이름·연락처는 묻지 않습니다. 동네와 연령대만 여쭤봐요.</li>
+        <li>이름은 묻지 않아요. <b>연락처는 기프티콘 추첨 응모를 원하실 때만</b> 선택으로 받습니다.</li>
         <li>작성 중인 내용은 이 기기 브라우저에만 잠깐 저장돼요.</li>
         <li>소요 시간은 약 2분, 부담 없이 골라 주세요.</li>
       </ul>
@@ -488,6 +495,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
           <li>단골 혜택·이웃 가게 추천 연결</li>
           <li>소중한 의견이 동네 상권 실험에 반영</li>
         </ul>
+        <div class="gift-note"><span class="gn-badge">🎁 20명 추첨</span><p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 20명을 추첨해 기프티콘을 드립니다.</b> 추첨 안내를 위해 확인 연락처를 남겨 주세요. 연락처를 적지 않아도 참여할 수 있습니다.</p></div>
       </div>
     </div>
 
@@ -655,7 +663,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
               <span class="qno">7</span>
               <h3>주로 생활하시는 광명시 동네와 연령대를 선택해 주세요.<span class="q-tag req">필수</span></h3>
             </div>
-            <p class="q-help">동네별로 의견이 얼마나 다른지 보려고 해요. 이름·연락처는 받지 않습니다.</p>
+            <p class="q-help">동네별로 의견이 얼마나 다른지 보려고 해요. 이름은 받지 않습니다.</p>
 
             <label class="field">
               <span class="lbl">주로 생활하는 동네</span>
@@ -716,6 +724,19 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
             </label>
             <p class="hint">적어 주신 가게는 허락 없이 공개하지 않고, 사업 검토 자료로만 봅니다.</p>
           </div>
+
+          <!-- Q9 기프티콘 추첨 -->
+          <div class="q" id="q9">
+            <div class="q-head">
+              <span class="qno">9</span>
+              <h3>기프티콘 추첨에 응모하시겠어요?<span class="q-tag">선택</span></h3>
+            </div>
+            <p class="q-help">참여자 중 <b>20명을 추첨해 기프티콘</b>을 드립니다. 응모를 원하시면 추첨 안내를 받을 연락처를 남겨 주세요. 적지 않아도 설문은 그대로 반영됩니다.</p>
+            <label class="field">
+              <span class="lbl">추첨 연락처 <span class="opt-tag">선택</span></span>
+              <input type="text" id="drawTel" name="drawTel" placeholder="휴대전화 또는 이메일 (공개되지 않음)" maxlength="60" autocomplete="off">
+            </label>
+          </div>
         </div>
 
         <div class="nav">
@@ -747,7 +768,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
         <div class="sum-body" id="sumBody"></div>
         <div class="sum-foot">
           <span aria-hidden="true">🔒</span>
-          <span>이 응답은 ‘있을지도’ 사업 검토용으로만 쓰여요. 이름·연락처는 받지 않고, 개인을 특정해 공개하지 않습니다.</span>
+          <span>이 응답은 ‘있을지도’ 사업 검토용으로만 쓰여요. 이름은 받지 않고, 개인을 특정해 공개하지 않습니다. 기프티콘 추첨 연락처는 추첨 안내에만 씁니다.</span>
         </div>
       </div>
 
@@ -857,7 +878,8 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
       dong: val('dong'),
       dongOther: val('dongOther'),
       age: radioVal('age'),
-      comment: val('comment')
+      comment: val('comment'),
+      drawTel: val('drawTel')
     };
   }
 
@@ -882,6 +904,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
     setVal('dongOther', a.dongOther);
     setChecks('age', a.age ? [a.age] : []);
     setVal('comment', a.comment);
+    setVal('drawTel', a.drawTel);
     clearErrors();
     refreshUI();
   }
@@ -917,11 +940,12 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
       5: !!a.benefit.length,
       6: !!a.info.length,
       7: !!(a.dong && a.age),
-      8: !!a.comment
+      8: !!a.comment,
+      9: !!a.drawTel
     };
   }
 
-  var STEP_Qs = {1:[1,2,3], 2:[4,5,6], 3:[7,8]};
+  var STEP_Qs = {1:[1,2,3], 2:[4,5,6], 3:[7,8,9]};
   var currentStep = 1;
 
   function refreshUI(){
@@ -940,7 +964,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
       li.classList.toggle('cur', s === currentStep);
     });
     var cntEl = $('#pbCount');
-    if(cntEl) cntEl.textContent = '응답 ' + total + ' / 8';
+    if(cntEl) cntEl.textContent = '응답 ' + total + ' / 9';
     if($('#result') && !$('#result').hidden) renderSummary();
     return total;
   }
@@ -1115,7 +1139,8 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
         ['생활 동네', dongText(a)],
         ['연령대', a.age]
       ]},
-      { title:'한마디', onlyIf:!!a.comment, rows:[['숨은 가게·바라는 점', a.comment]] }
+      { title:'한마디', onlyIf:!!a.comment, rows:[['숨은 가게·바라는 점', a.comment]] },
+      { title:'참여 혜택', onlyIf:!!a.drawTel, rows:[['기프티콘 추첨 연락처', a.drawTel]] }
     ];
   }
 
@@ -1193,7 +1218,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
         ageGroup: a.age,
         comment: a.comment
       },
-      answeredCount: (function(){ var f = answeredFlags(); return [1,2,3,4,5,6,7,8].filter(function(q){ return f[q]; }).length; })()
+      answeredCount: (function(){ var f = answeredFlags(); return [1,2,3,4,5,6,7,8,9].filter(function(q){ return f[q]; }).length; })()
     };
   }
 
