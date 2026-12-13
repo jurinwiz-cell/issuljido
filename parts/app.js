@@ -779,7 +779,7 @@
   }
 
   /* ---------------------------------------------------------------- 지도 */
-  var MAP = { mode: null, map: null, clusterer: null, markers: [], leaf: null, layer: null, tileErr: 0, ready: false, failed: false, listTab: 'shops', pendingFit: false };
+  var MAP = { mode: null, map: null, clusterer: null, markers: [], leaf: null, layer: null, tileErr: 0, ready: false, failed: false, listTab: 'stories', pendingFit: false };
 
   function markColor(p) { return detailOf(p).color; }
 
@@ -2229,6 +2229,7 @@
     }
     renderDash();
     renderList();
+    setListTab('stories');
     updateMarkers();
     if (MAP.mode === 'kakao' || MAP.mode === 'leaf') fitAll();
     else renderDongMap();
@@ -2702,6 +2703,7 @@
       if (STATE.mode === 'ongage') apply({ ogDong: p.dataset.dong === STATE.ogDong ? '' : p.dataset.dong });
       else apply({ dong: p.dataset.dong === STATE.dong ? '' : p.dataset.dong, sub: '' });
     });
+    setListTab('stories');
     $('#listTabShops').addEventListener('click', function () { setListTab('shops'); });
     $('#listTabStories').addEventListener('click', function () { setListTab('stories'); });
     $('#fitBtn').addEventListener('click', function () {

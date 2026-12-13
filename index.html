@@ -1904,8 +1904,8 @@ window.__KAKAO_READY__ = false;
 
       <div class="list-col">
         <div class="list-tabs" role="tablist" aria-label="목록 보기">
-          <button type="button" role="tab" id="listTabShops" aria-selected="true" class="is-on">가게 목록</button>
-          <button type="button" role="tab" id="listTabStories" aria-selected="false">이야기 <span id="listStoryCnt"></span></button>
+          <button type="button" role="tab" id="listTabStories" aria-selected="true" class="is-on">이야기 <span id="listStoryCnt"></span></button>
+          <button type="button" role="tab" id="listTabShops" aria-selected="false">가게 목록</button>
         </div>
         <div class="results-head">
           <strong id="resCount">0곳</strong>
@@ -1914,8 +1914,8 @@ window.__KAKAO_READY__ = false;
           <span class="sp"></span>
           <div class="filter-tags" id="filterTags"></div>
         </div>
-        <div class="card-list" id="cardList"></div>
-        <div class="card-list" id="storyList" hidden></div>
+        <div class="card-list" id="cardList" hidden></div>
+        <div class="card-list" id="storyList"></div>
         <div class="more-wrap" id="moreWrap" hidden><button class="btn btn-ghost" id="moreBtn" type="button">더 보기</button></div>
       </div>
     </div>
@@ -3460,7 +3460,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
   }
 
   /* ---------------------------------------------------------------- 지도 */
-  var MAP = { mode: null, map: null, clusterer: null, markers: [], leaf: null, layer: null, tileErr: 0, ready: false, failed: false, listTab: 'shops', pendingFit: false };
+  var MAP = { mode: null, map: null, clusterer: null, markers: [], leaf: null, layer: null, tileErr: 0, ready: false, failed: false, listTab: 'stories', pendingFit: false };
 
   function markColor(p) { return detailOf(p).color; }
 
@@ -4910,6 +4910,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     }
     renderDash();
     renderList();
+    setListTab('stories');
     updateMarkers();
     if (MAP.mode === 'kakao' || MAP.mode === 'leaf') fitAll();
     else renderDongMap();
@@ -5383,6 +5384,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       if (STATE.mode === 'ongage') apply({ ogDong: p.dataset.dong === STATE.ogDong ? '' : p.dataset.dong });
       else apply({ dong: p.dataset.dong === STATE.dong ? '' : p.dataset.dong, sub: '' });
     });
+    setListTab('stories');
     $('#listTabShops').addEventListener('click', function () { setListTab('shops'); });
     $('#listTabStories').addEventListener('click', function () { setListTab('stories'); });
     $('#fitBtn').addEventListener('click', function () {
