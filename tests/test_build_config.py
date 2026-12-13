@@ -85,7 +85,7 @@ class TestBuildConfig(unittest.TestCase):
         """스토리 배너·의견 탭·안내판 신청·가게주인 마이페이지가 배포본에 연결돼 있다."""
         self.assertEqual(self._build().returncode, 0)
         html = self._html()
-        for frag in ("story-banner", "sbStory", "sbMap", "tinyurl.com/ongage",
+        for frag in ("story-banner", "sbStory", "sbMap", "오늘도 따뜻한 가게 이야기로 인사드립니다",
                      "panel-ask", "tab-ask", "askVoteChip", "askSurveyChip",
                      "ogStoryGuide", "ogStoryForm", "STORY_EXAMPLES",
                      "signModal", "signForm", "assets/ongage-qr-logo-v2.png",

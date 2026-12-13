@@ -9,9 +9,11 @@
 하는 일
   1. 광명시 지역화폐(광명사랑화폐) 가맹점을 페이지네이션으로 전부 받아 온다.
   2. 휴업(02)·폐업(03) 사업장과 좌표가 없는 행을 걸러 낸다.
-  3. data/places.json 의 장소들과 상호명·도로명주소·거리로 대조해, 가맹점인 장소에
-     gmoney=true · gmoney_type 을 붙인다.
-  4. 주소를 몰라 '동 대표좌표'로 찍혀 있던 온가게는 API 의 정밀 좌표·도로명주소로 채운다.
+  3. data/places.json 의 장소들과 상호명·도로명주소·거리로 대조한다.
+     - 확실한 같은 가게: 기존 데이터를 그대로 두고 gmoney=true·gmoney_type·gmoney_match 만 더한다.
+     - 애매한 경우: gmoney 를 붙이지 않고 gmoney_ambiguous·gmoney_note 로 '확인 필요'만 표시하고,
+       후보 목록을 data/gmoney-ambiguous.json 에 따로 남긴다.
+  4. 주소를 몰라 '동 대표좌표'로 찍혀 있던 온가게는 API 의 정밀 좌표·도로명주소로 채운다(확실 매칭만).
   5. 전체 가맹점 목록은 지도 레이어용 경량 파일 data/gmoney.json 에 따로 저장한다.
 
 실행
@@ -40,7 +42,9 @@ from collections import defaultdict
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API_URL = "https://openapi.gg.go.kr/RegionMnyFacltStus"
 SIGUN_NM = "광명시"
-PAGE_SIZE = 1000
+# pSize=1000 은 서버가 응답을 만들다 30초 타임아웃이 나는 일이 있어 500으로 낮췄다
+# (2026-12-13 실측: 500쪽 2.3초, 1000쪽 응답 없음).
+PAGE_SIZE = 500
 MAX_PAGES = 60
 SOURCE = "경기데이터드림 지역화폐 가맹점 현황(RegionMnyFacltStus) · %s" % SIGUN_NM
 FIXTURE = os.path.join(BASE, "tests", "fixtures", "gmoney_sample.json")
@@ -129,7 +133,9 @@ def dong_of(lat, lng):
 
 # ---------------------------------------------------------------- API
 STATUS_KEYS = ("BIZCOND_CD", "SALS_STTS_CD", "SALS_STTS_NM", "BZSTAT_CD", "BZSTAT_NM",
-               "TRDSTATE_CD", "TRDSTATE_NM", "SALS_STAT_CD")
+               "TRDSTATE_CD", "TRDSTATE_NM", "SALS_STAT_CD",
+               # 2026-12-13 실제 응답의 상태 칸. 이 칸이 없어 폐업·휴업이 걸러지지 않던 것을 고쳤다.
+               "LEAD_TAX_MAN_STATE_CD", "LEAD_TAX_MAN_STATE")
 ACTIVE_WORDS = ("계속사업자", "계속", "영업중", "영업", "정상", "사업중")
 HOLIDAY_WORDS = ("휴업자", "휴업")
 CLOSED_WORDS = ("폐업자", "폐업", "말소", "취소")
@@ -313,92 +319,17 @@ def fetch_all(key, pagesize=PAGE_SIZE):
 
 
 # ---------------------------------------------------------------- 매칭
-def pair_score(place, merchant, m_addr_key):
-    """장소 ↔ 가맹점 매칭 점수(0이면 남남)."""
-    p_name = place.get("name") or ""
-    p_addr = place.get("address") or ((place.get("og") or {}).get("addr") or "")
-    p_key = road_key(p_addr)
-    addr_same = bool(m_addr_key and p_key and m_addr_key == p_key)
-
-    pn, mn = norm_name(p_name), norm_name(merchant["name"])
-    exact = bool(pn) and pn == mn
-    pb, mb = base_name(p_name), base_name(merchant["name"])
-    base_same = bool(pb) and pb == mb
-    sim = difflib.SequenceMatcher(None, pb or pn, mb or mn).ratio()
-
-    approx = bool((place.get("og") or {}).get("approx")) or not p_addr
-    dist = None
-    if place.get("lat") and place.get("lng"):
-        dist = haversine(place["lat"], place["lng"], merchant["lat"], merchant["lng"])
-    dong_same = bool(place.get("dong") and merchant.get("dong")
-                     and place["dong"] == merchant["dong"])
-
-    # 동 대표좌표로 찍힌 곳은 실제 가게가 동 안 멀리 있을 수 있으니 거리로 자르지 않는다.
-    if dist is not None and dist > 400 and not addr_same and not approx:
-        return 0  # 같은 이름이라도 멀리 있으면 다른 집
-    near = dist is not None and dist <= 120
-    mid = dist is not None and dist <= 300
-
-    if (exact or base_same) and addr_same:
-        return 100
-    if (exact or base_same) and near:
-        return 95
-    if (exact or base_same) and approx and dong_same:
-        return 85
-    if addr_same and sim >= 0.78:
-        return 80
-    if (exact or base_same) and dong_same and mid:
-        return 75
-    if sim >= 0.9 and near:
-        return 70
-    return 0
-
-
-MATCH_MIN_SCORE = 70
-
-
-def match_places(places, merchants):
-    """장소 목록과 가맹점 목록을 1:1 로 잇는다. (쌍 목록, 집계) 반환."""
-    by_name, by_addr = defaultdict(list), defaultdict(list)
-    for i, p in enumerate(places):
-        for k in name_keys(p.get("name")):
-            by_name[k].append(i)
-        a = road_key(p.get("address") or ((p.get("og") or {}).get("addr") or ""))
-        if a:
-            by_addr[a].append(i)
-
-    pairs = []
-    for mi, m in enumerate(merchants):
-        m_key = road_key(m["addr"])
-        cand = set()
-        for k in name_keys(m["name"]):
-            cand.update(by_name.get(k, ()))
-        if m_key:
-            cand.update(by_addr.get(m_key, ()))
-        for pi in cand:
-            s = pair_score(places[pi], m, m_key)
-            if s >= MATCH_MIN_SCORE:
-                pairs.append((s, mi, pi))
-
-    pairs.sort(key=lambda x: (-x[0], x[1], x[2]))
-    used_p, used_m, out = {}, set(), []
-    for s, mi, pi in pairs:
-        if mi in used_m or pi in used_p:
-            continue
-        used_m.add(mi)
-        used_p[pi] = mi
-        out.append((pi, mi, s))
-    out.sort()
-    stats = {
-        "matched": len(out),
-        "matched_addr": len([1 for _, _, s in out if s == 100]),
-        "matched_near": len([1 for _, _, s in out if s in (95, 70)]),
-        "matched_dong": len([1 for _, _, s in out if s in (75, 85)]),
-        "matched_fuzzy": len([1 for _, _, s in out if s == 80]),
-        "merchants": len(merchants),
-        "places": len(places),
-    }
-    return out, stats
+# 사용자 지시(2026-12-13): "같은 것은 기존 데이터 중심으로 통합하고 애매한 건 표시만."
+# 그래서 매칭을 두 단계로 나눈다.
+#   확실(confirmed) — 다시 사람이 확인할 필요가 없는 근거(도로명주소·거리·정확한 상호).
+#                     기존 places.json 값을 그대로 두고 gmoney 표시만 통합한다.
+#   애매(likely)    — 이름이나 주소가 비슷해 가맹점일 수 있지만 단정할 수 없다.
+#                     gmoney 표시를 붙이지 않고, 확인 필요 표시와 후보만 남긴다.
+CONFIRMED, LIKELY = "confirmed", "likely"
+MATCH_MIN_SCORE = 70   # 확실로 인정하는 최소 점수(기본값·하위 호환)
+AMBIG_MIN_SCORE = 58   # 애매 후보로 남기는 최소 점수
+MAX_AMBIGUOUS = 3      # 장소 하나에 남기는 후보 수
+GRID = 0.004           # 후보 탐색용 좌표 격자(약 440m)
 
 
 def _place_addr(p):
@@ -410,22 +341,236 @@ def _is_approx(p):
     return bool(og.get("approx")) or "동 대표좌표" in (p.get("features") or []) or not _place_addr(p)
 
 
-def apply_matches(places, merchants, matches):
+def _name_related(a, b):
+    """한쪽 이름이 다른 쪽의 앞이나 뒤에 그대로 붙어 있는가.
+
+    '광명서울안과' ⊂ '광명서울안과의원'(앞), '위드유의원' ⊂ '위드유의료…위드유의원'(뒤).
+    가운데만 겹치는 경우('광명사' ⊂ '…카페 광명사거리점')는 같은 집으로 보지 않는다.
+    """
+    if not a or not b or a == b:
+        return False
+    short, long_ = (a, b) if len(a) <= len(b) else (b, a)
+    if len(short) < 3:
+        return False
+    return long_.startswith(short) or long_.endswith(short)
+
+
+def _grid_keys(lat, lng):
+    ci, cj = int(math.floor(lat / GRID)), int(math.floor(lng / GRID))
+    return {(ci + i, cj + j) for i in (-1, 0, 1) for j in (-1, 0, 1)}
+
+
+def pair_evidence(place, merchant, m_addr_key, name_freq=None):
+    """장소 ↔ 가맹점 판정. (점수, 단계, 근거) 를 돌려준다. 단계 None 이면 남남.
+
+    name_freq 는 {(동, 이름키): 그 동의 가맹점 수}. 같은 이름이 한 동에 여럿이면
+    동 대표좌표만으로는 어느 지점인지 가릴 수 없어 확실로 보지 않는다.
+    """
+    p_name = place.get("name") or ""
+    # 좌표·주소를 API 가맹점 명부에서 받아 채운 곳은 그 주소·좌표를 스스로를 확인하는
+    # 근거로 쓰지 않는다(같은 가맹점 정보를 되받아 확인하는 셈이므로).
+    api_geom = bool(place.get("address_api"))
+    p_addr = "" if api_geom else _place_addr(place)
+    p_key = road_key(p_addr)
+    addr_same = bool(m_addr_key and p_key and m_addr_key == p_key)
+
+    pn, mn = norm_name(p_name), norm_name(merchant["name"])
+    pb, mb = base_name(p_name), base_name(merchant["name"])
+    exact = bool(pn) and pn == mn
+    base_same = bool(pb) and pb == mb
+    same_name = exact or base_same
+    a, b = pb or pn, mb or mn
+    sim = difflib.SequenceMatcher(None, a, b).ratio()
+    related = _name_related(a, b)
+
+    approx = _is_approx(place) or api_geom
+    dist = None
+    if not api_geom and place.get("lat") and place.get("lng"):
+        dist = haversine(place["lat"], place["lng"], merchant["lat"], merchant["lng"])
+    dong_same = bool(place.get("dong") and merchant.get("dong")
+                     and place["dong"] == merchant["dong"])
+
+    # 동 대표좌표로 찍힌 곳은 실제 가게가 동 안 멀리 있을 수 있으니 거리로 자르지 않는다.
+    if dist is not None and dist > 400 and not addr_same and not approx:
+        return 0, None, ""  # 같은 이름이라도 멀리 있으면 다른 집
+    near = dist is not None and dist <= 120
+    mid = dist is not None and dist <= 300
+
+    unique_in_dong = True
+    if name_freq is not None and same_name:
+        unique_in_dong = all(name_freq.get((merchant.get("dong") or "", k), 0) <= 1
+                             for k in name_keys(merchant["name"]))
+
+    # ---- 확실: 같은 가게로 통합한다.
+    if addr_same and same_name:
+        return 100, CONFIRMED, "도로명주소 일치 · 같은 이름"
+    if addr_same and (related or sim >= 0.9):
+        return 90, CONFIRMED, "같은 주소 · 이름이 사실상 같음"
+    if same_name and near and not approx:
+        return 95, CONFIRMED, "같은 이름 · 120m 이내"
+    if same_name and dong_same and mid and unique_in_dong and not approx:
+        return 75, CONFIRMED, "같은 이름 · 같은 동 · 300m 이내"
+    if same_name and approx and dong_same and unique_in_dong:
+        return 85, CONFIRMED, "같은 이름 · 같은 동(동 대표좌표)"
+
+    # ---- 애매: 합치지 않고 '확인 필요' 후보로만 남긴다.
+    if addr_same and sim >= 0.78:
+        return 80, LIKELY, "같은 주소 · 이름 유사 %d%%" % round(sim * 100)
+    if same_name and dong_same:  # 같은 이름이 같은 동에 여럿 — 어느 지점인지 가릴 수 없다
+        return 72, LIKELY, "같은 이름이 같은 동에 여러 곳"
+    if sim >= 0.9 and near:
+        return 70, LIKELY, "이름 매우 유사 · 120m 이내"
+    if related and dong_same and mid:
+        return 66, LIKELY, "이름이 겹침 · 같은 동 · 300m 이내"
+    if approx and dong_same and sim >= 0.85:
+        return 64, LIKELY, "이름 유사 · 같은 동(동 대표좌표)"
+    if addr_same and sim >= 0.7:
+        return 62, LIKELY, "같은 주소 · 이름 일부 유사 %d%%" % round(sim * 100)
+    return 0, None, ""
+
+
+def pair_score(place, merchant, m_addr_key, name_freq=None):
+    """장소 ↔ 가맹점 매칭 점수(0이면 남남)."""
+    return pair_evidence(place, merchant, m_addr_key, name_freq)[0]
+
+
+def match_places(places, merchants):
+    """장소와 가맹점을 잇는다. (확실 쌍 목록, 애매 후보, 집계) 반환.
+
+    확실 쌍은 점수 높은 순으로 1:1 배정한다. 애매 후보는 확실 매칭에 쓰이지 않은
+    장소·가맹점끼리만 남기고, 장소마다 최대 MAX_AMBIGUOUS 곳을 둔다.
+    """
+    name_freq = defaultdict(int)
+    for m in merchants:
+        for k in name_keys(m["name"]):
+            name_freq[(m.get("dong") or "", k)] += 1
+
+    by_name, by_addr = defaultdict(list), defaultdict(list)
+    for mi, m in enumerate(merchants):
+        for k in name_keys(m["name"]):
+            by_name[k].append(mi)
+        a = road_key(m["addr"])
+        if a:
+            by_addr[a].append(mi)
+
+    grid = defaultdict(list)
+    for mi, m in enumerate(merchants):
+        if m["lat"] is not None and m["lng"] is not None:
+            grid[(int(math.floor(m["lat"] / GRID)), int(math.floor(m["lng"] / GRID)))].append(mi)
+
+    confirmed, likely = [], []
+    for pi, p in enumerate(places):
+        cand = set()
+        for k in name_keys(p.get("name")):
+            cand.update(by_name.get(k, ()))
+        a = road_key(_place_addr(p))
+        if a:
+            cand.update(by_addr.get(a, ()))
+        if p.get("lat") and p.get("lng"):
+            for gk in _grid_keys(p["lat"], p["lng"]):
+                cand.update(grid.get(gk, ()))
+        for mi in cand:
+            m = merchants[mi]
+            s, tier, why = pair_evidence(p, m, road_key(m["addr"]), name_freq)
+            if tier == CONFIRMED:
+                confirmed.append((s, pi, mi, why))
+            elif tier == LIKELY and s >= AMBIG_MIN_SCORE:
+                likely.append((s, pi, mi, why))
+
+    confirmed.sort(key=lambda x: (-x[0], x[1], x[2]))
+    used_p, used_m, out = set(), set(), []
+    for s, pi, mi, why in confirmed:
+        if pi in used_p or mi in used_m:
+            continue
+        used_p.add(pi)
+        used_m.add(mi)
+        out.append((pi, mi, s, why))
+    out.sort()
+
+    ambiguous = {}
+    for s, pi, mi, why in sorted(likely, key=lambda x: (-x[0], x[1], x[2])):
+        if pi in used_p or mi in used_m:
+            continue
+        lst = ambiguous.setdefault(pi, [])
+        if len(lst) >= MAX_AMBIGUOUS:
+            continue
+        if any(m == mi for _s, m, _w in lst):
+            continue
+        lst.append((s, mi, why))
+
+    stats = {
+        "matched": len(out),
+        "confirmed": len(out),
+        "ambiguous_places": len(ambiguous),
+        "ambiguous_candidates": sum(len(v) for v in ambiguous.values()),
+        "matched_addr": len([1 for _pi, _mi, s, _w in out if s == 100]),
+        "matched_near": len([1 for _pi, _mi, s, _w in out if s in (95, 70)]),
+        "matched_dong": len([1 for _pi, _mi, s, _w in out if s in (75, 85)]),
+        "matched_fuzzy": len([1 for _pi, _mi, s, _w in out if s in (80, 90)]),
+        "merchants": len(merchants),
+        "places": len(places),
+    }
+    return out, ambiguous, stats
+
+
+def apply_matches(places, merchants, matches, ambiguous_matches=None):
     """매칭 결과를 places 목록에 반영한다. 좌표를 채운 곳 수를 돌려준다.
+
+    확실 매칭은 기존 데이터(상호·분류·전화·이야기)를 그대로 두고 gmoney 표시와
+    매칭 근거만 더한다. 주소를 몰라 동 대표좌표로 찍힌 곳만 API 좌표·도로명주소로
+    보완한다. 애매 매칭은 gmoney 를 붙이지 않고 확인 필요 표시와 후보만 남긴다.
 
     같은 가게가 두 분류(예: 집수리·온가게)로 중복 수록된 경우, 한쪽만 이어져도
     같은 상호·같은 주소의 항목 모두에 가맹점 표시를 붙인다.
     """
     for p in places:
-        p.pop("gmoney", None)
-        p.pop("gmoney_type", None)
+        for k in ("gmoney", "gmoney_type", "gmoney_match", "gmoney_ambiguous", "gmoney_note"):
+            p.pop(k, None)
 
-    by_place = {pi: mi for pi, mi, _s in matches}
-    groups = defaultdict(list)
+    by_place = {item[0]: item[1] for item in matches}
+    why_of = {item[0]: item[3] for item in matches if len(item) > 3}
+
+    # 같은 가게가 두 항목으로 중복 수록된 경우(같은 상호 + 같은 주소 또는 200m 이내),
+    # 한쪽만 이어져도 같은 가게로 보고 함께 가맹점 표시를 붙인다.
+    parent = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    by_name = defaultdict(list)
     for i, p in enumerate(places):
-        k = (norm_name(p.get("name")), road_key(_place_addr(p)))
-        if k[0]:
-            groups[k].append(i)
+        n = norm_name(p.get("name"))
+        if n:
+            by_name[n].append(i)
+    distances = {}
+    for idxs in by_name.values():
+        if len(idxs) < 2:
+            continue
+        for x in range(len(idxs)):
+            for y in range(x + 1, len(idxs)):
+                i, j = idxs[x], idxs[y]
+                ki, kj = road_key(_place_addr(places[i])), road_key(_place_addr(places[j]))
+                same = bool(ki) and ki == kj
+                if not same and places[i].get("lat") and places[j].get("lat"):
+                    k = (min(i, j), max(i, j))
+                    if k not in distances:
+                        distances[k] = haversine(places[i]["lat"], places[i]["lng"],
+                                                 places[j]["lat"], places[j]["lng"])
+                    same = distances[k] <= 200
+                if same:
+                    union(i, j)
+    groups = defaultdict(list)
+    for i in parent:
+        groups[find(i)].append(i)
     for idxs in groups.values():
         if len(idxs) < 2:
             continue
@@ -433,20 +578,24 @@ def apply_matches(places, merchants, matches):
         if src is None:
             continue
         for i in idxs:
-            by_place.setdefault(i, by_place[src])
+            if i not in by_place:
+                by_place[i] = by_place[src]
+                if why_of.get(src) and i not in why_of:
+                    why_of[i] = why_of[src]
 
     filled = 0
     for pi, mi in by_place.items():
         p, m = places[pi], merchants[mi]
-        p["gmoney"] = True
-        if m["type"]:
-            p["gmoney_type"] = m["type"]
         p_addr = _place_addr(p)
         og = p.get("og") or {}
         if m["lat"] is not None and m["lng"] is not None and _is_approx(p):
             p["lat"] = round(m["lat"], 6)
             p["lng"] = round(m["lng"], 6)
             if m["addr"]:
+                # API 명부에서 새 주소를 받아 채운 경우, 다음 실행에서 그 주소를 매칭 근거로
+                # 쓰지 않는다. 같은 도로명·건물번호가 이미 적혀 있었다면 보완일 뿐이므로 표시하지 않는다.
+                if clean_addr(m["addr"]) != p_addr.strip() and road_key(m["addr"]) != road_key(p_addr):
+                    p["address_api"] = True
                 p["address"] = clean_addr(m["addr"])
             p["verified"] = True
             p["features"] = [f for f in (p.get("features") or []) if f != "동 대표좌표"]
@@ -456,6 +605,22 @@ def apply_matches(places, merchants, matches):
                 if m["addr"]:
                     og["addr"] = m["addr"]
             filled += 1
+        # gmoney 표시는 항상 다른 필드 뒤에 붙인다(다시 돌려도 키 순서가 같도록).
+        p["gmoney"] = True
+        if m["type"]:
+            p["gmoney_type"] = m["type"]
+        if why_of.get(pi):
+            p["gmoney_match"] = why_of[pi]
+
+    # 애매한 곳 — 가맹점으로 단정하지 않고 '확인 필요'와 후보 이름만 남긴다.
+    for pi, lst in (ambiguous_matches or {}).items():
+        if pi in by_place:
+            continue
+        p = places[pi]
+        p["gmoney_ambiguous"] = True
+        p["gmoney_note"] = "유사 가맹점 후보: " + ", ".join(
+            "%s(%s)" % (merchants[mi]["name"], merchants[mi]["addr"] or "주소 미확인")
+            for _s, mi, _w in lst[:2])
     return filled
 
 
@@ -471,10 +636,12 @@ def build_doc(merchants, counts, extra):
     std = max([m["std_date"] for m in merchants if m["std_date"]] or [""])
     doc = {
         "updated": time.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
+        "collected": time.strftime("%Y-%m-%d"),
         "source": SOURCE,
         "sigun": SIGUN_NM,
         "std_date": std,
-        "note": "광명사랑화폐(경기지역화폐) 가맹점. 휴·폐업과 좌표 없는 곳은 뺐습니다.",
+        "note": ("광명사랑화폐(경기지역화폐) 가맹점. 휴·폐업과 좌표 없는 곳은 뺐습니다. "
+                 "API 에 기준일 칸이 없어 수집일(collected)을 함께 남깁니다."),
         "counts": dict(counts, **extra),
         "by_type": dict(sorted(by_type.items(), key=lambda kv: (-kv[1], kv[0]))[:40]),
         "by_dong": dict(sorted(by_dong.items(), key=lambda kv: (-kv[1], kv[0]))),
@@ -491,11 +658,38 @@ PLACEHOLDER = {
     "sigun": SIGUN_NM,
     "std_date": "",
     "note": "아직 가맹점 자료를 받지 않았습니다. GG_API_KEY 등록 뒤 sync_gmoney.py 를 실행하면 채워집니다.",
-    "counts": {"raw": 0, "active": 0, "matched": 0},
+    "counts": {"raw": 0, "active": 0, "matched": 0, "ambiguous_places": 0},
     "by_type": {},
     "by_dong": {},
     "places": [],
 }
+
+
+def build_ambiguous_doc(places, merchants, ambiguous):
+    """애매한 매칭 리포트 — 확실하지 않아 자동 통합하지 않은 장소와 후보 가맹점."""
+    rows = []
+    for pi in sorted(ambiguous):
+        p = places[pi]
+        rows.append({
+            "id": p.get("id"),
+            "name": p.get("name"),
+            "category": p.get("category") or "",
+            "address": _place_addr(p),
+            "dong": p.get("dong") or "",
+            "approx": _is_approx(p),
+            "candidates": [{"n": merchants[mi]["name"], "a": merchants[mi]["addr"],
+                             "t": merchants[mi]["type"], "s": s, "why": why}
+                            for s, mi, why in ambiguous[pi]],
+        })
+    return {
+        "updated": time.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
+        "source": SOURCE,
+        "note": ("이름·주소가 비슷해 광명사랑화폐 가맹점일 수 있지만 단정할 수 없어 "
+                 "자동으로 합치지 않은 장소입니다. 가게에 직접 확인해 주세요."),
+        "counts": {"places": len(rows),
+                   "candidates": sum(len(r["candidates"]) for r in rows)},
+        "places": rows,
+    }
 
 
 def _dump(obj, path, compact=True):
@@ -534,6 +728,7 @@ def main(argv=None):
     ap.add_argument("--base", help="저장소 기준 경로 (기본: 이 파일의 상위 폴더)")
     ap.add_argument("--places", help="장소 파일 (기본: data/places.json)")
     ap.add_argument("--out", help="가맹점 파일 (기본: data/gmoney.json)")
+    ap.add_argument("--ambiguous-out", help="확인 필요 목록 (기본: data/gmoney-ambiguous.json)")
     ap.add_argument("--pagesize", type=int, default=PAGE_SIZE)
     ap.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 결과만 본다")
     ap.add_argument("--require-key", action="store_true", help="키가 없으면 종료코드 2")
@@ -542,6 +737,7 @@ def main(argv=None):
     base = args.base or BASE
     places_path = args.places or os.path.join(base, "data", "places.json")
     out_path = args.out or os.path.join(base, "data", "gmoney.json")
+    amb_path = args.ambiguous_out or os.path.join(base, "data", "gmoney-ambiguous.json")
 
     rows = load_rows(args)
     if rows is None:
@@ -561,19 +757,24 @@ def main(argv=None):
 
     with open(places_path, encoding="utf-8") as f:
         places = json.load(f)
-    matches, mstats = match_places(places, merchants)
-    filled = apply_matches(places, merchants, matches)
-    print("[매칭] 가맹점 %d곳 중 장소 %d곳과 연결 (주소 %d · 거리 %d · 동 %d · 이름유사 %d)"
-          % (mstats["matched"], mstats["matched"], mstats["matched_addr"],
-             mstats["matched_near"], mstats["matched_dong"], mstats["matched_fuzzy"]))
+    matches, ambiguous, mstats = match_places(places, merchants)
+    filled = apply_matches(places, merchants, matches, ambiguous)
+    print("[매칭] 확실 %d곳 (주소 %d · 거리 %d · 동 %d · 이름유사 %d) / 애매 %d곳(후보 %d)"
+          % (mstats["matched"], mstats["matched_addr"], mstats["matched_near"],
+             mstats["matched_dong"], mstats["matched_fuzzy"],
+             mstats["ambiguous_places"], mstats["ambiguous_candidates"]))
     print("[보완] 동 대표좌표 → 실제 좌표·주소 %d곳" % filled)
 
     doc = build_doc(merchants, counts,
-                    {"matched": mstats["matched"], "coord_filled": filled,
+                    {"matched": mstats["matched"], "confirmed": mstats["confirmed"],
+                     "ambiguous_places": mstats["ambiguous_places"],
+                     "ambiguous_candidates": mstats["ambiguous_candidates"],
+                     "coord_filled": filled,
                      "excluded_closed": counts["closed"], "excluded_holiday": counts["holiday"],
                      "excluded_no_coord": counts["no_coord"]})
+    amb_doc = build_ambiguous_doc(places, merchants, ambiguous)
     if args.dry_run:
-        print("[dry-run] %s · %s 를 쓰지 않았습니다." % (places_path, out_path))
+        print("[dry-run] %s · %s · %s 를 쓰지 않았습니다." % (places_path, out_path, amb_path))
         return 0
 
     old_places = None
@@ -586,13 +787,16 @@ def main(argv=None):
     changed = old_places is None or old_places.strip() != new_places.strip()
     _dump(places, places_path)
     _dump(doc, out_path)
+    _dump(amb_doc, amb_path, compact=False)
     with open(os.path.join(base, "data", "stats.json"), encoding="utf-8") as f:
         stats = json.load(f)
     stats["gmoney"] = {"total": doc["counts"]["active"], "matched": mstats["matched"],
+                       "ambiguous": mstats["ambiguous_places"],
                        "updated": doc["updated"], "std_date": doc["std_date"]}
     _dump(stats, os.path.join(base, "data", "stats.json"), compact=False)
     if not args.quiet:
         print("[저장] %s (가맹점 %d곳)" % (out_path, len(doc["places"])))
+        print("[저장] %s (확인 필요 %d곳)" % (amb_path, amb_doc["counts"]["places"]))
         print("[저장] %s (장소 %d곳 · 변경 %s)" % (places_path, len(places),
                                                  "있음" if changed else "없음"))
     return 0

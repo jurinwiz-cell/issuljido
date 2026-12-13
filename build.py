@@ -115,8 +115,11 @@ meta = {
     "gmoney": {
         "total": int((gmoney.get("counts") or {}).get("active") or 0),
         "matched": len([p for p in places if p.get("gmoney")]),
+        # 이름·주소만으로 단정할 수 없어 '확인 필요'로만 표시한 장소(필터에는 섞지 않는다).
+        "ambiguous": len([p for p in places if p.get("gmoney_ambiguous") and not p.get("gmoney")]),
         "updated": gmoney.get("updated"),
         "stdDate": gmoney.get("std_date") or "",
+        "collected": gmoney.get("collected") or "",
     },
 }
 
@@ -165,6 +168,7 @@ assert "이쓸지도" in html, "브랜드 표기(온가게 이쓸지도)가 빠�
 assert "window.__ISSULJIDO_CONFIG__" in html, "저장 어댑터 설정(window.__ISSULJIDO_CONFIG__)이 빠졌습니다."
 assert REST not in config_js, "REST API 키가 설정에 들어갔습니다!"
 print(f"wrote {out}: {len(html)/1024:.0f} KB · places={len(places)} · se={meta['counts']['se']} · "
-      f"ongage={ongage['counts']['total']} · gmoney={meta['gmoney']['matched']}/{meta['gmoney']['total']} · "
+      f"ongage={ongage['counts']['total']} · gmoney={meta['gmoney']['matched']}/{meta['gmoney']['total']} "
+      f"(+확인필요 {meta['gmoney']['ambiguous']}) · "
       f"opened={meta['openedCount']} · viewBox={round(W)}x{round(H,1)} · "
       f"store={'sheet' if CONFIG['sheet_endpoint'] else ('api' if CONFIG['api_base_url'] else 'local')}")

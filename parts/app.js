@@ -647,6 +647,7 @@
     var top = '<span class="badge ' + p.category + '">' + esc(p.category === 'se' ? '온가게' : p.sub_category) + '</span>';
     if (p.category === 'se') top += '<span class="badge ogc">' + esc(p.sub_category) + '</span>';
     if (p.gmoney) top += '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>';
+    else if (p.gmoney_ambiguous) top += '<span class="badge gmoney-q" title="광명사랑화폐 가맹점으로 보이지만 확인이 필요합니다">💳 확인 필요</span>';
     if (passOf(p.id)) top += '<span class="badge pass" title="온가게 패스 혜택">🎟️ 온가게 패스</span>';
     if (p.og && p.og.mark) {
       pGroups(p).slice(0, 2).forEach(function (g) {
@@ -1156,6 +1157,7 @@
       (og && og.mark ? '<span class="badge og">온가게</span>' : '') +
       (og && !og.mark ? '<span class="badge ogc">온가게 후보</span>' : '') +
       (p.gmoney ? '<span class="badge gmoney" title="광명사랑화폐 가맹점">💳 광명사랑화폐</span>' : '') +
+      (!p.gmoney && p.gmoney_ambiguous ? '<span class="badge gmoney-q" title="광명사랑화폐 가맹점으로 보이지만 확인이 필요합니다">💳 확인 필요</span>' : '') +
       '';
     $('#mTitle').textContent = p.name;
     $('#mSub').innerHTML = '<span>' + esc(p.dong || '동 미확인') + '</span><span>' + esc(p.address || '주소 미확인') + '</span>';
@@ -1166,9 +1168,11 @@
       '<dt>주소</dt><dd>' + esc(p.address || '미확인') + '</dd>' +
       '<dt>개업일</dt><dd>' + (p.opened_at ? esc(p.opened_at.replace(/-/g, '.').replace(/\.(\d{2})$/, function (m, x) { return ' ' + x; })) + ' <span class="muted">(인허가일)</span>' : '<span class="muted">미확인 — 제보로 채울 수 있어요</span>') + '</dd>' +
       '<dt>전화</dt><dd>' + (p.phone ? '<a class="tel-link" href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">📞 ' + esc(p.phone) + '</a>' : '<span class="muted">미확인</span>') + '</dd>' +
-      (p.gmoney ? '<dt>광명사랑화폐</dt><dd><b>가맹점</b>' + (p.gmoney_type ? ' <span class="muted">· ' + esc(p.gmoney_type) + '</span>' : '') + (GMD.stdDate ? ' <span class="muted">(' + esc(GMD.stdDate) + ' 기준)</span>' : '') + '</dd>' : '') +
+      (p.gmoney ? '<dt>광명사랑화폐</dt><dd><b>가맹점</b>' + (p.gmoney_type ? ' <span class="muted">· ' + esc(p.gmoney_type) + '</span>' : '') + (GMD.stdDate ? ' <span class="muted">(' + esc(GMD.stdDate) + ' 기준)</span>' : (GMD.collected ? ' <span class="muted">(' + esc(GMD.collected) + ' 수집)</span>' : '')) + '</dd>' : '') +
+      (!p.gmoney && p.gmoney_ambiguous ? '<dt>광명사랑화폐</dt><dd><b style="color:#8A6512">확인 필요</b>' + (p.gmoney_note ? ' <span class="muted">· ' + esc(p.gmoney_note) + '</span>' : '') + '</dd>' : '') +
       '</dl>';
-    var html = '<div class="sec"><h3>기본 정보</h3>' + kv + '</div>';
+    var html = '<div class="sec"><h3>기본 정보</h3>' + kv +
+      (!p.gmoney && p.gmoney_ambiguous ? '<p class="mini-hint">광명사랑화폐 가맹점일 수 있지만 가게 이름·주소만으로는 확정할 수 없어 「확인 필요」로만 표시했습니다. 가게에 직접 확인해 주세요.</p>' : '') + '</div>';
 
     if (og) {
       var grpTags = pGroups(p).map(function (g) {
@@ -2617,7 +2621,8 @@
     ogCount: function () { return SE_PLACES.length; },
     gmoney: function () {
       return { available: gmAvailable(), on: !!STATE.gmoney, total: (GMD.total | 0),
-        matched: (GMD.matched | 0), loaded: GM.loaded, dots: GM.count, err: GM.err };
+        matched: (GMD.matched | 0), ambiguous: (GMD.ambiguous | 0),
+        loaded: GM.loaded, dots: GM.count, err: GM.err };
     },
     toggleGmoney: toggleGmoney,
     ogGroup: function (g) { apply({ ogGroup: g }); },

@@ -24,7 +24,9 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from playwright.async_api import async_playwright
 
-OUT = "/workspace/issuljido"
+OUT = os.environ.get("ISS_APP_DIR", "/workspace/issuljido")
+# 스크린샷은 저장소 밖에 둘 수 있게 따로 받는다(저장소 폴더를 더럽히지 않도록).
+SHOT = os.environ.get("ISS_SHOT_DIR", OUT)
 LIVE = "--live" in sys.argv
 BASE = os.environ.get("BASE", "https://jurinwiz-cell.github.io/issuljido/" if LIVE else "http://127.0.0.1:8814/")
 URL = BASE.rstrip("/") + "/index.html"
@@ -135,21 +137,16 @@ async def run_desktop(b):
         ok("성격 라벨 '%s'" % label, label in first_txt, first_txt[:40])
     ok("설명은 기본 접힘", await pg.locator("details.disc[open]").count() == 0)
     ok("설명 버튼 범례 3종", await pg.locator("#discLegend .is-static").count() == 3)
-    ok("히어로 소개 기본 접힘", not await pg.locator("#heroDisc .disc-body").is_visible())
-    await pg.locator("#heroDisc summary").click()
-    await pg.wait_for_timeout(260)
-    ok("히어로 소개 펼침", await pg.locator("#heroDisc .disc-body").is_visible())
-    ok("히어로 소개 내용", "이익보다 이웃" in await pg.locator("#heroDisc").inner_text())
-    await pg.locator("#heroDisc summary").click()
-    await pg.wait_for_timeout(220)
-    ok("히어로 소개 다시 접힘", not await pg.locator("#heroDisc .disc-body").is_visible())
     ds = await pg.evaluate("""(() => {
-      const g = s => { const cs = getComputedStyle(document.querySelector(s)); return {r: cs.borderRadius, st: cs.borderStyle, bg: cs.backgroundColor}; };
-      return {info: g('#heroDisc > summary'), guide: g('#legendDisc > summary'), notice: g('#mapNoteDisc > summary')};
+      const g = s => { const el = document.querySelector(s); if (!el) return null;
+        const cs = getComputedStyle(el); return {r: cs.borderRadius, st: cs.borderStyle, bg: cs.backgroundColor}; };
+      return {info: g('#ogLeadDisc > summary'), guide: g('#ogSurveyDisc > summary'), notice: g('#mapNoteDisc > summary')};
     })()""")
-    ok("가치·소개 = 둥근 알약형", float(ds["info"]["r"].replace("px", "")) >= 50, ds["info"])
-    ok("이용 안내 = 각진 점선형", ds["guide"]["st"] == "dashed" and float(ds["guide"]["r"].replace("px", "")) < 20, ds["guide"])
-    ok("시험운영 = 주황 배지형", ds["notice"]["bg"] != ds["info"]["bg"] and ds["notice"]["bg"] not in ("rgba(0, 0, 0, 0)", "transparent"), ds["notice"])
+    ok("가치·소개 = 둥근 알약형", ds["info"] is not None and float(ds["info"]["r"].replace("px", "")) >= 50, ds["info"])
+    ok("이용 안내 = 각진 점선형", ds["guide"] is not None and ds["guide"]["st"] == "dashed" and float(ds["guide"]["r"].replace("px", "")) < 20, ds["guide"])
+    ok("시험운영 = 주황 배지형", ds["notice"] is not None and ds["info"] is not None
+       and ds["notice"]["bg"] not in ("rgba(0, 0, 0, 0)", "transparent")
+       and ds["notice"]["r"] != ds["info"]["r"], ds["notice"])
     await pg.locator("#mapNoteDisc summary").click()
     await pg.wait_for_timeout(250)
     ok("지도 안내 펼침", "주소가 확인된 곳" in await pg.locator("#mapNoteDisc").inner_text())
@@ -253,48 +250,84 @@ async def run_desktop(b):
     ok("범례 안내: 하트 안쪽 기호 = 업종", "안쪽 기호 = 업종" in ltxt and "손하트" in ltxt)
     await pg.locator("#legendDisc summary").click()
     await pg.wait_for_timeout(200)
-    await pg.screenshot(path=f"{OUT}/shot-desktop-heart-markers.png")
+    await pg.screenshot(path=f"{SHOT}/shot-desktop-heart-markers.png")
 
     # ---------- 2-c) 대시보드 숫자 박스 → 바로 필터 ----------
-    ok("상단 KPI 숫자 박스 3개(버튼)", await pg.locator("#heroStats button.hstat").count() == 3)
+    await pg.click("#tab-ongage")
+    await pg.wait_for_timeout(700)
+    ok("상단 KPI 숫자 박스 3개(버튼)", await pg.locator("#ogStats button.og-stat").count() == 3)
     ok("온가게 분야별 숫자 박스 6개", await pg.locator("#ogFieldStats .og-field").count() == 6,
        await pg.locator("#ogFieldStats .og-field").count())
-    await pg.click('#heroStats [data-kpi="opened"]')
+    await pg.click('#ogStats [data-kpi="story"]')
     await pg.wait_for_timeout(1200)
-    ok("KPI '개업일 확인' → 생활지도 탭", await pg.locator("#tab-map").get_attribute("aria-selected") == "true")
-    ok("KPI '개업일 확인' → 490곳", n(await pg.locator("#resCount").inner_text()) == 490, await pg.locator("#resCount").inner_text())
-    ok("KPI '개업일 확인' 필터 태그", "개업일 확인" in await pg.locator("#filterTags").inner_text())
-    ok("KPI 활성 표시", await pg.locator('#heroStats [data-kpi="opened"]').get_attribute("aria-pressed") == "true")
+    ok("KPI '올라온 이야기' → 온가게 탭", await pg.locator("#tab-ongage").get_attribute("aria-selected") == "true")
+    ok("KPI '올라온 이야기' → 11곳", n(await pg.locator("#resCount").inner_text()) == 11, await pg.locator("#resCount").inner_text())
+    ok("KPI '올라온 이야기' 필터 태그", "이야기 있는 곳" in await pg.locator("#filterTags").inner_text())
+    ok("KPI 활성 표시", await pg.locator('#ogStats [data-kpi="story"]').get_attribute("aria-pressed") == "true")
     ok("클릭 뒤 지도·목록이 화면에", await pg.evaluate("(() => { const r = document.querySelector('#mapLayout').getBoundingClientRect(); return r.top < window.innerHeight && r.bottom > 40; })()"))
-    await pg.click('#heroStats [data-kpi="opened"]')
+    await pg.click('#ogStats [data-kpi="story"]')
     await pg.wait_for_timeout(1000)
-    ok("같은 박스 다시 → 필터 해제 1,421", n(await pg.locator("#resCount").inner_text()) == 1421,
+    ok("같은 박스 다시 → 온가게 209", n(await pg.locator("#resCount").inner_text()) == 209,
        await pg.locator("#resCount").inner_text())
-    await pg.click('#heroStats [data-kpi="se"]')
+    await pg.click('#ogStats [data-kpi="verified"]')
     await pg.wait_for_timeout(1100)
-    ok("KPI '온가게' → 온가게 탭 209",
-       await pg.locator("#tab-ongage").get_attribute("aria-selected") == "true" and n(await pg.locator("#resCount").inner_text()) == 209)
-    await pg.click('#ogStats [data-kpi="story"]')
-    await pg.wait_for_timeout(900)
-    ok("온가게 통계 '올라온 이야기' → 11곳", n(await pg.locator("#resCount").inner_text()) == 11,
+    ok("KPI '위치 확인' → 137곳", n(await pg.locator("#resCount").inner_text()) == 137,
        await pg.locator("#resCount").inner_text())
-    await pg.click('#ogStats [data-kpi="story"]')
-    await pg.wait_for_timeout(800)
+    await pg.click('#ogStats [data-kpi="verified"]')
+    await pg.wait_for_timeout(900)
+    ok("KPI '위치 확인' 다시 → 209곳", n(await pg.locator("#resCount").inner_text()) == 209,
+       await pg.locator("#resCount").inner_text())
     await pg.click('#ogFieldStats [data-kpi-group="교육·문화"]')
     await pg.wait_for_timeout(1000)
     ok("분야 숫자 박스 → 그 분야만", await pg.evaluate("window.__ISSULJIDO_APP__.state.ogGroup") == "교육·문화"
        and 0 < n(await pg.locator("#resCount").inner_text()) < 209)
     ok("분야 박스 활성 표시", await pg.get_attribute('#ogFieldStats [data-kpi-group="교육·문화"]', "aria-pressed") == "true")
     ok("분야 필터 태그", "교육·문화" in await pg.locator("#filterTags").inner_text())
-    await pg.screenshot(path=f"{OUT}/shot-desktop-field-kpi.png")
+    await pg.screenshot(path=f"{SHOT}/shot-desktop-field-kpi.png")
     await pg.click('#ogFieldStats [data-kpi-group="교육·문화"]')
     await pg.wait_for_timeout(900)
     ok("분야 박스 다시 → 209곳", n(await pg.locator("#resCount").inner_text()) == 209,
        await pg.locator("#resCount").inner_text())
-    await pg.click('#heroStats [data-kpi="all"]')
+    await pg.click('#ogStats [data-kpi="og"]')
     await pg.wait_for_timeout(1100)
-    ok("KPI '등록 장소' → 생활지도 1,421", await pg.locator("#tab-map").get_attribute("aria-selected") == "true"
-       and n(await pg.locator("#resCount").inner_text()) == 1421)
+    ok("KPI '온가게' → 온가게 209", await pg.locator("#tab-ongage").get_attribute("aria-selected") == "true"
+       and n(await pg.locator("#resCount").inner_text()) == 209)
+    await pg.click("#tab-map")
+    await pg.wait_for_timeout(700)
+
+    # ---------- 2-d) 광명사랑화폐 가맹점 연결 ----------
+    st = await pg.evaluate("window.__ISSULJIDO_APP__.gmoney()")
+    ok("광명사랑화폐 자료 있음", bool(st["available"]) and st["total"] > 6000, st)
+    ok("광명사랑화폐 확실 매칭 500곳 이상", st["matched"] > 500, st["matched"])
+    ok("광명사랑화폐 확인 필요 표시 있음", st["ambiguous"] > 0, st["ambiguous"])
+    ok("광명사랑화폐 필터 칩 보임", await pg.locator("#gmoneyBtn").is_visible())
+    await pg.click("#gmoneyBtn")
+    await pg.wait_for_timeout(1600)
+    gm = await pg.evaluate("window.__ISSULJIDO_APP__.gmoney()")
+    ok("광명사랑화폐 필터 켜짐", gm["on"])
+    ok("광명사랑화폐 필터 결과 = 확실 매칭", n(await pg.locator("#resCount").inner_text()) == st["matched"],
+       await pg.locator("#resCount").inner_text())
+    ok("광명사랑화폐 가맹점 배지", await pg.locator(".pcard .badge.gmoney").count() > 0)
+    ok("광명사랑화폐 지도 레이어 점", gm["loaded"] and gm["dots"] > 0, gm["dots"])
+    await pg.click("#gmoneyBtn")
+    await pg.wait_for_timeout(900)
+    ok("광명사랑화폐 필터 꺼짐", not (await pg.evaluate("window.__ISSULJIDO_APP__.gmoney()"))["on"])
+    # 확인 필요(애매) 표시 — 합치지 않고 표시만 한다.
+    await pg.fill("#q", "봄약국")
+    await pg.wait_for_timeout(900)
+    ok("확인 필요 배지 표시", await pg.locator(".pcard .badge.gmoney-q").count() >= 1,
+       await pg.locator(".pcard .badge.gmoney-q").count())
+    amb_card = pg.locator(".pcard:has(.badge.gmoney-q)").first
+    if await amb_card.count():
+        await amb_card.click()
+        await pg.wait_for_timeout(500)
+        body_m = await pg.locator("#modal").inner_text()
+        ok("확인 필요 상세 안내", "확인 필요" in body_m and "가맹점일 수 있지만" in body_m, body_m[:60])
+        ok("확인 필요 카드는 가맹점 배지 없음", await pg.locator("#mMeta .badge.gmoney").count() == 0)
+        await pg.keyboard.press("Escape")
+        await pg.wait_for_timeout(400)
+    await pg.fill("#q", "")
+    await pg.wait_for_timeout(800)
 
     # ---------- 분야 필터 ----------
     await pg.locator('#catChips .chip[data-cat="health"]').click()
@@ -302,7 +335,7 @@ async def run_desktop(b):
     ok("건강 필터 503", n(await pg.locator("#resCount").inner_text()) == 503,
        await pg.locator("#resCount").inner_text())
     badges = await pg.locator(".pcard .badge").all_inner_texts()
-    ok("건강 카드 배지", all("약국" != b or True for b in badges) and len(badges) == 40)
+    ok("건강 카드 배지", await pg.locator(".pcard .badge.health").count() == 40 and len(badges) >= 40)
 
     await pg.locator('#catChips .chip[data-cat="shop"]').click()
     await pg.wait_for_timeout(400)
@@ -407,7 +440,7 @@ async def run_desktop(b):
     ok("모달 개업일 라벨", "인허가일" in mbody)
     ok("모달 길찾기 링크", "map.kakao.com/link/to" in await pg.locator("#mBody").inner_html())
     ok("모달 제보 버튼", await pg.locator("#mReport").is_visible())
-    await pg.screenshot(path=f"{OUT}/shot-desktop-modal.png")
+    await pg.screenshot(path=f"{SHOT}/shot-desktop-modal.png")
     await pg.click("#mClose")
     await pg.wait_for_timeout(250)
 
@@ -422,7 +455,7 @@ async def run_desktop(b):
     else:
         ok("전화 tel: 링크", False, "전화 있는 카드 없음")
 
-    await pg.screenshot(path=f"{OUT}/preview-desktop.png")
+    await pg.screenshot(path=f"{SHOT}/preview-desktop.png")
 
     # ---------- 제보(모달 프리필 → 저장) ----------
     await pg.locator(".pcard").filter(has_text="광명시").first.click()
@@ -451,7 +484,7 @@ async def run_desktop(b):
         await pg.click("#exportBtn")
     d = await dl.value
     ok("제보 JSON 내보내기", d.suggested_filename.endswith(".json"), d.suggested_filename)
-    await pg.screenshot(path=f"{OUT}/shot-desktop-report.png")
+    await pg.screenshot(path=f"{SHOT}/shot-desktop-report.png")
 
     # 잘못된 입력 검증
     await pg.fill("#rName", "")
@@ -523,7 +556,7 @@ async def run_desktop(b):
     ok("모달 '어떤 온가게인가요'", "어떤 온가게인가요" in mbody)
     ok("모달 '온가게 이야기'", "온가게 이야기" in mbody)
     ok("모달 출처", "해봄" in mbody or "협동조합 설립" in mbody or "생활지도에서 모은" in mbody)
-    await pg.screenshot(path=f"{OUT}/shot-desktop-ongage-modal.png")
+    await pg.screenshot(path=f"{SHOT}/shot-desktop-ongage-modal.png")
     await pg.click("#mClose")
     await pg.wait_for_timeout(250)
 
@@ -550,7 +583,7 @@ async def run_desktop(b):
     await pg.wait_for_timeout(500)
     ok("소식 남기기 저장", (await pg.locator("#ogNewsCnt").inner_text()) == "1건")
     ok("소식 카드 내용", "내일 오전에 다시" in await pg.locator("#ogNews").inner_text())
-    await pg.screenshot(path=f"{OUT}/shot-desktop-ongage-news.png")
+    await pg.screenshot(path=f"{SHOT}/shot-desktop-ongage-news.png")
     await pg.locator("#ogNews [data-ognews-del]").first.click()
     await pg.wait_for_timeout(300)
     ok("소식 삭제", (await pg.locator("#ogNewsCnt").inner_text()) == "0건")
@@ -585,7 +618,7 @@ async def run_desktop(b):
         await pg.click("#ogExportBtn")
     d2 = await dl2.value
     ok("의견 JSON 내보내기", d2.suggested_filename.startswith("ongage-opinions"), d2.suggested_filename)
-    await pg.screenshot(path=f"{OUT}/preview-desktop-ongage.png", full_page=False)
+    await pg.screenshot(path=f"{SHOT}/preview-desktop-ongage.png", full_page=False)
 
     # 생활지도 탭 복귀
     await pg.click("#tab-map")
@@ -665,14 +698,14 @@ async def run_desktop(b):
     await pg.wait_for_timeout(500)
     ok("새로 열어도 찜 유지", (await pg.locator("#myFavCnt").inner_text()) == "1")
     ok("새로 열어도 관심 동네 유지", await pg.locator('[data-mydong="철산3동"]').get_attribute("aria-pressed") == "true")
-    await pg.screenshot(path=f"{OUT}/shot-desktop-mypage.png")
+    await pg.screenshot(path=f"{SHOT}/shot-desktop-mypage.png")
 
     # ---------- 5) 새 기능: 스토리 배너·예시 카드·안내판 신청 ----------
     await pg.click("#tab-ongage")
     await pg.wait_for_timeout(650)
     banner = await pg.locator(".story-banner").inner_text()
     ok("첫 화면 스토리 배너", await pg.locator(".story-banner").is_visible()
-       and "tinyurl.com/ongage" in banner and "가게 이야기 보기" in banner)
+       and "오늘도 따뜻한 가게 이야기로 인사드립니다" in banner and "가게 이야기 보기" in banner)
     ok("배너 바로가기 2개", await pg.locator("#sbStory").count() == 1 and await pg.locator("#sbMap").count() == 1
        and await pg.locator("#sbSign").count() == 1)
     await pg.click("#sbStory")
@@ -764,7 +797,7 @@ async def run_desktop(b):
     await pg.click("#mClose")
     await pg.wait_for_timeout(250)
     ok("카드에 패스 배지", "온가게 패스" in await pg.locator("#cardList").inner_text())
-    await pg.screenshot(path=f"{OUT}/shot-desktop-owner.png")
+    await pg.screenshot(path=f"{SHOT}/shot-desktop-owner.png")
 
     # 고객 모드: 찜 다중 선택 삭제 · 패스 연결
     await pg.click('#myModeSeg [data-my-mode="cust"]')
@@ -795,7 +828,7 @@ async def run_desktop(b):
     ok("찜 옆 패스 연결 토글", await pg.locator("#myFavs .pass-btn").first.get_attribute("aria-pressed") == "true")
     ok("패스 연결 가게 수", "1곳" in await pg.locator("#myPassCnt").inner_text(),
        await pg.locator("#myPassCnt").inner_text())
-    await pg.screenshot(path=f"{OUT}/shot-desktop-mypp.png")
+    await pg.screenshot(path=f"{SHOT}/shot-desktop-mypp.png")
 
     # ---------- 레이아웃 ----------
     sw = await pg.evaluate("document.documentElement.scrollWidth")
@@ -823,7 +856,7 @@ async def run_fallback(b):
     await pg.wait_for_timeout(400)
     ok("폴백: 동 클릭 필터", n(await pg.locator("#resCount").inner_text()) > 50,
        await pg.locator("#resCount").inner_text())
-    await pg.screenshot(path=f"{OUT}/shot-offline-fallback.png")
+    await pg.screenshot(path=f"{SHOT}/shot-offline-fallback.png")
     await ctx.close()
 
 
@@ -932,7 +965,7 @@ async def run_adapter(b):
     ok("어댑터: 배지 연결 대기", "대기" in await pg.evaluate("window.__ISSULJIDO_APP__.syncBadge()"),
        await pg.evaluate("window.__ISSULJIDO_APP__.syncBadge()"))
     ok("어댑터: 콘솔 페이지오류 없음", not page_errs, page_errs[:2])
-    await pg.screenshot(path=f"{OUT}/shot-adapter.png")
+    await pg.screenshot(path=f"{SHOT}/shot-adapter.png")
     await ctx.close()
 
 
@@ -948,7 +981,7 @@ async def run_mobile(b):
     ok("모바일: 가로 스크롤 없음", await pg.evaluate("document.documentElement.scrollWidth <= 391"))
     ok("모바일: 첫 화면 온가게", await pg.locator("#tbOg").is_visible() and await pg.locator("#ogSections").is_visible())
     ok("모바일: 온가게 지도/목록 토글", await pg.locator("#viewSegOg").is_visible())
-    await pg.screenshot(path=f"{OUT}/preview-mobile.png")
+    await pg.screenshot(path=f"{SHOT}/preview-mobile.png")
     await pg.click("#tab-map")
     await pg.wait_for_timeout(700)
     ok("모바일: 지도/목록 토글", await pg.locator("#viewSeg").is_visible())
@@ -958,13 +991,13 @@ async def run_mobile(b):
     await pg.locator('#viewSeg button[data-view="list"]').click()
     await pg.wait_for_timeout(350)
     ok("모바일: 목록 전환", await pg.locator("#cardList").is_visible())
-    await pg.screenshot(path=f"{OUT}/preview-mobile-list.png")
+    await pg.screenshot(path=f"{SHOT}/preview-mobile-list.png")
 
     await pg.locator(".pcard").first.click()
     await pg.wait_for_timeout(400)
     ok("모바일: 상세 모달", await pg.locator("#modal").is_visible())
     ok("모바일: 모달 제보 버튼", await pg.locator("#mReport").is_visible())
-    await pg.screenshot(path=f"{OUT}/preview-mobile-modal.png")
+    await pg.screenshot(path=f"{SHOT}/preview-mobile-modal.png")
     await pg.click("#mClose")
     await pg.wait_for_timeout(300)
 
@@ -978,21 +1011,21 @@ async def run_mobile(b):
     await pg.wait_for_timeout(400)
     ok("모바일: 분야 필터", n(await pg.locator("#resCount").inner_text()) > 20,
        await pg.locator("#resCount").inner_text())
-    await pg.screenshot(path=f"{OUT}/preview-mobile-ongage.png")
+    await pg.screenshot(path=f"{SHOT}/preview-mobile-ongage.png")
     await pg.evaluate("window.scrollTo(0, document.querySelector('#ogStories').getBoundingClientRect().top + window.scrollY - 120)")
     await pg.wait_for_timeout(400)
     ok("모바일: 이야기 카드", await pg.locator("#ogStories .qcard").count() >= 10)
     await pg.locator("#ogStories .qcard").first.click()
     await pg.wait_for_timeout(400)
     ok("모바일: 온가게 상세", "온가게 이야기" in await pg.locator("#mBody").inner_text())
-    await pg.screenshot(path=f"{OUT}/shot-mobile-ongage-modal.png")
+    await pg.screenshot(path=f"{SHOT}/shot-mobile-ongage-modal.png")
     await pg.click("#mClose")
     await pg.wait_for_timeout(300)
     await pg.click("#tab-ask")
     await pg.wait_for_timeout(500)
     ok("모바일: 의견·투표 탭", await pg.locator("#panel-ask").is_visible() and await pg.locator("#ogSurvey").is_visible())
     ok("모바일: 배너 가로 넘침 없음", await pg.evaluate("document.documentElement.scrollWidth <= 391"))
-    await pg.screenshot(path=f"{OUT}/preview-mobile-ask.png")
+    await pg.screenshot(path=f"{SHOT}/preview-mobile-ask.png")
     ok("모바일: 콘솔 오류 없음", not errs, errs[:2])
     await ctx.close()
 

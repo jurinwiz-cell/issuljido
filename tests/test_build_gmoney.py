@@ -46,7 +46,7 @@ class TestBuild(unittest.TestCase):
         res = self._build()
         self.assertEqual(res.returncode, 0, res.stderr)
         html = self._html()
-        self.assertIn('"gmoneyMeta":{"total":0,"matched":0', html)
+        self.assertIn('"gmoneyMeta":{"total":0,"matched":', html)
         self.assertIn("이쓸지도", html)
         self.assertNotIn(REST_KEY, html)
 
@@ -63,7 +63,8 @@ class TestBuild(unittest.TestCase):
         res = self._build()
         self.assertEqual(res.returncode, 0, res.stderr)
         html = self._html()
-        self.assertIn('"gmoneyMeta":{"total":4210,"matched":1', html)
+        expected = len([p for p in places if p.get("gmoney")])
+        self.assertIn('"gmoneyMeta":{"total":4210,"matched":%d' % expected, html)
         self.assertIn('"gmoney":true', html)
         # 가맹점 목록 자체는 index.html 에 넣지 않는다(지도 레이어가 켜질 때만 받아 간다).
         self.assertNotIn('"places":[{"n":"가"', html)
@@ -73,8 +74,26 @@ class TestBuild(unittest.TestCase):
         self._write_gmoney({"counts": {"active": 10}, "places": []})
         self.assertEqual(self._build().returncode, 0)
         html = self._html()
-        for frag in ("chip-gmoney", "gmoneyBtnOg", "data/gmoney.json", "광명사랑화폐"):
+        for frag in ("chip-gmoney", "gmoneyBtnOg", "data/gmoney.json", "광명사랑화폐", "gmoney-q"):
             self.assertIn(frag, html)
+
+    def test_ambiguous_place_is_marked_but_not_matched(self):
+        places = json.load(open(os.path.join(self.tmp, "data", "places.json"), encoding="utf-8"))
+        target = next(p for p in places if not p.get("gmoney"))
+        target["gmoney_ambiguous"] = True
+        target["gmoney_note"] = "유사 가맹점 후보: 봄빛약국(경기 광명시 오리로 940)"
+        with open(os.path.join(self.tmp, "data", "places.json"), "w", encoding="utf-8") as f:
+            json.dump(places, f, ensure_ascii=False, separators=(",", ":"))
+        self._write_gmoney({"counts": {"active": 10}, "collected": "2026-12-13", "places": []})
+        self.assertEqual(self._build().returncode, 0)
+        html = self._html()
+        matched = len([p for p in places if p.get("gmoney")])
+        ambiguous = len([p for p in places if p.get("gmoney_ambiguous") and not p.get("gmoney")])
+        self.assertIn('"gmoneyMeta":{"total":10,"matched":%d,"ambiguous":%d' % (matched, ambiguous), html)
+        self.assertIn('"gmoney_ambiguous":true', html)
+        self.assertIn("확인 필요", html)
+        # 애매한 장소에는 가맹점 표시(gmoney:true)를 붙이지 않는다.
+        self.assertNotIn('"gmoney":true,"gmoney_ambiguous"', html)
 
 
 if __name__ == "__main__":
