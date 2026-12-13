@@ -1695,6 +1695,13 @@
     return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes());
   }
 
+  /* 저장 결과를 한 줄로 — 시트로 갔는지, 이 브라우저에만 남았는지. */
+  function savedNote(r) {
+    if (r && r.mode === 'sheet' && r.ok) return ' 구글시트에도 저장했습니다.';
+    if (r && r.mode === 'local') return ' 이 브라우저에만 저장했습니다.';
+    return ' 이 브라우저에 저장했고 시트로는 아직 못 보냈습니다(연결되면 다시 보냅니다).';
+  }
+
   function getNews() { return lsGet(NKEY, []); }
   function renderNews() {
     var el = $('#ogNews');
@@ -1756,7 +1763,12 @@
       $('#ogSurvey').hidden = true;
       var done = $('#ogDone');
       done.hidden = false;
-      $('#ogDoneMsg').textContent = '이 브라우저에 의견을 저장했습니다. 더 쓰기 좋게 고치는 데 쓰겠습니다.';
+      $('#ogDoneMsg').textContent = (function () {
+        var st = STORE.status();
+        if (st.mode !== 'remote') return '이 브라우저에 의견을 저장했습니다. 더 쓰기 좋게 고치는 데 쓰겠습니다.';
+        if (st.state === 'fail' || st.pending) return '이 브라우저에 저장했고, 구글시트로는 아직 못 보냈습니다. 연결되면 자동으로 다시 보냅니다.';
+        return '의견을 구글시트로 보냈습니다. 더 쓰기 좋게 고치는 데 쓰겠습니다.';
+      })();
       $('#ogSum').textContent = [
         voted.good && voted.good.length ? '쓸모 있었던 것: ' + voted.good.join(', ') : '',
         voted.want && voted.want.length ? '더 있었으면 하는 것: ' + voted.want.join(', ') : '',
@@ -1766,6 +1778,25 @@
       ].filter(Boolean).join(' · ');
     }
     renderAskStatus();
+  }
+
+  /* 온가게 의견 → 시트 한 줄(payload) — 시트의 “시민설문” 탭에 들어간다.
+     answer 를 “문항: 답” 글로 만들어 기프티콘 선착순 연락처까지 빠짐없이 남긴다.
+     (시트 앱스스크립트의 survey 규격은 question_id·answer·respondent_id·comment 만 받는다.) */
+  function surveySheetPayload(rec) {
+    var lines = ['🌿 있을지도 · 온가게 의견', ''];  /* 시각은 시트 ts 열에 따로 남는다 */
+    lines.push('· 1. 쓸모 있었던 것: ' + ((rec.good || []).join(', ') || '(미응답)'));
+    lines.push('· 2. 더 있었으면 하는 것: ' + ((rec.want || []).join(', ') || '(미응답)'));
+    lines.push('· 3. 온가게 패스 의향: ' + (rec.pass || '(미응답)'));
+    if (rec.passWant && rec.passWant.length) lines.push('· 3-1. 끌리는 패스 혜택: ' + rec.passWant.join(', '));
+    if (rec.wish) lines.push('· 4. 고쳤으면 하는 점: ' + rec.wish);
+    if (rec.drawTel) lines.push('· 5. 기프티콘 선착순 연락처: ' + rec.drawTel);
+    return {
+      question_id: '온가게설문',
+      respondent_id: guestId(),
+      answer: lines.join('\n'),
+      comment: rec.wish || ''
+    };
   }
 
   function ogStats() {
@@ -1958,10 +1989,10 @@
     var rec = { placeId: p.id, name: p.name, on: on, benefit: benefit, updated: nowText() };
     if (on) all[p.id] = rec; else delete all[p.id];
     lsSet(OPKEY, all);
-    STORE.save('owner_pass', rec);
+    STORE.save('owner_pass', rec)
+      .then(function (r) { toast((on ? '온가게 패스를 켰습니다. 가게 상세 카드에 혜택이 보입니다.' : '온가게 패스 제공을 껐습니다.') + savedNote(r)); });
     renderOwner();
     renderList();
-    toast(on ? '온가게 패스를 켰습니다. 가게 상세 카드에 혜택이 보입니다.' : '온가게 패스 제공을 껐습니다.');
   }
 
   /* ---------- 안내판·QR 신청 ---------- */
@@ -2731,12 +2762,12 @@
       list.push({ id: 'n' + Date.now().toString(36), name: name, kind: $('#ogNewsKind').value,
         text: text, tel: $('#ogNewsTel').value.trim(), when: nowText() });
       lsSet(NKEY, list);
-      STORE.save('news', { name: name, kind: $('#ogNewsKind').value, text: text, tel: $('#ogNewsTel').value.trim(), when: nowText() });
+      STORE.save('news', { name: name, kind: $('#ogNewsKind').value, text: text, tel: $('#ogNewsTel').value.trim(), when: nowText() })
+        .then(function (r) { toast('소식을 남겼습니다.' + savedNote(r)); });
       this.reset();
       $('#fOgNewsText').classList.remove('invalid');
       $('#ogNewsAgreeWrap').classList.remove('invalid');
       renderNews();
-      toast('소식을 남겼습니다. 이 브라우저에만 저장됩니다.');
     });
     $('#ogNews').addEventListener('click', function (e) {
       var b = e.target.closest('[data-ognews-del]'); if (!b) return;
@@ -2763,12 +2794,12 @@
       var rec = { id: 't' + Date.now().toString(36), name: name, kind: '가게 이야기',
         start: start, value: value, word: word, tel: tel, text: start, when: when };
       lsSet(NKEY, getNews().concat([rec]));
-      STORE.save('news', { name: name, kind: '가게 이야기', start: start, value: value, word: word, tel: tel, when: when });
+      STORE.save('news', { name: name, kind: '가게 이야기', start: start, value: value, word: word, tel: tel, when: when })
+        .then(function (r) { toast('가게 이야기를 보냈습니다. 확인하면 이 지도에 실립니다.' + savedNote(r)); });
       storyForm.reset();
       $('#fOgStoryStart').classList.remove('invalid');
       $('#ogStoryAgreeWrap').classList.remove('invalid');
       renderStories(); renderNews(); renderMyIfOpen();
-      toast('가게 이야기를 보냈습니다. 확인하면 이 지도에 실립니다.');
     });
 
     /* ---- 의견·설문: 가게 이야기 보내기(안내판 카드 자리) */
@@ -2790,12 +2821,12 @@
       var rec = { id: 't' + Date.now().toString(36), name: name, kind: '가게 이야기',
         start: start, value: value, word: word, tel: tel, text: start, when: when };
       lsSet(NKEY, getNews().concat([rec]));
-      STORE.save('news', { name: name, kind: '가게 이야기', start: start, value: value, word: word, tel: tel, when: when });
+      STORE.save('news', { name: name, kind: '가게 이야기', start: start, value: value, word: word, tel: tel, when: when })
+        .then(function (r) { toast('가게 이야기를 보냈습니다. 확인하면 이 지도에 실립니다.' + savedNote(r)); });
       askStoryForm.reset();
       $('#fAskStoryStart').classList.remove('invalid');
       $('#askStoryAgreeWrap').classList.remove('invalid');
       renderStories(); renderNews(); renderMyIfOpen();
-      toast('가게 이야기를 보냈습니다. 확인하면 이 지도에 실립니다.');
     });
 
     /* ---- 설문안내(기프티콘) */
@@ -2856,7 +2887,8 @@
       var when = nowText();
       var rec = { id: 's' + Date.now().toString(36), name: name, tel: tel, kinds: kinds, note: note, when: when };
       lsSet(SIGNKEY, getSigns().concat([rec]));
-      STORE.save('sign_request', { name: name, tel: tel, kinds: kinds, note: note, when: when });
+      STORE.save('sign_request', { name: name, tel: tel, kinds: kinds, note: note, when: when })
+        .then(function (r) { toast('안내판·QR 신청을 저장했습니다.' + savedNote(r)); });
       signForm.reset();
       ['#fSignName', '#fSignTel', '#fSignKinds', '#signAgreeWrap'].forEach(function (s) {
         var x = $(s); if (x) x.classList.remove('invalid');
@@ -2902,9 +2934,9 @@
       var rec = { good: good, want: want, pass: pass, passWant: passWant,
         wish: $('#ogWish').value.trim(), drawTel: drawTelEl ? drawTelEl.value.trim() : '', when: nowText() };
       lsSet(SKEY, rec);
-      STORE.save('survey', rec);
+      STORE.save('survey', surveySheetPayload(rec))
+        .then(function (r) { toast('의견을 남겼습니다. 고맙습니다!' + savedNote(r)); });
       renderSurvey();
-      toast('의견을 남겼습니다. 고맙습니다!');
     });
     $('#ogAgainBtn').addEventListener('click', function () {
       lsSet(SKEY, null);
@@ -2960,11 +2992,11 @@
         when: nowText()
       });
       setReports(list);
-      STORE.save('report', list[list.length - 1]);
+      STORE.save('report', list[list.length - 1])
+        .then(function (r) { toast('제보를 저장했습니다. 고맙습니다!' + savedNote(r)); });
       this.reset();
       $('#rTextCnt').textContent = '0/160';
       $('#agreeWrap').classList.remove('invalid');
-      toast('제보를 저장했습니다. 고맙습니다!');
     });
 
     $('#exportBtn').addEventListener('click', function () {

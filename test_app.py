@@ -188,6 +188,10 @@ async def run_desktop(b):
     total = n(await pg.locator("#resCount").inner_text())
     ok("결과 수 1,013 (기본 범위)", total == 1013, total)
     ok("카드 렌더(1페이지)", await pg.locator(".pcard").count() == 40)
+    # 2026-12-14부터 지도 옆 목록은 ‘이야기’ 탭이 기본이라, 가게 목록 검사 전에 목록 탭을 연다.
+    if await pg.locator("#listTabShops").count():
+        await pg.click("#listTabShops")
+        await pg.wait_for_timeout(300)
     ok("더 보기 버튼", await pg.locator("#moreBtn").is_visible())
 
     # ---------- 지도 ----------
@@ -1237,6 +1241,9 @@ async def run_forms(b):
     # 7) 찜
     await pg.click("#tab-ongage")
     await pg.wait_for_timeout(600)
+    if await pg.locator("#listTabShops").count():
+        await pg.click("#listTabShops")
+        await pg.wait_for_timeout(400)
     await pg.locator(".pcard [data-fav]").first.click()
     await pg.wait_for_timeout(700)
     ok("폼: 찜 → favorite", "favorite" in types(), types())
@@ -1472,18 +1479,27 @@ async def run_mobile(b):
 
 
 async def main():
+    # ISS_ONLY=forms,surveys 처럼 지정하면 그 묶음만 돌린다(화면을 고치는 중에 저장 연결만 확인할 때).
+    only = {x.strip() for x in os.environ.get("ISS_ONLY", "").split(",") if x.strip()}
+    def want(name):
+        return not only or name in only
     if not LIVE:
         serve()
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        print(f"== 대상: {URL}")
-        await run_desktop(b)
-        if not LIVE:
+        print(f"== 대상: {URL}" + (f" · only={sorted(only)}" if only else ""))
+        if want("desktop"):
+            await run_desktop(b)
+        if want("fallback") and not LIVE:
             await run_fallback(b)
-        await run_adapter(b)
-        await run_forms(b)
-        await run_surveys(b)
-        await run_mobile(b)
+        if want("adapter"):
+            await run_adapter(b)
+        if want("forms"):
+            await run_forms(b)
+        if want("surveys"):
+            await run_surveys(b)
+        if want("mobile"):
+            await run_mobile(b)
         await b.close()
     print(f"\n{PASS} passed, {len(FAIL)} failed")
     if FAIL:
