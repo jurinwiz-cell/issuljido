@@ -3,6 +3,52 @@
 사람이 어디서 이 프로젝트를 처음 만나도(커밋 로그만 보거나, 저장소만 받아서 열거나)
 이 파일만 읽으면 지금 모습에 이르는 과정을 알 수 있게 적습니다.
 
+## 2026-12-13(4) · 모든 설문·의견이 구글시트로 자동 저장
+
+채준배 님 지시: “이쓸지도 모든 설문·의견을 있을지도_참여DB 구글시트에 자동 저장되게 연결”.
+지도(`index.html`)의 모든 참여 폼과 별도 설문 3종이 **완료와 동시에 시트에 한 줄씩** 쌓입니다.
+
+### 1) 새 type을 만들지 않고 `survey` + `question_id` 로 구분
+- 시트 Apps Script 는 정해진 7가지 type(`news` `vote` `survey` `report` `owner_pass` `favorite`
+  `sign_request`)만 받고, 모르는 type 은 `unknown type` 오류로 **행을 쓰지 않습니다**
+  (`store_survey` 로 보내면 그대로 유실). 그래서 설문 3종은 `type=survey` 로 보내고
+  `question_id` 로 구분했습니다 — `상점주설문` · `시민설문` · `기관설문` · `온가게설문`.
+- 한 줄 = 한 응답. `answer` 에 “문항: 답” 여러 줄로 **응답 전체**(추첨 연락처 포함)를 담고,
+  `comment` 에 자유 의견, `respondent_id` 에 브라우저별 id 를 넣습니다.
+
+### 2) 설문 3종 자동 저장 (`survey-store.js` 신규)
+- 세 설문 페이지가 `<script src="survey-store.js">` 로 같은 모듈을 씁니다. 완료하면
+  `POST {type:'survey', payload:{question_id, answer, respondent_id, comment}, ts}`
+  (`Content-Type: text/plain;charset=utf-8` — Apps Script CORS 사전요청 회피).
+- 결과 화면 위 저장 상태 줄(`#saveState`): 저장 중 / **구글시트에 자동 저장되었습니다** /
+  이미 저장된 응답 / 실패 + `[다시 저장]`. 실패 사유는 `title` 로 붙습니다.
+- 중복 방지: 응답 내용 지문(`issuljido.sheet.sent.v1`). 같은 응답으로 다시 완료해도 시트에
+  또 쓰지 않고, 고쳐서 완료하면 새 응답으로 저장합니다. 시각을 `answer` 글에서 빼 지문이
+  분 단위로 흔들리지 않게 했습니다(시각은 시트 `ts` 열).
+- 실패 대기열(`issuljido.sheet.queue.v1`) → `[다시 저장]` 또는 페이지를 다시 열 때 자동 재전송.
+- `citizen-survey.html` JSON payload 에 빠져 있던 `gifticonDrawContact`(**9번 기프티콘 추첨
+  연락처**)를 넣었습니다(9번 문항이 응답 수·요약에만 반영되고 JSON 에는 없던 구멍).
+- 결과 화면 문구를 “복사해서 보내 주세요” → “구글시트에 자동 저장됩니다”로 바꿨습니다
+  (복사·JSON 저장 버튼은 그대로).
+
+### 3) 지도의 온가게 의견도 누락 없이
+- 예전에는 `{good, want, pass, passWant, wish, drawTel}` 을 그대로 보내 **`drawTel`·`wish` 가
+  서버에서 `dropped` 로 버려졌습니다**(시트 `comment` 열에 JSON 으로 밀어 넣다 실패).
+- 이제 `surveySheetPayload()` 가 문항별 “· 1. 쓸모 있었던 것: …” 글을 만들어 `answer` 로 보냅니다.
+  규격 밖 키가 없어 버려지는 필드가 0개입니다.
+- 모든 폼의 토스트가 실제 저장 위치를 말합니다 — “구글시트에도 저장했습니다.” /
+  “이 브라우저에만 저장했습니다.” / “시트로는 아직 못 보냈습니다(연결되면 다시 보냅니다).”
+  의견을 보낸 뒤 안내문(`#ogDoneMsg`)과 “이 브라우저에만 저장됩니다” 문구도 실제 상태에 맞췄습니다.
+
+### 4) 검증
+- 단위 테스트 `tests/test_survey_sheet.py` 신규(저장 규격·중복/대기열·세 설문 연결·연락처 보존·
+  메인 폼 6종 `STORE.save`) → `python3 -m unittest discover -s tests -p "test_*.py"` **51개 통과**.
+  `build.py` 에도 설문 3종·저장 모듈·`saveState` 점검을 넣어, 빠지면 빌드가 실패합니다.
+- Playwright `run_forms`(폼 7종 POST 확인) · `run_surveys`(설문 3종: 저장·중복·실패·재전송,
+  추첨 연락처가 시트로 가는지) 추가 → 로컬 **402개 통과·0개 실패**.
+- 같은 날 다른 작업으로 바뀐 화면(상단 설문안내가 모달 대신 의견·설문 탭으로 이동,
+  의견·설문 탭의 안내판 카드 자리에 사장님 이야기 폼)에 맞춰 낡은 검사 3곳을 고쳤습니다.
+
 ## 2026-12-13(3) · 4대 개편 — 이야기·소식 탭 · 지도 기본 범위 · 기프티콘 안내 · 마크 투표 삭제
 
 채준배 님 지시 4가지(+추가 지시 1가지)를 한 번에 반영했습니다.

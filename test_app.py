@@ -743,17 +743,15 @@ async def run_desktop(b):
     ok("헤더 설문안내(기프티콘) 링크", await pg.locator("#hdGift").is_visible()
        and "설문안내" in (await pg.locator("#hdGift").inner_text()))
     await pg.click("#hdGift")
-    await pg.wait_for_timeout(400)
-    ok("설문안내 모달 열림", await pg.locator("#giftModal").is_visible())
-    gm_txt = await pg.locator("#giftCard").inner_text()
-    ok("모달에 20명 추첨·설문 안내", "20명을 추첨해 기프티콘" in gm_txt and "시민 설문" in gm_txt and "상점주 설문" in gm_txt, gm_txt[:60])
-    ok("모달에서 시민·상점주 설문 링크", await pg.locator("#giftCard a[href='citizen-survey.html']").count() == 1
+    await pg.wait_for_timeout(800)
+    # 2026-12-13(4)부터 상단 설문안내는 모달 대신 의견·설문 탭의 기프티콘 안내로 바로 갑니다.
+    ok("설문안내(기프티콘) → 의견·설문 탭", await pg.locator("#tab-ask").get_attribute("aria-selected") == "true"
+       and await pg.locator("#ogDrawNote").is_visible())
+    dn_txt = await pg.locator("#ogDrawNote").inner_text()
+    ok("의견·설문에 20명 추첨 안내", "20명을 추첨해 기프티콘" in dn_txt, dn_txt[:60])
+    ok("기프티콘 안내 모달·설문 링크 남아 있음", await pg.locator("#giftCard a[href='citizen-survey.html']").count() == 1
        and await pg.locator("#giftCard a[href='survey.html']").count() == 1)
-    await pg.screenshot(path=f"{SHOT}/shot-desktop-gift-modal.png")
-    await pg.click("#giftGoAsk")
-    await pg.wait_for_timeout(700)
-    ok("모달 → 의견·설문 탭", await pg.locator("#giftModal").is_hidden()
-       and await pg.locator("#tab-ask").get_attribute("aria-selected") == "true")
+    await pg.screenshot(path=f"{SHOT}/shot-desktop-gift-note.png")
     await pg.click("#tab-map")
     await pg.wait_for_timeout(650)
 
@@ -896,15 +894,14 @@ async def run_desktop(b):
     await pg.check("#signAgree")
     await pg.click("#signForm button[type=submit]")
     await pg.wait_for_timeout(450)
-    ok("안내판 신청 저장", (await pg.locator("#signCnt").inner_text()) == "1",
-       await pg.locator("#signCnt").inner_text())
+    # 2026-12-13(4)부터 의견·설문 탭의 안내판 카드(#signCnt·#signList)는 사장님 이야기 폼으로
+    # 바뀌었습니다. 신청은 브라우저 기록과 확인 메시지로 확인합니다.
+    ok("안내판 신청 저장", await pg.evaluate(
+        "JSON.parse(localStorage.getItem('issuljido.signs.v1')||'[]').length") == 1)
     ok("신청 확인 메시지", "담당자가 확인한 뒤" in await pg.locator("#signMsg").inner_text())
     await pg.click("#signClose")
     await pg.wait_for_timeout(300)
     ok("신청 모달 닫힘", await pg.locator("#signModal").is_hidden())
-    await pg.click("#tab-ask")
-    await pg.wait_for_timeout(400)
-    ok("신청 내역 목록", "해봄 협동조합" in await pg.locator("#signList").inner_text())
 
     # ---------- 6) 가게주인 마이페이지 · 고객 찜 관리 ----------
     await pg.click("#tab-my")
@@ -1113,6 +1110,280 @@ async def run_adapter(b):
     await ctx.close()
 
 
+async def run_forms(b):
+    """메인 지도(index.html)의 모든 참여·의견 폼이 하나도 빠짐없이 시트(어댑터)로 나가는지."""
+    ctx = await b.new_context(viewport={"width": 1440, "height": 900}, locale="ko-KR")
+    await mock_store(ctx)
+    pg = await ctx.new_page()
+    errs = []
+    pg.on("pageerror", lambda e: errs.append(str(e)))
+    seen = []
+
+    async def capture(route):
+        if route.request.method == "POST":
+            try:
+                seen.append(json.loads(route.request.post_data))
+            except Exception:
+                pass
+        await route.fulfill(status=200, body='{"ok":true,"dropped":[]}',
+                            headers={"Access-Control-Allow-Origin": "*", "Content-Type": "application/json"})
+
+    await ctx.route("https://sheet.example/**", capture)
+    await pg.goto(URL, wait_until="load")
+    await wait_map(pg)
+    await pg.evaluate("window.__ISSULJIDO_APP__.store.setEndpoint('https://sheet.example/exec')")
+    await pg.wait_for_timeout(300)
+
+    def types():
+        return [x.get("type") for x in seen]
+
+    # 1) 오늘 소식
+    await pg.click("#tab-stories")
+    await pg.wait_for_timeout(500)
+    if await pg.locator("#ogNewsFormWrap").get_attribute("open") is None:
+        await pg.locator("#ogNewsFormWrap summary").click()
+        await pg.wait_for_timeout(200)
+    await pg.fill("#ogNewsPlace", "폼점검 협동조합")
+    await pg.fill("#ogNewsText", "모든 폼이 시트로 가는지 확인하는 소식입니다.")
+    await pg.check("#ogNewsAgree")
+    await pg.click("#ogNewsForm button[type=submit]")
+    await pg.wait_for_timeout(800)
+    ok("폼: 오늘 소식 → news", "news" in types(), types())
+
+    # 2) 가게 이야기(사장님 3문항)
+    await pg.click("#exTabForm")
+    await pg.wait_for_timeout(350)
+    await pg.fill("#ogStoryPlace", "폼점검 협동조합")
+    await pg.fill("#ogStoryStart", "이웃과 함께 쓰는 물건을 만들고 싶어서 시작했습니다.")
+    await pg.check("#ogStoryAgree")
+    await pg.click("#ogStoryForm button[type=submit]")
+    await pg.wait_for_timeout(800)
+    stories = [x for x in seen if x.get("type") == "news" and x["payload"].get("kind") == "가게 이야기"]
+    ok("폼: 가게 이야기 → news(kind=가게 이야기)", len(stories) == 1, types())
+
+    # 3) 온가게 의견(시민 설문) — 기프티콘 추첨 연락처까지 answer 에
+    await pg.click("#tab-ask")
+    await pg.wait_for_timeout(500)
+    await pg.locator('#ogSurvey input[name="good"]').first.check()
+    await pg.locator('#ogSurvey .seg[data-q="pass"] label').first.click()
+    await pg.wait_for_timeout(200)
+    await pg.fill("#ogDrawTel", "010-7777-8888")
+    await pg.click("#ogSurvey button[type=submit]")
+    await pg.wait_for_timeout(800)
+    surveys = [x for x in seen if x.get("type") == "survey"]
+    ok("폼: 온가게 의견 → survey", len(surveys) == 1, types())
+    if surveys:
+        pl = surveys[0]["payload"]
+        ok("폼: 온가게 의견 question_id=온가게설문", pl.get("question_id") == "온가게설문", pl.get("question_id"))
+        ok("폼: 온가게 의견 추첨 연락처 보존", "010-7777-8888" in str(pl.get("answer")) and "온가게 패스 의향" in str(pl.get("answer")),
+           str(pl.get("answer"))[:120])
+        ok("폼: 온가게 의견 규격 키 4개", set(pl.keys()) == {"question_id", "answer", "respondent_id", "comment"}, list(pl.keys()))
+
+    # 3-1) 의견·설문 탭의 사장님 이야기 폼(2026-12-13(4)에 안내판 카드 자리로 옮겨 온 폼)
+    await pg.fill("#askStoryPlace", "폼점검 이야기 협동조합")
+    await pg.fill("#askStoryStart", "동네에서 함께 쓰는 물건을 만들고 싶어서 시작했습니다.")
+    await pg.check("#askStoryAgree")
+    await pg.click("#askStoryForm button[type=submit]")
+    await pg.wait_for_timeout(800)
+    stories2 = [x for x in seen if x.get("type") == "news" and x["payload"].get("kind") == "가게 이야기"]
+    ok("폼: 의견·설문 탭 이야기 → news(kind=가게 이야기)", len(stories2) == 2, types())
+
+    # 4) 정보 보완·제보
+    await pg.click("#tab-report")
+    await pg.wait_for_timeout(500)
+    await pg.fill("#rName", "폼점검 손만두")
+    await pg.select_option("#rDong", index=1)
+    await pg.fill("#rText", "폼 연결을 확인하려고 남기는 제보입니다.")
+    await pg.check("#rAgree")
+    await pg.click("#reportForm button[type=submit]")
+    await pg.wait_for_timeout(800)
+    ok("폼: 제보 → report", "report" in types(), types())
+
+    # 5) 안내판·QR 신청
+    await pg.click("#tab-ongage")
+    await pg.wait_for_timeout(600)
+    await pg.click("#sbSign")
+    await pg.wait_for_timeout(400)
+    ok("폼: 안내판 신청 모달", await pg.locator("#signModal").is_visible())
+    await pg.fill("#signName", "폼점검 안내판 가게")
+    await pg.fill("#signTel", "010-3333-4444")
+    await pg.locator("#signForm input[name=signKind]").nth(0).check(force=True)
+    await pg.evaluate("document.querySelector('#signAgree').checked = true")
+    # 모달 안쪽 스크롤·겹친 칩 때문에 실제 클릭이 가려지므로 값만 채워 submit 이벤트를 보낸다.
+    #   (사람이 직접 눌러 신청하는 흐름은 run_desktop 의 ‘안내판·QR 신청’ 검증이 맡는다.)
+    await pg.evaluate("document.querySelector('#signForm').requestSubmit()")
+    await pg.wait_for_timeout(900)
+    ok("폼: 안내판·QR → sign_request", "sign_request" in types(), types())
+    await pg.click("#signClose")
+    await pg.wait_for_timeout(300)
+
+    # 6) 사장님 온가게 패스
+    await pg.evaluate("window.__ISSULJIDO_APP__.myMode('owner')")
+    await pg.evaluate("window.__ISSULJIDO_APP__.tab('my')")
+    await pg.wait_for_timeout(500)
+    await pg.select_option("#ownerPlace", index=1)
+    await pg.wait_for_timeout(300)
+    await pg.click("label.switch .track")
+    await pg.wait_for_timeout(200)
+    await pg.fill("#ownerPassBenefit", "첫 방문 10% 할인")
+    await pg.click("#ownerPassSave")
+    await pg.wait_for_timeout(800)
+    ok("폼: 사장님 패스 → owner_pass", "owner_pass" in types(), types())
+
+    # 7) 찜
+    await pg.click("#tab-ongage")
+    await pg.wait_for_timeout(600)
+    await pg.locator(".pcard [data-fav]").first.click()
+    await pg.wait_for_timeout(700)
+    ok("폼: 찜 → favorite", "favorite" in types(), types())
+
+    ok("폼: 여섯 가지 type 모두 전송", set(types()) >= {"news", "survey", "report", "sign_request", "owner_pass", "favorite"},
+       sorted(set(types())))
+    ok("폼: 보낸 뒤 대기 0", await pg.evaluate("window.__ISSULJIDO_APP__.store.pending()") == 0)
+    ok("폼: 콘솔 페이지오류 없음", not errs, errs[:2])
+    await ctx.close()
+
+
+SURVEY_CASES = [
+    {
+        "file": "survey.html", "qid": "상점주설문", "label": "상점주 설문",
+        "step1": [("fill", "#storeName", "시트연결 확인 가게"), ("fill", "#address", "광명시 철산로 1"),
+                  ("fill", "#drawTel", "010-0000-0000")],
+        "bump": ("#storeName", "시트연결 확인 가게 (수정)"), "bump_step": 1,
+    },
+    {
+        "file": "citizen-survey.html", "qid": "시민설문", "label": "시민 설문",
+        "step1": [("check", 'input[name="need"][value="매우 필요해요"]', None),
+                  ("check", 'input[name="use"][value="꼭 이용해 볼래요"]', None)],
+        "step3": [("select", "#dong", "철산3동"),
+                  ("check", 'input[name="age"][value="40대"]', None),
+                  ("fill", "#drawTel", "010-2222-3333")],
+        "bump": ("#drawTel", "010-2222-3334"), "bump_step": 3,
+    },
+    {
+        "file": "org-survey.html", "qid": "기관설문", "label": "기관 설문",
+        "step1": [("fill", "#orgName", "시트연결 시험 협동조합"),
+                  ("check", 'input[name="orgType"][value="협동조합"]', None),
+                  ("select", "#dong", "철산3동"),
+                  ("check", 'input[name="intent"][value="적극 참여하고 싶어요"]', None),
+                  ("fill", "#contact", "010-1111-2222")],
+        "bump": ("#contact", "010-1111-2223"), "bump_step": 1,
+    },
+]
+
+
+async def _apply(pg, acts):
+    for kind, sel, val in acts or []:
+        if kind == "fill":
+            await pg.fill(sel, val)
+        elif kind == "check":
+            await pg.locator(sel).check()
+        elif kind == "select":
+            await pg.select_option(sel, val)
+
+
+async def _to_step3(pg):
+    for to in (2, 3):
+        await pg.locator(f'[data-go="{to}"]:visible').first.click()
+        await pg.wait_for_timeout(250)
+
+
+async def run_surveys(b):
+    """설문 3종 — 완료하면 구글시트로 POST, 같은 응답 중복 방지, 실패 시 대기·재전송."""
+    base = BASE.rstrip("/") + "/"
+    for case in SURVEY_CASES:
+        ctx = await b.new_context(viewport={"width": 420, "height": 900}, locale="ko-KR")
+        seen, fl = [], {"fail": False}
+
+        async def cfg(route):
+            await route.fulfill(status=200,
+                                body=json.dumps({"sheet_endpoint": "https://sheet.example/exec", "api_base_url": ""}),
+                                headers={"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"})
+
+        async def store(route):
+            if fl["fail"]:
+                await route.abort()
+                return
+            if route.request.method == "POST":
+                try:
+                    seen.append(json.loads(route.request.post_data))
+                except Exception:
+                    pass
+            await route.fulfill(status=200, body='{"ok":true,"id":"survey_test","sheet":"시민설문","dropped":[]}',
+                                headers={"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"})
+
+        await ctx.route("**/data/config.json", cfg)
+        await ctx.route("https://sheet.example/**", store)
+        pg = await ctx.new_page()
+        errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        await pg.goto(base + case["file"], wait_until="load")
+        tag = case["label"]
+
+        await _apply(pg, case.get("step1"))
+        await _to_step3(pg)
+        await _apply(pg, case.get("step3"))
+        await pg.click("#submitBtn")
+        await pg.wait_for_timeout(1000)
+
+        ok(f"설문({tag}): 결과 화면", await pg.locator("#result").is_visible())
+        ok(f"설문({tag}): 저장 상태 보임", await pg.locator("#saveState").is_visible())
+        txt = await pg.locator("#saveStateText").inner_text()
+        ok(f"설문({tag}): 구글시트 자동 저장 안내", "구글시트에 자동 저장되었습니다" in txt, txt)
+        ok(f"설문({tag}): POST 1건", len(seen) == 1, len(seen))
+        if seen:
+            body = seen[0]
+            pl = body.get("payload") or {}
+            ok(f"설문({tag}): type=survey", body.get("type") == "survey", body.get("type"))
+            ok(f"설문({tag}): payload 키 4개", set(pl.keys()) == {"question_id", "answer", "respondent_id", "comment"}, list(pl.keys()))
+            ok(f"설문({tag}): question_id={case['qid']}", pl.get("question_id") == case["qid"], pl.get("question_id"))
+            ok(f"설문({tag}): 응답 전체가 answer 로", len(str(pl.get("answer", ""))) > 60 and "▸" in str(pl.get("answer", "")))
+            ok(f"설문({tag}): 응답자 id", bool(str(pl.get("respondent_id", "")).startswith("r")), pl.get("respondent_id"))
+            ok(f"설문({tag}): ts 규격", len(str(body.get("ts", ""))) >= 16, body.get("ts"))
+        if case["qid"] == "시민설문" and seen:
+            ok("설문(시민): 추첨 연락처가 시트로", "010-2222-3333" in str(seen[0]["payload"].get("answer")))
+        if case["qid"] == "상점주설문" and seen:
+            ok("설문(상점주): 추첨 연락처가 시트로", "010-0000-0000" in str(seen[0]["payload"].get("answer")))
+        ok(f"설문({tag}): 복사·JSON 기능 유지",
+           await pg.locator("#copySummary").is_visible() and await pg.locator("#saveJson").is_visible())
+
+        # 같은 응답을 다시 완료 → 시트에 또 쓰지 않는다
+        await pg.click("#editAgain")
+        await pg.wait_for_timeout(300)
+        await pg.click("#submitBtn")
+        await pg.wait_for_timeout(800)
+        ok(f"설문({tag}): 같은 응답 중복 전송 없음", len(seen) == 1, len(seen))
+        ok(f"설문({tag}): 이미 저장됨 안내", "이미 저장된" in await pg.locator("#saveStateText").inner_text(),
+           await pg.locator("#saveStateText").inner_text())
+
+        # 내용을 고치고, 서버가 죽은 상태로 보내 실패 → [다시 저장]으로 성공
+        fl["fail"] = True
+        await pg.click("#editAgain")
+        await pg.wait_for_timeout(250)
+        await pg.locator('[data-go="2"]:visible').first.click()
+        await pg.wait_for_timeout(250)
+        await pg.locator('[data-go="1"]:visible').first.click()
+        await pg.wait_for_timeout(300)
+        if case.get("bump_step", 1) == 1:
+            await pg.fill(case["bump"][0], case["bump"][1])
+        await _to_step3(pg)
+        if case.get("bump_step", 1) == 3:
+            await pg.fill(case["bump"][0], case["bump"][1])
+        await pg.click("#submitBtn")
+        await pg.wait_for_timeout(1200)
+        ok(f"설문({tag}): 실패해도 결과 화면 유지", await pg.locator("#result").is_visible())
+        ok(f"설문({tag}): 실패 안내", "안 됩니다" in await pg.locator("#saveStateText").inner_text(),
+           await pg.locator("#saveStateText").inner_text())
+        ok(f"설문({tag}): [다시 저장] 버튼", await pg.locator("#saveRetry").is_visible())
+        fl["fail"] = False
+        await pg.click("#saveRetry")
+        await pg.wait_for_timeout(1200)
+        ok(f"설문({tag}): 다시 저장 성공", "구글시트에 자동 저장되었습니다" in await pg.locator("#saveStateText").inner_text()
+           and len(seen) == 2, len(seen))
+        ok(f"설문({tag}): 페이지 오류 없음", not errs, errs[:2])
+        await ctx.close()
+
+
 async def run_mobile(b):
     ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3,
                               is_mobile=True, has_touch=True, locale="ko-KR")
@@ -1205,7 +1476,9 @@ async def main():
         await run_desktop(b)
         if not LIVE:
             await run_fallback(b)
-            await run_adapter(b)
+        await run_adapter(b)
+        await run_forms(b)
+        await run_surveys(b)
         await run_mobile(b)
         await b.close()
     print(f"\n{PASS} passed, {len(FAIL)} failed")

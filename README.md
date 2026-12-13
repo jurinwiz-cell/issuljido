@@ -9,6 +9,65 @@
 - 이름의 유래: 광명 시민참여 소셜리빙랩 6팀(C-2)의 「온가게」 시안과 이 프로젝트의 옛 이름
   「있을지도」를 합쳐 **온가게 이쓸지도**로 부릅니다. 저장소·폴더명은 계속 `issuljido`를 씁니다.
 
+## 2026-12-13 (4차) — 모든 설문·의견이 구글시트로 자동 저장
+
+지도(`index.html`)와 별도 설문 3종(`survey.html` · `citizen-survey.html` · `org-survey.html`)의
+**모든 참여·의견·설문이 「있을지도_참여DB」 구글시트에 자동으로 쌓입니다.**
+
+### 가) 어디로 들어가나 — 폼별 `type` 과 시트 탭
+
+시트의 Apps Script(`있을지도_참여DB` 웹앱)는 **정해진 7가지 type만** 받습니다
+(`news` `vote` `survey` `report` `owner_pass` `favorite` `sign_request`). 모르는 type은
+`{"ok":false,"error":"unknown type: …"}` 으로 **행을 쓰지 않습니다.** 그래서 새 type을 만들지 않고,
+설문은 모두 `survey` 로 보내고 **`question_id` 로 어느 설문인지 구분**합니다.
+
+| 화면 | 폼 | type | 시트 탭 | question_id / 비고 |
+| --- | --- | --- | --- | --- |
+| index.html | 의견·설문 탭 · 온가게 의견 | `survey` | 시민설문 | `온가게설문` |
+| index.html | 이야기·소식 탭 · 오늘 소식 | `news` | 오늘소식 | |
+| index.html | 이야기·소식 탭 · 사장님 3문항 / 의견·설문 탭 · 우리 가게 이야기 | `news` | 오늘소식 | `kind=가게 이야기` |
+| index.html | 정보 보완·제보 | `report` | 정보제보 | |
+| index.html | 안내판·QR 신청 | `sign_request` | 안내판QR신청 | |
+| index.html | 사장님 온가게 패스 | `owner_pass` | 가게패스_찜 | `action=pass_on/pass_off` |
+| index.html | 찜(♥) | `favorite` | 가게패스_찜 | |
+| survey.html | 상점주 설문 | `survey` | 시민설문 | `상점주설문` |
+| citizen-survey.html | 시민 설문(기프티콘 추첨 포함) | `survey` | 시민설문 | `시민설문` |
+| org-survey.html | 기관 설문 | `survey` | 시민설문 | `기관설문` |
+
+- 시트 한 줄의 모양: `id · ts · question_id · answer · respondent_id · comment`.
+  **`answer` 에 “문항: 답” 여러 줄**로 응답 전체가 들어가고(빈 칸은 넣지 않음), `comment` 에는
+  설문에 있는 자유 의견이 들어갑니다. 기프티콘 추첨 연락처는 `answer` 의
+  `· 기프티콘 추첨 연락처: …` 줄로 남습니다(공개되지 않고 추첨 안내에만 씀).
+- `respondent_id` 는 브라우저마다 하나(설문 3종이 같은 값)로, 같은 사람의 응답을 묶어 볼 때 씁니다.
+- 지도에서 들어가는 **온가게 의견**도 같은 규격으로 바꿨습니다. 예전에는 `good`·`want`·`pass`
+  필드를 그대로 보내 **연락처(`drawTel`)가 서버에서 버려졌는데**, 이제 응답 전체를 `answer`
+  글로 담아 하나도 빠지지 않습니다.
+
+### 나) 설문 3종 — 저장 상태·중복·실패 처리
+
+공통 모듈 `survey-store.js` 가 세 설문의 저장을 맡습니다.
+
+- **주소**는 `data/config.json` 의 `sheet_endpoint`(없으면 `api_base_url`)를 읽습니다. 빈 값이면
+  예전처럼 이 브라우저에만 남기고 그렇게 알립니다.
+- 완료하면 결과 화면 위에 저장 상태를 보여 줍니다.
+  `구글시트에 자동 저장되었습니다` / `저장하는 중…` / `이미 저장된 응답이에요` /
+  `자동 저장이 지금은 안 됩니다 … [다시 저장]`(실패 사유는 마우스를 올리면 보임).
+- **같은 응답 중복 방지**: 응답 내용 지문을 `issuljido.sheet.sent.v1` 에 남겨, 같은 응답으로
+  다시 완료를 눌러도 시트에 또 쓰지 않습니다. 내용을 고쳐 완료하면 새 응답으로 저장됩니다.
+- **실패하면 대기열**(`issuljido.sheet.queue.v1`)에 넣고 `[다시 저장]` 또는 다음에 설문을 열 때
+  자동으로 다시 보냅니다.
+- 기존 **‘요약 복사’ · ‘응답 파일(JSON) 저장’** 은 그대로입니다. `citizen-survey.html` 의
+  JSON payload 에 빠져 있던 **`gifticonDrawContact`(9번 문항 추첨 연락처)** 도 넣었습니다.
+
+### 다) 테스트·빌드·라이브 확인 (2026-12-13~14)
+
+- `python3 -m unittest discover -s tests -p "test_*.py"` → **51개 통과**
+  (새 `tests/test_survey_sheet.py`: 저장 규격·중복/대기열·설문 3종 연결·`gifticonDrawContact`·
+  메인 폼 6종 `STORE.save` 점검). `build.py` 도 설문 3종의 저장 모듈·저장 상태 안내가
+  빠지면 실패하도록 점검을 더했습니다.
+- `ISS_APP_DIR=/workspace/issuljido-repo python3 test_app.py` → **402개 통과·0개 실패**
+  (새 `run_forms`: 폼 7종이 모두 POST 되는지 / `run_surveys`: 설문 3종 저장·중복·실패·재전송).
+
 ## 2026-12-13 (3차) — 이야기·소식 탭 · 지도 기본 범위 · 기프티콘 안내
 
 ### 가) 화면 구조 (탭 6개)
@@ -578,8 +637,13 @@ build.py                parts/ → index.html (REST 키·브랜드 표기 assert
 parts/head.html         스타일(설명 3종·아이콘 마커·마이페이지·광명사랑화폐 배지) + 카카오 JS SDK 로더
 parts/body.html         마크업(온가게·생활지도·제보·마이페이지 4탭)
 parts/app.js            지도·필터·상세색/아이콘 마커·하트+업종 마커·대시보드 숫자 필터·반응 칩/고정·카드·모달·제보·온가게·마이페이지·광명사랑화폐 레이어
-test_app.py             Playwright 전수 테스트 (로컬 280 통과)
-tests/                  표준 unittest — 가맹점 정제·매칭·애매 분류·빌드·시트설정(네트워크 없이 37개 통과)
+survey.html             상점주 설문(3단계·8문항) — 완료하면 시트에 자동 저장(survey-store.js)
+citizen-survey.html     시민 설문(9문항, 9번 기프티콘 추첨 연락처) — 자동 저장
+org-survey.html         기관·단체 설문(6문항) — 자동 저장
+survey-store.js         설문 공통 저장 모듈 — data/config.json 주소로 type=survey POST,
+                        응답 지문으로 중복 방지 · 실패 대기열 · [다시 저장]
+test_app.py             Playwright 전수 테스트 (로컬 402 통과 · 라이브 포함 폼/설문 검증)
+tests/                  표준 unittest — 가맹점 정제·매칭·애매 분류·빌드·시트설정·설문 저장(네트워크 없이 51개 통과)
 .github/workflows/sync-gmoney.yml  매일 03:00 KST 가맹점 자동 반영
 ```
 

@@ -167,6 +167,19 @@ assert REST not in html, "REST API 키가 index.html에 포함되었습니다!"
 assert "이쓸지도" in html, "브랜드 표기(온가게 이쓸지도)가 빠졌습니다."
 assert "window.__ISSULJIDO_CONFIG__" in html, "저장 어댑터 설정(window.__ISSULJIDO_CONFIG__)이 빠졌습니다."
 assert REST not in config_js, "REST API 키가 설정에 들어갔습니다!"
+
+# 설문 3종도 같은 시트(있을지도_참여DB)로 보낸다 — 공통 저장 모듈이 빠지면 빌드를 실패시킨다.
+assert os.path.exists(f"{BASE}/survey-store.js"), "survey-store.js(설문 공통 저장 모듈)가 없습니다!"
+for page_name in ("survey.html", "citizen-survey.html", "org-survey.html"):
+    page = open(f"{BASE}/{page_name}", encoding="utf-8").read()
+    assert 'src="survey-store.js"' in page, f"{page_name} 에 설문 저장 모듈(survey-store.js)이 없습니다!"
+    assert 'id="saveState"' in page, f"{page_name} 에 시트 저장 상태 안내(saveState)가 없습니다!"
+    assert "question_id:" in page, f"{page_name} 이 시트 payload(question_id)를 만들지 않습니다!"
+    assert "'store_survey'" not in page and '"store_survey"' not in page, \
+        f"{page_name} 이 시트 앱스스크립트에 없는 type(store_survey)을 씁니다!"
+assert "gifticonDrawContact" in open(f"{BASE}/citizen-survey.html", encoding="utf-8").read(), \
+    "citizen-survey.html 의 JSON payload 에 기프티콘 추첨 연락처(gifticonDrawContact)가 빠졌습니다!"
+
 print(f"wrote {out}: {len(html)/1024:.0f} KB · places={len(places)} · se={meta['counts']['se']} · "
       f"ongage={ongage['counts']['total']} · gmoney={meta['gmoney']['matched']}/{meta['gmoney']['total']} "
       f"(+확인필요 {meta['gmoney']['ambiguous']}) · "

@@ -361,6 +361,23 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
 }
 .fallback .btn{margin-top:9px;width:100%}
 
+/* ================================================== 구글시트 저장 상태 */
+.save-state{
+  display:flex;align-items:flex-start;gap:9px;flex-wrap:wrap;
+  margin:16px auto 0;max-width:640px;padding:11px 14px;border-radius:12px;
+  border:1px solid #D8E6D5;background:#F3F9F1;color:#22542F;
+  font-size:13.5px;font-weight:600;line-height:1.5;
+}
+.save-state[hidden]{display:none}
+.save-state .dot{width:9px;height:9px;border-radius:50%;background:#2E8B57;margin-top:6px;flex:0 0 auto}
+.save-state.sending{border-color:#E2D5BD;background:#FDF8EE;color:#7A5A24}
+.save-state.sending .dot{background:#C99A2E}
+.save-state.dup,.save-state.local{border-color:#E2D5BD;background:#FDF8EE;color:#7A5A24}
+.save-state.dup .dot,.save-state.local .dot{background:#C99A2E}
+.save-state.fail{border-color:#F0C9C4;background:#FDF1EF;color:#8A2B1F}
+.save-state.fail .dot{background:#C0453A}
+.save-state button{margin-left:auto}
+
 /* ============================================================ toast */
 .toast{
   position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));
@@ -737,7 +754,13 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M5 12.6 9.6 17 19 7.4" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
         <h2 id="resH">응답이 정리되었어요</h2>
-        <p>소중한 의견 감사합니다. 아래 요약을 <b>응답 내용 복사하기</b>로 복사해 카톡·메일로 보내 주세요.</p>
+        <p>응답은 <b>구글시트에 자동으로 저장</b>됩니다. 아래 요약은 필요하면 복사해 카톡·메일로도 보내 주세요.</p>
+      </div>
+
+      <div class="save-state" id="saveState" hidden role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="saveStateText">구글시트에 저장하는 중…</span>
+        <button type="button" class="btn ghost tiny" id="saveRetry" hidden>다시 저장</button>
       </div>
 
       <div class="sumcard" id="summaryCard">
@@ -781,6 +804,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="survey-store.js"></script>
 <script>
 (function(){
   'use strict';
@@ -1218,6 +1242,47 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
     };
   }
 
+  /* ---------- 구글시트 자동 저장 (있을지도_참여DB · 시민설문 탭) ---------- */
+  /* 시트 answer — 문항: 답 전체. 시각은 시트의 ts 열에 따로 남으므로 글에는 넣지 않는다
+     (같은 응답을 다시 완료했을 때 중복으로 세지 않도록 내용만 비교하기 위해서). */
+  function sheetAnswer(){
+    return buildSummaryText(collect(), '').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  function sheetPayload(){
+    var a = collect();
+    return {
+      question_id: '기관설문',
+      respondent_id: (window.ISS_SHEET ? window.ISS_SHEET.respondentId() : ''),
+      answer: sheetAnswer(),
+      comment: a.comment || ''
+    };
+  }
+
+  function paintSave(res){
+    var box = $('#saveState'), txt = $('#saveStateText'), btn = $('#saveRetry');
+    if(!box) return;
+    box.hidden = false;
+    box.className = 'save-state ' + (window.ISS_SHEET ? window.ISS_SHEET.cssClass(res) : 'fail');
+    if(txt){
+      txt.textContent = window.ISS_SHEET ? window.ISS_SHEET.text(res)
+        : '저장 모듈을 불러오지 못했어요. 아래 ‘응답 내용 복사하기’·‘JSON 저장’을 써 주세요.';
+    }
+    if(btn) btn.hidden = !(res && res.mode === 'fail');
+    box.title = (res && res.error) ? ('시트 응답: ' + res.error) : '';
+  }
+
+  function saveToSheet(){
+    var box = $('#saveState'), txt = $('#saveStateText'), btn = $('#saveRetry');
+    if(!window.ISS_SHEET){ paintSave(null); return; }
+    if(box){ box.hidden = false; box.className = 'save-state sending'; }
+    if(txt) txt.textContent = '구글시트에 저장하는 중…';
+    if(btn) btn.hidden = true;
+    window.ISS_SHEET.submit(sheetPayload()).then(paintSave, function(e){
+      paintSave({ ok: false, mode: 'fail', error: String(e) });
+    });
+  }
+
   function downloadJSON(){
     try{
       var payload = buildPayload();
@@ -1252,7 +1317,8 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
     scrollToEl($('.res-head'), 56);
     var h = $('#resH');
     if(h){ h.setAttribute('tabindex','-1'); try{ h.focus({ preventScroll:true }); }catch(e){} }
-    toast('응답을 정리했어요. 복사해서 보내 주세요.');
+    saveToSheet();
+    toast('응답을 구글시트로 보냅니다. 필요하면 아래 ‘응답 내용 복사하기’를 써 주세요.');
     try{ window.scrollTo({ top: 0, behavior: 'smooth' }); }catch(e){ window.scrollTo(0, 0); }
   }
 
@@ -1330,6 +1396,8 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
       copyText(buildSummaryText(a, localPretty(new Date())), '응답 내용을 복사했어요. 카톡에 붙여넣어 주세요.');
     });
     $('#saveJson').addEventListener('click', downloadJSON);
+    var retry = $('#saveRetry');
+    if(retry) retry.addEventListener('click', saveToSheet);
     $('#editAgain').addEventListener('click', backToEdit);
     $('#restart').addEventListener('click', restart);
     $('#copyFallbackClose').addEventListener('click', function(){ $('#copyFallback').hidden = true; });
@@ -1353,6 +1421,12 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
       goStep(1, true);
     }
     $$('input,textarea').forEach(function(i){ i.setAttribute('autocapitalize','off'); });
+    // 지난번에 못 보낸 응답이 있으면 조용히 다시 보낸다.
+    if(window.ISS_SHEET){
+      window.ISS_SHEET.loadConfig().then(function(){
+        if(window.ISS_SHEET.status().pending) window.ISS_SHEET.flush();
+      });
+    }
   }
 
   if(document.readyState === 'loading'){

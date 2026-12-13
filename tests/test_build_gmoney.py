@@ -26,6 +26,10 @@ class TestBuild(unittest.TestCase):
         os.makedirs(os.path.join(self.tmp, "data"))
         for name in ("places.json", "stats.json", "dong-geo.json", "ongage.json"):
             shutil.copy(os.path.join(ROOT, "data", name), os.path.join(self.tmp, "data", name))
+        # build.py 가 설문 3종의 시트 연결(survey-store.js)까지 확인한다.
+        shutil.copy(os.path.join(ROOT, "survey-store.js"), self.tmp)
+        for name in ("survey.html", "citizen-survey.html", "org-survey.html"):
+            shutil.copy(os.path.join(ROOT, name), self.tmp)
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
