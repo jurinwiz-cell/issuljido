@@ -1180,6 +1180,8 @@ async def run_forms(b):
     await pg.wait_for_timeout(800)
     surveys = [x for x in seen if x.get("type") == "survey"]
     ok("폼: 온가게 의견 → survey", len(surveys) == 1, types())
+    ok("폼: 완료 안내문이 실제 저장 결과", "구글시트로 보냈습니다" in await pg.locator("#ogDoneMsg").inner_text(),
+       await pg.locator("#ogDoneMsg").inner_text())
     if surveys:
         pl = surveys[0]["payload"]
         ok("폼: 온가게 의견 question_id=온가게설문", pl.get("question_id") == "온가게설문", pl.get("question_id"))

@@ -2935,7 +2935,10 @@
         wish: $('#ogWish').value.trim(), drawTel: drawTelEl ? drawTelEl.value.trim() : '', when: nowText() };
       lsSet(SKEY, rec);
       STORE.save('survey', surveySheetPayload(rec))
-        .then(function (r) { toast('의견을 남겼습니다. 고맙습니다!' + savedNote(r)); });
+        .then(function (r) {
+          toast('의견을 남겼습니다. 고맙습니다!' + savedNote(r));
+          renderSurvey();   /* 완료 안내문도 실제 저장 결과로 다시 씀(보내기 전 낙관 표시 방지) */
+        });
       renderSurvey();
     });
     $('#ogAgainBtn').addEventListener('click', function () {
