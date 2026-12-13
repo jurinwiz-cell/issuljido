@@ -671,7 +671,7 @@ async def run_desktop(b):
     await pg.wait_for_timeout(350)
     ok("이야기 보내기 탭 열림", await pg.locator("#ogStoryFormWrap").is_visible()
        and await pg.locator("#ogStoryGuide").is_hidden())
-    ok("이야기 폼 연락처 = 선착순 안내용", "기프티콘 선착순" in await pg.locator("#ogStoryTel").locator("xpath=preceding-sibling::label[1]").inner_text())
+    ok("이야기 폼 전화번호 = 기프티콘 받을 번호", "기프티콘 받으실 전화번호" in await pg.locator("#ogStoryTel").locator("xpath=preceding-sibling::label[1]").inner_text())
     await pg.click("#exTabCards")
     await pg.wait_for_timeout(250)
     ok("예시 이야기 탭 복귀", await pg.locator("#ogStoryGuide").is_visible())

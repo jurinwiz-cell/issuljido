@@ -308,7 +308,10 @@ class TestFrontendLogin(unittest.TestCase):
         for frag in ("id=\"loginCard\"", "id=\"btnGoogle\"", "id=\"btnKakao\"", "id=\"loginOut\"",
                      "id=\"loginIn\"", "id=\"authBadge\"", "id=\"custSync\"", "id=\"btnSyncNow\"",
                      "id=\"btnLogout\"", "id=\"hdLogin\"", "Google로 로그인", "카카오로 로그인",
-                     "다른 기기에서도 관심 동네·찜·단골 패스 기록이 이어집니다"):
+                     "로그인은 선택 — 기기 간 이어보기용",
+                     "로그인하지 않아도 설문·의견·이야기·찜이 그대로 저장됩니다",
+                     "로그인 없이도 모든 참여와 기록이 가능합니다",
+                     "로그인(선택) — 기기 간 기록 이어보기"):
             self.assertIn(frag, self.body, frag)
 
     def test_logged_in_badge_and_states(self):

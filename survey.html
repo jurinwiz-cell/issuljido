@@ -156,6 +156,7 @@ a:hover{text-decoration:underline;text-underline-offset:3px}
 .intro-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 .intro-list li{display:flex;gap:7px;font-size:12.5px;font-weight:600;color:var(--ink-2);line-height:1.5}
 .intro-list li::before{content:"";flex:none;width:5px;height:5px;border-radius:50%;background:var(--brand);margin-top:7px}
+.intro-anon{margin:9px 0 0;font-size:12.5px;font-weight:700;color:var(--ok,#2F6B4F);background:var(--ok-bg,#EFF7F1);border:1px solid var(--ok-line,#CFE6D7);border-radius:8px;padding:6px 9px;line-height:1.45}
 @media (min-width:560px){.intro-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px}}
 
 /* ============================================================ cards / questions */
@@ -524,7 +525,7 @@ select{
         <li>모르는 문항은 비워두셔도 괜찮아요. 나중에 함께 정할 수 있어요.</li>
         <li>작성 중인 내용은 이 기기 브라우저에만 잠깐 저장돼요.</li>
         <li>5~6주 실증이라 혜택은 부담 없는 선에서 정해요.</li>
-        <li><b>설문 참여자 중 선착순 20명에게 기프티콘</b>을 드려요. 선착순 안내를 원하시면 연락처를 선택으로 남겨 주세요.</li>
+        <li><b>설문 참여자 중 선착순 20명에게 기프티콘</b>을 드려요. 기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요.</li>
       </ul>
     </div>
   </aside>
@@ -540,7 +541,8 @@ select{
           <li>소개글·사진 정리 지원</li>
           <li>이웃 가게 교차 추천</li>
         </ul>
-        <div class="gift-note"><span class="gn-badge">🎁 선착순 20명</span><p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 선착순 20명에게 기프티콘을 드립니다.</b> 선착순 안내를 위해 확인 연락처를 남겨 주세요. 연락처를 적지 않아도 참여할 수 있습니다.</p></div>
+        <p class="intro-anon">🔓 로그인 없이 참여할 수 있어요. 응답은 익명으로 저장됩니다.</p>
+        <div class="gift-note"><span class="gn-badge">🎁 선착순 20명</span><p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 선착순 20명에게 기프티콘을 드립니다.</b> <b>기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요.</b> 남기지 않아도 참여·응답은 그대로 저장됩니다.</p></div>
       </div>
     </div>
 
@@ -628,11 +630,11 @@ select{
             </label>
             <p class="hint">손님이 전화로 문의할 때 쓰는 가게 번호예요. 비워두셔도 됩니다.</p>
 
-            <label class="field">
-              <span class="lbl">기프티콘 선착순 연락처 <span class="opt-tag">선택</span></span>
-              <input type="text" id="drawTel" name="drawTel" placeholder="휴대전화 또는 이메일 (공개되지 않음)" maxlength="60" autocomplete="off">
+            <label class="field" id="drawTelWrap">
+              <span class="lbl">기프티콘 받으실 전화번호 <span class="opt-tag">추첨 안내용 · 공개되지 않음</span></span>
+              <input type="tel" id="drawTel" name="drawTel" placeholder="010-0000-0000" maxlength="20" inputmode="tel" autocomplete="tel" enterkeyhint="done">
             </label>
-            <p class="hint">참여자 중 <b>선착순 20명에게 기프티콘</b>을 드립니다. 안내를 받고 싶으시면 연락처를 남겨 주세요. 적지 않아도 설문은 그대로 반영됩니다.</p>
+            <p class="hint">참여자 중 <b>선착순 20명에게 기프티콘</b>을 드립니다. <b>기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요.</b> 남기지 않아도 참여·응답은 그대로 저장됩니다.</p>
           </div>
 
           <!-- Q2 -->
@@ -1397,8 +1399,29 @@ select{
     }
   }
 
+  /* 기프티콘 받으실 전화번호 — 비어 있으면 통과(미신청), 적었으면 숫자 9~11자리만(하이픈 허용). */
+  function telBad(sel){
+    var el = $(sel); if(!el) return false;
+    var s = String(el.value||'').trim();
+    if(!s) return false;
+    if(!/^[0-9()+\-\s]+$/.test(s)) return true;
+    var d = s.replace(/[^0-9]/g,'');
+    return d.length < 9 || d.length > 11;
+  }
+  function telFocus(sel, off){
+    var el = $(sel); if(!el) return;
+    scrollToEl(el, off || 90);
+    try{ el.focus({ preventScroll:true }); }catch(e){}
+  }
+
   /* ---------- 완료 / 수정 / 초기화 / 예시 ---------- */
   function showResult(){
+    if(telBad('#drawTel')){
+      goStep(1);
+      toast('전화번호를 다시 확인해 주세요. (예: 010-0000-0000)');
+      telFocus('#drawTel');
+      return;
+    }
     goStep(3);
     $('#survey').hidden = true;
     var res = $('#result');

@@ -249,13 +249,13 @@
       var lab = document.getElementById('hdLoginLbl');
       if (lab) lab.textContent = on ? (AUTH.provider === 'kakao' ? '카카오' : 'Google') : '로그인';
       var hd = document.getElementById('hdLogin');
-      if (hd) hd.setAttribute('aria-label', on ? '내 계정: ' + (AUTH.name || AUTH.customer_id) : '로그인');
+      if (hd) hd.setAttribute('aria-label', on ? '내 계정: ' + (AUTH.name || AUTH.customer_id) : '로그인(선택) — 기기 간 기록 이어보기');
       var eb = document.getElementById('loginEyebrow');
-      if (eb) eb.textContent = on ? '🔐 계정에 연결됨 · 다른 기기에서도 이어집니다' : '🔐 로그인하면 기록이 이어집니다';
+      if (eb) eb.textContent = on ? '🔐 계정에 연결됨 · 다른 기기에서도 이어집니다' : '🔐 로그인은 선택 — 기기 간 이어보기용';
       var sb = document.getElementById('loginSub');
       if (sb) sb.textContent = on
-        ? '이 기기에서 바꾼 내용이 「있을지도_참여DB」 고객정보 시트에 저장되고, 다른 기기에서 로그인하면 그대로 받아 옵니다.'
-        : '로그인하면 다른 기기에서도 관심 동네·찜·단골 패스 기록이 이어집니다. 로그인하지 않아도 이 브라우저에는 그대로 저장됩니다.';
+        ? '로그인 없이도 모든 참여와 기록이 가능합니다. 지금은 이 기기의 기록이 계정에 연결되어 「있을지도_참여DB」 고객정보 시트에 저장되고, 다른 기기에서 로그인하면 그대로 받아 옵니다.'
+        : '로그인하지 않아도 설문·의견·이야기·찜이 그대로 저장됩니다. 로그인하면 다른 기기에서도 관심 동네·찜·단골 패스가 이어집니다.';
       var cn = document.getElementById('custSyncNote');
       if (cn) cn.textContent = CSYNC.message || '바뀔 때마다 자동으로 시트에 저장합니다. 다른 기기에서 로그인하면 이 기록을 그대로 받아 옵니다.';
     }
@@ -2749,6 +2749,30 @@
     toastTimer = setTimeout(function () { $('#toast').classList.remove('on'); }, 3200);
   }
 
+  /* 기프티콘 받으실 전화번호 — 비어 있으면 통과(기프티콘 미신청),
+     적었으면 숫자 9~11자리(하이픈·공백·팔호 허용)만 통과시킨다. 저장 규격(drawTel/tel)은 그대로. */
+  function telOk(v) {
+    var s = String(v || '').trim();
+    if (!s) return true;
+    if (!/^[0-9()+\-\s]+$/.test(s)) return false;
+    var d = s.replace(/[^0-9]/g, '');
+    return d.length >= 9 && d.length <= 11;
+  }
+  function telFieldCheck(sel) {
+    var el = $(sel);
+    if (!el) return true;
+    var ok = telOk(el.value);
+    var f = el.closest ? el.closest('.field') : null;
+    if (f) f.classList.toggle('invalid', !ok);
+    return ok;
+  }
+  function telFieldClear(sel) {
+    var el = $(sel);
+    if (!el) return;
+    var f = el.closest ? el.closest('.field') : null;
+    if (f) f.classList.remove('invalid');
+  }
+
   function apply(patch) {
     Object.keys(patch).forEach(function (k) { STATE[k] = patch[k]; });
     syncMineBtns();
@@ -3296,6 +3320,7 @@
       $('#ogStoryAgreeWrap').classList.toggle('invalid', !$('#ogStoryAgree').checked);
       if (!name) { toast('가게 이름을 적어 주세요.'); try { $('#ogStoryPlace').focus(); } catch (e2) {} return; }
       if (!ok) { toast('이 일을 시작한 계기를 다섯 글자 이상 적어 주세요.'); return; }
+      if (!telFieldCheck('#ogStoryTel')) { toast('전화번호를 다시 확인해 주세요. (예: 010-0000-0000)'); try { $('#ogStoryTel').focus(); } catch (e3) {} return; }
       if (!$('#ogStoryAgree').checked) { toast('이야기를 싣는 데 동의해 주세요.'); return; }
       var when = nowText();
       var rec = { id: 't' + Date.now().toString(36), name: name, kind: '가게 이야기',
@@ -3306,6 +3331,7 @@
       storyForm.reset();
       $('#fOgStoryStart').classList.remove('invalid');
       $('#ogStoryAgreeWrap').classList.remove('invalid');
+      telFieldClear('#ogStoryTel');
       renderStories(); renderNews(); renderMyIfOpen();
     });
 
@@ -3323,6 +3349,7 @@
       $('#askStoryAgreeWrap').classList.toggle('invalid', !$('#askStoryAgree').checked);
       if (!name) { toast('가게 이름을 적어 주세요.'); try { $('#askStoryPlace').focus(); } catch (e2) {} return; }
       if (!ok) { toast('이 일을 시작한 계기를 다섯 글자 이상 적어 주세요.'); return; }
+      if (!telFieldCheck('#askStoryTel')) { toast('전화번호를 다시 확인해 주세요. (예: 010-0000-0000)'); try { $('#askStoryTel').focus(); } catch (e3) {} return; }
       if (!$('#askStoryAgree').checked) { toast('이야기를 싣는 데 동의해 주세요.'); return; }
       var when = nowText();
       var rec = { id: 't' + Date.now().toString(36), name: name, kind: '가게 이야기',
@@ -3333,6 +3360,7 @@
       askStoryForm.reset();
       $('#fAskStoryStart').classList.remove('invalid');
       $('#askStoryAgreeWrap').classList.remove('invalid');
+      telFieldClear('#askStoryTel');
       renderStories(); renderNews(); renderMyIfOpen();
     });
 
@@ -3436,6 +3464,7 @@
       var err = $('#ogErr');
       if (!good.length) { err.textContent = '1번 문항에서 쓸모 있었던 것을 하나 이상 골라 주세요.'; err.hidden = false; err.classList.add('on'); return; }
       if (!pass) { err.textContent = '3번 문항에서 온가게 패스에 대한 생각을 골라 주세요.'; err.hidden = false; err.classList.add('on'); return; }
+      if (!telFieldCheck('#ogDrawTel')) { toast('전화번호를 다시 확인해 주세요. (예: 010-0000-0000)'); try { $('#ogDrawTel').focus(); } catch (e4) {} return; }
       err.hidden = true; err.classList.remove('on');
       var drawTelEl = $('#ogDrawTel');
       var rec = { good: good, want: want, pass: pass, passWant: passWant,
@@ -3452,6 +3481,7 @@
       lsSet(SKEY, null);
       try { localStorage.removeItem(SKEY); } catch (e) {}
       var dt = $('#ogDrawTel'); if (dt) dt.value = '';
+      telFieldClear('#ogDrawTel');
       $('#ogDone').hidden = true;
       $('#ogSurvey').hidden = false;
       renderSurvey();

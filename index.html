@@ -1700,7 +1700,7 @@ window.__KAKAO_READY__ = false;
       </div>
     </div>
     <div class="hd-right">
-      <button class="icon-btn" id="hdLogin" type="button" title="구글·카카오 로그인으로 기록 이어가기" aria-label="로그인">
+      <button class="icon-btn" id="hdLogin" type="button" title="로그인(선택) — 기기 간 기록 이어보기" aria-label="로그인(선택) — 기기 간 기록 이어보기">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 8.2a4 4 0 1 0-4.6 5.2L8 19h2l1.6-3.3c.4.1.9.1 1.4.1a4 4 0 0 0 2-7.6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
         <span class="lbl" id="hdLoginLbl">로그인</span>
       </button>
@@ -2018,7 +2018,7 @@ window.__KAKAO_READY__ = false;
 
     <div class="card gift-banner" id="ogDrawBanner">
       <span class="gn-badge">🎁 선착순 20명</span>
-      <p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 선착순 20명에게 기프티콘을 드립니다.</b> 선착순 안내를 위해 확인 연락처를 남겨 주세요. 연락처를 적지 않아도 참여할 수 있습니다.</p>
+      <p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 선착순 20명에게 기프티콘을 드립니다.</b> <b>기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요.</b> 남기지 않아도 참여·응답은 그대로 저장됩니다.</p>
     </div>
 
       <div class="og-grid">
@@ -2157,9 +2157,10 @@ window.__KAKAO_READY__ = false;
                 <input id="ogStoryWord" type="text" maxlength="80" placeholder="예: 퇴근길에 들러 주세요. 오늘 만든 반찬이 가장 맛있습니다." autocomplete="off">
               </div>
               <div class="field">
-                <label for="ogStoryTel">확인 연락처 <span class="muted" style="font-weight:600">(기프티콘 선착순 안내용 · 공개되지 않음)</span></label>
-                <input id="ogStoryTel" type="text" maxlength="60" placeholder="전화번호 또는 이메일 (선택 · 선착순 기프티콘을 원하시면 남겨 주세요)">
-                <p class="mini-hint">선착순 기프티콘을 원하시는 분만 남겨 주세요. 적지 않아도 이야기는 그대로 접수됩니다.</p>
+                <label for="ogStoryTel">기프티콘 받으실 전화번호 <span class="muted" style="font-weight:600">(추첨 안내용 · 공개되지 않음)</span></label>
+                <input id="ogStoryTel" type="tel" maxlength="20" data-tel="1" placeholder="010-0000-0000" inputmode="tel" autocomplete="tel">
+                <span class="err">전화번호를 다시 확인해 주세요. (예: 010-0000-0000)</span>
+                <p class="mini-hint">기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요. 남기지 않아도 참여·응답은 그대로 저장됩니다.</p>
               </div>
               <label class="agree" id="ogStoryAgreeWrap">
                 <input type="checkbox" id="ogStoryAgree">
@@ -2222,7 +2223,7 @@ window.__KAKAO_READY__ = false;
       <div>
         <span class="ask-kicker">💬 의견·설문</span>
         <h2>온가게를 함께 만들어 주세요</h2>
-        <p>세 문항이면 충분합니다. 연락처는 <b>선착순 기프티콘을 원하실 때만</b> 선택으로 받고, 그 밖에는 묻지 않습니다. 모인 의견은 더 쓰기 좋게 고치는 데 씁니다.</p>
+        <p>세 문항이면 충분합니다. <b>로그인 없이 참여할 수 있어요. 응답은 익명으로 저장됩니다.</b> 기프티콘을 받으실 때만 전화번호를 꼭 남겨 주시고, 그 밖에는 묻지 않습니다. 모인 의견은 더 쓰기 좋게 고치는 데 씁니다.</p>
       </div>
       <div class="ask-side">
         <span class="ask-chip" id="askSurveyChip">📝 의견 전</span>
@@ -2234,13 +2235,14 @@ window.__KAKAO_READY__ = false;
         <div class="og-card-h">
           <h3>온가게, 어떠셨나요? <span class="sub">(1분)</span></h3>
         </div>
+        <p class="mini-hint" id="ogAnonNote">🔓 로그인 없이 참여할 수 있어요. 응답은 익명으로 저장됩니다.</p>
         <details class="disc disc--guide" id="ogSurveyDisc" data-kind="guide">
           <summary><span class="dk">📋 이용·제보 안내</span><span class="dt">설문은 이렇게 쓰입니다</span><span class="chev" aria-hidden="true">▾</span></summary>
           <div class="disc-body"><p>온가게는 광명 시민이 함께 만들어 가는 실험입니다. 알려 주신 내용은 더 쓰기 좋게 고치는 데 씁니다. 세 문항 가운데 1번과 3번은 꼭 골라 주세요.</p></div>
         </details>
         <div class="gift-note" id="ogDrawNote">
           <span class="gn-badge">🎁 선착순 20명</span>
-          <p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 선착순 20명에게 기프티콘을 드립니다.</b> 선착순 안내를 위해 확인 연락처를 남겨 주세요. 적지 않아도 의견은 그대로 반영됩니다.</p>
+          <p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 선착순 20명에게 기프티콘을 드립니다.</b> <b>기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요.</b> 남기지 않아도 의견은 그대로 반영됩니다.</p>
         </div>
         <form id="ogSurvey" novalidate>
           <div class="og-q">
@@ -2267,8 +2269,12 @@ window.__KAKAO_READY__ = false;
           </div>
           <div class="og-q">
             <p class="q">5. 기프티콘 선착순 신청 <small>(선택)</small></p>
-            <p class="mini-hint">참여자 중 <b>선착순 20명에게 기프티콘</b>을 드립니다. 신청을 원하시면 선착순 안내를 받을 연락처를 남겨 주세요. 적지 않아도 설문은 그대로 반영됩니다.</p>
-            <input id="ogDrawTel" type="text" maxlength="60" placeholder="휴대전화 또는 이메일 (공개되지 않음)" aria-label="기프티콘 선착순 연락처(선택)" autocomplete="off">
+            <p class="mini-hint">참여자 중 <b>선착순 20명에게 기프티콘</b>을 드립니다. <b>기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요.</b> 남기지 않아도 참여·응답은 그대로 저장됩니다.</p>
+            <div class="field" style="margin:8px 0 0">
+              <label for="ogDrawTel">기프티콘 받으실 전화번호 <span class="muted" style="font-weight:600">(추첨 안내용 · 공개되지 않음)</span></label>
+              <input id="ogDrawTel" type="tel" maxlength="20" data-tel="1" placeholder="010-0000-0000" inputmode="tel" autocomplete="tel">
+              <span class="err">전화번호를 다시 확인해 주세요. (예: 010-0000-0000)</span>
+            </div>
           </div>
           <p class="err" id="ogErr" hidden></p>
           <button class="btn btn-primary submit" type="submit">의견 보내기</button>
@@ -2308,10 +2314,11 @@ window.__KAKAO_READY__ = false;
             <label for="askStoryWord">주민에게 전하는 한마디 <span class="muted">(선택)</span></label>
             <input id="askStoryWord" type="text" maxlength="80" placeholder="예: 퇴근길에 들러 주세요. 오늘 만든 반찬이 가장 맛있습니다." autocomplete="off">
           </div>
-          <div class="field">
-            <label for="askStoryTel">확인 연락처 <span class="muted" style="font-weight:600">(기프티콘 선착순 안내용 · 공개되지 않음)</span></label>
-            <input id="askStoryTel" type="text" maxlength="60" placeholder="전화번호 또는 이메일 (선택 · 선착순 기프티콘을 원하시면 남겨 주세요)">
-            <p class="mini-hint">선착순 기프티콘을 원하시는 분만 남겨 주세요. 적지 않아도 이야기는 그대로 접수됩니다.</p>
+          <div class="field" id="fAskStoryTel">
+            <label for="askStoryTel">기프티콘 받으실 전화번호 <span class="muted" style="font-weight:600">(추첨 안내용 · 공개되지 않음)</span></label>
+            <input id="askStoryTel" type="tel" maxlength="20" data-tel="1" placeholder="010-0000-0000" inputmode="tel" autocomplete="tel">
+            <span class="err">전화번호를 다시 확인해 주세요. (예: 010-0000-0000)</span>
+            <p class="mini-hint">기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요. 남기지 않아도 참여·응답은 그대로 저장됩니다.</p>
           </div>
           <label class="agree" id="askStoryAgreeWrap">
             <input type="checkbox" id="askStoryAgree">
@@ -2425,9 +2432,9 @@ window.__KAKAO_READY__ = false;
     <div class="card login-card" id="loginCard">
       <div class="login-head">
         <div>
-          <span class="my-eyebrow" id="loginEyebrow">🔐 로그인하면 기록이 이어집니다</span>
+          <span class="my-eyebrow" id="loginEyebrow">🔐 로그인은 선택 — 기기 간 이어보기용</span>
           <h2 class="login-t">관심 동네 · 찜 · 단골 패스, 기기를 바꿔도 그대로</h2>
-          <p class="login-sub" id="loginSub">로그인하면 다른 기기에서도 관심 동네·찜·단골 패스 기록이 이어집니다.</p>
+          <p class="login-sub" id="loginSub">로그인하지 않아도 설문·의견·이야기·찜이 그대로 저장됩니다. 로그인하면 다른 기기에서도 관심 동네·찜·단골 패스가 이어집니다.</p>
         </div>
       </div>
       <div class="login-out" id="loginOut">
@@ -2444,7 +2451,7 @@ window.__KAKAO_READY__ = false;
         </div>
         <p class="login-note" id="loginGoogleNote" hidden></p>
         <p class="login-note" id="loginKakaoNote" hidden></p>
-        <p class="login-priv">로그인은 <b>계정 식별자(고객 id)</b>와 이 지도에서 고른 <b>관심 동네·분야·찜·패스·최근 본 가게</b>만 「있을지도_참여DB」의 <b>고객정보</b> 시트에 저장합니다. 이름·이메일은 누구 기록인지 표시하는 데만 씁니다.</p>
+        <p class="login-priv">로그인 없이도 모든 참여와 기록이 가능합니다. 로그인하면 <b>계정 식별자(고객 id)</b>와 이 지도에서 고른 <b>관심 동네·분야·찜·패스·최근 본 가게</b>만 「있을지도_참여DB」의 <b>고객정보</b> 시트에 저장합니다. 이름·이메일은 누구 기록인지 표시하는 데만 씁니다.</p>
       </div>
       <div class="login-in" id="loginIn" hidden>
         <div class="login-who">
@@ -2641,14 +2648,14 @@ window.__KAKAO_READY__ = false;
     <div class="mbody">
       <div class="gift-note" id="giftNoteModal">
         <span class="gn-badge">🎁 선착순 20명</span>
-        <p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 선착순 20명에게 기프티콘을 드립니다.</b> 선착순 안내를 위해 확인 연락처를 남겨 주세요. 연락처를 적지 않아도 참여할 수 있습니다.</p>
+        <p><b>온가게 이야기 모집에 참여한 기업(사장님·담당자) 및 시민 설문 참여자 중 선착순 20명에게 기프티콘을 드립니다.</b> <b>기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요.</b> 남기지 않아도 참여·응답은 그대로 저장됩니다. <b>로그인 없이 참여할 수 있어요. 응답은 익명으로 저장됩니다.</b></p>
       </div>
       <div class="gift-ways">
         <div class="gift-way"><span class="gw-ic">📖</span><div><b>가게 이야기 남기기</b><span>사장님·담당자가 세 문항(시작한 계기·이루고 싶은 가치·전하는 한마디)을 남깁니다.</span></div></div>
         <div class="gift-way"><span class="gw-ic">📝</span><div><b>시민 의견 남기기</b><span>온가게를 써 본 느낌과 바라는 점을 세 문항으로 들려주세요.</span></div></div>
         <div class="gift-way"><span class="gw-ic">🏪</span><div><b>상점주 설문</b><span>가게 이야기와 참여 의향을 3분 안에 남길 수 있습니다.</span></div></div>
       </div>
-      <p class="mini-hint">기프티콘은 <b>한 사람 한 번</b>, 선착순으로 드립니다. 안내는 남겨 주신 연락처로만 드리고, 연락처는 지도에 공개되지 않습니다.</p>
+      <p class="mini-hint">기프티콘은 <b>한 사람 한 번</b>, 선착순으로 드립니다. 안내는 남겨 주신 전화번호로만 드리고, 번호는 지도에 공개되지 않습니다.</p>
       <div class="gift-acts">
         <button class="btn btn-primary btn-sm" id="giftGoAsk" type="button">📝 의견·설문 참여하기</button>
         <button class="btn btn-ghost btn-sm" id="giftGoStory" type="button">📖 가게 이야기 남기기</button>
@@ -2998,13 +3005,13 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       var lab = document.getElementById('hdLoginLbl');
       if (lab) lab.textContent = on ? (AUTH.provider === 'kakao' ? '카카오' : 'Google') : '로그인';
       var hd = document.getElementById('hdLogin');
-      if (hd) hd.setAttribute('aria-label', on ? '내 계정: ' + (AUTH.name || AUTH.customer_id) : '로그인');
+      if (hd) hd.setAttribute('aria-label', on ? '내 계정: ' + (AUTH.name || AUTH.customer_id) : '로그인(선택) — 기기 간 기록 이어보기');
       var eb = document.getElementById('loginEyebrow');
-      if (eb) eb.textContent = on ? '🔐 계정에 연결됨 · 다른 기기에서도 이어집니다' : '🔐 로그인하면 기록이 이어집니다';
+      if (eb) eb.textContent = on ? '🔐 계정에 연결됨 · 다른 기기에서도 이어집니다' : '🔐 로그인은 선택 — 기기 간 이어보기용';
       var sb = document.getElementById('loginSub');
       if (sb) sb.textContent = on
-        ? '이 기기에서 바꾼 내용이 「있을지도_참여DB」 고객정보 시트에 저장되고, 다른 기기에서 로그인하면 그대로 받아 옵니다.'
-        : '로그인하면 다른 기기에서도 관심 동네·찜·단골 패스 기록이 이어집니다. 로그인하지 않아도 이 브라우저에는 그대로 저장됩니다.';
+        ? '로그인 없이도 모든 참여와 기록이 가능합니다. 지금은 이 기기의 기록이 계정에 연결되어 「있을지도_참여DB」 고객정보 시트에 저장되고, 다른 기기에서 로그인하면 그대로 받아 옵니다.'
+        : '로그인하지 않아도 설문·의견·이야기·찜이 그대로 저장됩니다. 로그인하면 다른 기기에서도 관심 동네·찜·단골 패스가 이어집니다.';
       var cn = document.getElementById('custSyncNote');
       if (cn) cn.textContent = CSYNC.message || '바뀔 때마다 자동으로 시트에 저장합니다. 다른 기기에서 로그인하면 이 기록을 그대로 받아 옵니다.';
     }
@@ -5498,6 +5505,30 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     toastTimer = setTimeout(function () { $('#toast').classList.remove('on'); }, 3200);
   }
 
+  /* 기프티콘 받으실 전화번호 — 비어 있으면 통과(기프티콘 미신청),
+     적었으면 숫자 9~11자리(하이픈·공백·팔호 허용)만 통과시킨다. 저장 규격(drawTel/tel)은 그대로. */
+  function telOk(v) {
+    var s = String(v || '').trim();
+    if (!s) return true;
+    if (!/^[0-9()+\-\s]+$/.test(s)) return false;
+    var d = s.replace(/[^0-9]/g, '');
+    return d.length >= 9 && d.length <= 11;
+  }
+  function telFieldCheck(sel) {
+    var el = $(sel);
+    if (!el) return true;
+    var ok = telOk(el.value);
+    var f = el.closest ? el.closest('.field') : null;
+    if (f) f.classList.toggle('invalid', !ok);
+    return ok;
+  }
+  function telFieldClear(sel) {
+    var el = $(sel);
+    if (!el) return;
+    var f = el.closest ? el.closest('.field') : null;
+    if (f) f.classList.remove('invalid');
+  }
+
   function apply(patch) {
     Object.keys(patch).forEach(function (k) { STATE[k] = patch[k]; });
     syncMineBtns();
@@ -6045,6 +6076,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       $('#ogStoryAgreeWrap').classList.toggle('invalid', !$('#ogStoryAgree').checked);
       if (!name) { toast('가게 이름을 적어 주세요.'); try { $('#ogStoryPlace').focus(); } catch (e2) {} return; }
       if (!ok) { toast('이 일을 시작한 계기를 다섯 글자 이상 적어 주세요.'); return; }
+      if (!telFieldCheck('#ogStoryTel')) { toast('전화번호를 다시 확인해 주세요. (예: 010-0000-0000)'); try { $('#ogStoryTel').focus(); } catch (e3) {} return; }
       if (!$('#ogStoryAgree').checked) { toast('이야기를 싣는 데 동의해 주세요.'); return; }
       var when = nowText();
       var rec = { id: 't' + Date.now().toString(36), name: name, kind: '가게 이야기',
@@ -6055,6 +6087,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       storyForm.reset();
       $('#fOgStoryStart').classList.remove('invalid');
       $('#ogStoryAgreeWrap').classList.remove('invalid');
+      telFieldClear('#ogStoryTel');
       renderStories(); renderNews(); renderMyIfOpen();
     });
 
@@ -6072,6 +6105,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       $('#askStoryAgreeWrap').classList.toggle('invalid', !$('#askStoryAgree').checked);
       if (!name) { toast('가게 이름을 적어 주세요.'); try { $('#askStoryPlace').focus(); } catch (e2) {} return; }
       if (!ok) { toast('이 일을 시작한 계기를 다섯 글자 이상 적어 주세요.'); return; }
+      if (!telFieldCheck('#askStoryTel')) { toast('전화번호를 다시 확인해 주세요. (예: 010-0000-0000)'); try { $('#askStoryTel').focus(); } catch (e3) {} return; }
       if (!$('#askStoryAgree').checked) { toast('이야기를 싣는 데 동의해 주세요.'); return; }
       var when = nowText();
       var rec = { id: 't' + Date.now().toString(36), name: name, kind: '가게 이야기',
@@ -6082,6 +6116,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       askStoryForm.reset();
       $('#fAskStoryStart').classList.remove('invalid');
       $('#askStoryAgreeWrap').classList.remove('invalid');
+      telFieldClear('#askStoryTel');
       renderStories(); renderNews(); renderMyIfOpen();
     });
 
@@ -6185,6 +6220,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       var err = $('#ogErr');
       if (!good.length) { err.textContent = '1번 문항에서 쓸모 있었던 것을 하나 이상 골라 주세요.'; err.hidden = false; err.classList.add('on'); return; }
       if (!pass) { err.textContent = '3번 문항에서 온가게 패스에 대한 생각을 골라 주세요.'; err.hidden = false; err.classList.add('on'); return; }
+      if (!telFieldCheck('#ogDrawTel')) { toast('전화번호를 다시 확인해 주세요. (예: 010-0000-0000)'); try { $('#ogDrawTel').focus(); } catch (e4) {} return; }
       err.hidden = true; err.classList.remove('on');
       var drawTelEl = $('#ogDrawTel');
       var rec = { good: good, want: want, pass: pass, passWant: passWant,
@@ -6201,6 +6237,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       lsSet(SKEY, null);
       try { localStorage.removeItem(SKEY); } catch (e) {}
       var dt = $('#ogDrawTel'); if (dt) dt.value = '';
+      telFieldClear('#ogDrawTel');
       $('#ogDone').hidden = true;
       $('#ogSurvey').hidden = false;
       renderSurvey();
