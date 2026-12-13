@@ -485,16 +485,21 @@ input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appea
 /* 광명사랑화폐 가맹점 */
 .badge.gmoney{background:#FFF2E2;color:#A8401B;border:1px solid #F3C89B;letter-spacing:-.02em}
 .union{background:linear-gradient(180deg,#FFF9F0 0,#fff 100%);border-bottom:1px solid #F0E2CF}
-.union-in{padding:20px}
-.union-in h2{margin:8px 0 0;font-size:clamp(18px,2vw,23px);line-height:1.4;letter-spacing:-.03em;color:var(--pastel-ink,#2E221B);max-width:62ch}
-.union-steps{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.union-steps li{background:#fff;border:1px solid #F0E2CF;border-radius:16px;padding:14px 16px}
-.union-steps b{display:flex;align-items:center;gap:8px;font-size:15.5px;color:#8C3B12}
-.union-steps b i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#C2470F;color:#fff;font-style:normal;font-size:13px;flex:none}
-.union-steps p{margin:7px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink-2,#5d4a3a)}
-.union-mark{margin:14px 0 0;font-size:15px;font-weight:800;color:#8C3B12}
-.union-note{margin:6px 0 0;font-size:13px;line-height:1.65;color:var(--ink-2,#5d4a3a)}
-@media (max-width:699px){.union-steps{grid-template-columns:1fr}.union-in{padding:16px 14px}}
+.union-in{padding:16px 20px 14px}
+.union-badge{display:inline-flex;align-items:center;padding:4px 12px;border-radius:99px;background:#C2470F;color:#fff;font-size:12.5px;font-weight:800;letter-spacing:.01em}
+.union-title{margin:8px 0 0;font-size:clamp(22px,2.6vw,30px);line-height:1.25;letter-spacing:-.035em;color:var(--pastel-ink,#2E221B)}
+.union-lead{margin:6px 0 0;font-size:14px;line-height:1.6;color:var(--ink-2,#5d4a3a);max-width:72ch}
+.union-card{margin-top:12px;background:#fff;border:1px solid #F0E2CF;border-radius:18px;padding:16px 18px 14px}
+.union-card h3{margin:0;font-size:17px;letter-spacing:-.02em;color:var(--pastel-ink,#2E221B)}
+.union-intro{margin:6px 0 0;font-size:13.5px;line-height:1.6;color:var(--ink-2,#5d4a3a)}
+.union-steps{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.union-steps li{display:flex;gap:10px;align-items:flex-start}
+.union-steps li>i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#C2470F;color:#fff;font-style:normal;font-size:13.5px;font-weight:800;flex:none;margin-top:1px}
+.union-steps b{font-size:15px;color:var(--pastel-ink,#2E221B)}
+.union-steps p{margin:2px 0 0;font-size:13.5px;line-height:1.55;color:var(--ink-2,#5d4a3a)}
+.union-mark{margin:12px 0 0;font-size:14px;font-weight:700;color:#8C3B12}
+.union-note{margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--ink-2,#5d4a3a)}
+@media (max-width:699px){.union-in{padding:14px}.union-card{padding:14px}.union-title{font-size:22px}}
 body[data-tab="ask"] .union,body[data-tab="my"] .union,body[data-tab="report"] .union{display:none}
 .badge.duty{background:#E3F1EA;color:#0F6B43;border:1px solid #B9DCC8;letter-spacing:-.02em}
 .chip-duty[aria-pressed="true"]{background:#2E7D5B;border-color:#2E7D5B;color:#fff;box-shadow:0 4px 10px rgba(46,125,91,.25)}
@@ -1715,14 +1720,19 @@ window.__KAKAO_READY__ = false;
 
   <section class="union" aria-label="온가게 연대란">
     <div class="wrap union-in">
-      <span class="sb-kicker">🫶 온가게 연대란</span>
-      <h2>광명의 작은 가게들이 혼자가 아니라 서로 곁이 되어 주려고 모이는 연대입니다. 지금 함께할 온가게를 찾고 있습니다.</h2>
-      <ol class="union-steps">
-        <li><b><i>1</i>함께하기</b><p>광명사랑화폐 가맹점과 사회연대경제 기업이라면 누구나 함께할 수 있습니다</p></li>
-        <li><b><i>2</i>온가게 마크</b><p>함께하는 가게 문 앞에 온가게 마크를 달아 드립니다</p></li>
-        <li><b><i>3</i>같이 만드는 혜택</b><p>온가게에 손님이 더 찾아오도록 프로모션을 여러 방면으로 준비하고 있습니다 (온가게 패스 등)</p></li>
-      </ol>
-      <p class="union-mark">마크가 보이면, 이웃과 온기를 나누는 가게입니다.</p>
+      <span class="union-badge">● 온가게</span>
+      <h2 class="union-title">온기를 나누는 가게, 온가게</h2>
+      <p class="union-lead">온가게는 광명의 골목을 지키는 작은 가게들이 서로의 손님을 반기고, 함께 동네를 따뜻하게 만드는 가게입니다.</p>
+      <div class="union-card">
+        <h3>온가게 연대란</h3>
+        <p class="union-intro">광명의 작은 가게들이 혼자가 아니라 서로 곁이 되어 주려고 모이는 연대입니다. 지금 함께할 온가게를 찾고 있습니다.</p>
+        <ol class="union-steps">
+          <li><i>1</i><div><b>함께하기</b><p>광명사랑화폐 가맹점과 사회연대경제 기업이라면 누구나 함께할 수 있습니다</p></div></li>
+          <li><i>2</i><div><b>온가게 마크</b><p>함께하는 가게 문 앞에 온가게 마크를 달아 드립니다</p></div></li>
+          <li><i>3</i><div><b>같이 만드는 혜택</b><p>온가게에 손님이 더 찾아오도록 프로모션을 여러 방면으로 준비하고 있습니다 (온가게 패스 등)</p></div></li>
+        </ol>
+        <p class="union-mark">마크가 보이면, 이웃과 온기를 나누는 가게입니다.</p>
+      </div>
       <p class="union-note">지금은 시험 운영 기간이라 광명사랑화폐를 받는 광명의 가게와 사회연대경제 기업을 공개 자료로 모두 실었습니다. 앞으로는 온가게 연대에 함께하는 가게를 중심으로 꾸립니다.</p>
     </div>
   </section>
