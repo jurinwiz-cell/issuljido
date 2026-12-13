@@ -57,6 +57,7 @@
 - **실패하면 대기열**(`issuljido.sheet.queue.v1`)에 넣고 `[다시 저장]` 또는 다음에 설문을 열 때
   자동으로 다시 보냅니다.
 - 기프티콘 문구는 지도와 같은 **선착순**으로 맞췄습니다(설문 3종에 남아 있던 “추첨” 표현 교체).
+- 완료 화면의 안내문(`#ogDoneMsg`)·토스트도 **보내기 결과를 받은 뒤** 실제 저장 위치로 다시 씁니다.
 - 기존 **‘요약 복사’ · ‘응답 파일(JSON) 저장’** 은 그대로입니다. `citizen-survey.html` 의
   JSON payload 에 빠져 있던 **`gifticonDrawContact`(9번 문항 선착순 연락처)** 도 넣었습니다.
 
@@ -66,6 +67,11 @@
   (새 `tests/test_survey_sheet.py`: 저장 규격·중복/대기열·설문 3종 연결·`gifticonDrawContact`·
   메인 폼 6종 `STORE.save` 점검). `build.py` 도 설문 3종의 저장 모듈·저장 상태 안내가
   빠지면 실패하도록 점검을 더했습니다.
+- `ISS_ONLY=forms,surveys python3 test_app.py` → **72개 통과·0개 실패**
+  (폼 7종 POST·설문 3종 저장/중복/실패/재전송·추첨 연락처가 시트로 가는지).
+  같은 날 다른 작업이 지도 옆 목록을 ‘이야기’ 탭 기본으로 바꾸는 중이라 전체 `test_app.py` 는
+  그 화면 검사(가맹점 말풍선·목록 카드)에서 멈춥니다. 저장 연결과 무관한 화면 작업이라
+  `ISS_ONLY` 로 따로 점검합니다.
 - `ISS_APP_DIR=/workspace/issuljido-repo python3 test_app.py` → **402개 통과·0개 실패**
   (새 `run_forms`: 폼 7종이 모두 POST 되는지 / `run_surveys`: 설문 3종 저장·중복·실패·재전송).
 

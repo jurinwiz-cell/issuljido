@@ -50,7 +50,15 @@
   메인 폼 6종 `STORE.save`) → `python3 -m unittest discover -s tests -p "test_*.py"` **51개 통과**.
   `build.py` 에도 설문 3종·저장 모듈·`saveState` 점검을 넣어, 빠지면 빌드가 실패합니다.
 - Playwright `run_forms`(폼 7종 POST 확인) · `run_surveys`(설문 3종: 저장·중복·실패·재전송,
-  추첨 연락처가 시트로 가는지) 추가 → 로컬 **402개 통과·0개 실패**.
+  선착순 연락처가 시트로 가는지) 추가. `ISS_ONLY=forms,surveys python3 test_app.py` →
+  **72개 통과·0개 실패**. (같은 날 다른 작업이 지도 옆 목록을 ‘이야기’ 탭 기본으로 바꾸는 중이라
+  전체 실행은 그 화면 검사에서 멈춥니다 — 저장 연결과 무관해 `ISS_ONLY` 로 나눠 돌립니다.)
+- 라이브(2026-12-14 01:13) 실검증: 설문 3종 페이지 콘솔·페이지 오류 없음(`ISS_SHEET` 주소 인식
+  확인), `citizen-survey.html` 에서 실제 완료 → 시트 `시민설문` 에 한 줄(`question_id=시민설문`,
+  `answer` 9문항·`· 기프티콘 선착순 연락처: 010-0000-0000`, `respondent_id`, `ts`)
+  → 확인 뒤 **그 시험 행만 지웠습니다**(12-12 시험 행 1건은 그대로).
+  지도(index)의 온가게 의견도 라이브 페이지에서 전송을 가로채 `{type:'survey',
+  payload:{question_id:'온가게설문', answer, respondent_id, comment}}` 규격으로 나가는 것을 확인했습니다.
 - 같은 날 다른 작업으로 바뀐 화면(상단 설문안내가 모달 대신 의견·설문 탭으로 이동,
   의견·설문 탭의 안내판 카드 자리에 사장님 이야기 폼)에 맞춰 낡은 검사 3곳을 고쳤습니다.
 
