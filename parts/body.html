@@ -88,8 +88,11 @@
         <p class="union-mark">마크가 보이면, 이웃과 온기를 나누는 가게입니다.</p>
       </div>
       <p class="union-note">지금은 시험 운영 기간이라 광명사랑화폐를 받는 광명의 가게와 사회연대경제 기업을 공개 자료로 모두 실었습니다. 앞으로는 온가게 연대에 함께하는 가게를 중심으로 꾸립니다.</p>
+      <label class="union-hide"><input type="checkbox" id="unionHide"> 더 이상 보이지 않음</label>
     </div>
   </section>
+
+  <script>try{if(localStorage.getItem('issuljido.unionHidden.v1')==='1'){var u=document.querySelector('.union');if(u)u.hidden=true;}}catch(e){}</script>
 
   <section class="hero" aria-label="서비스 소개">
     <div class="wrap hero-in">
@@ -105,14 +108,11 @@
   </section>
 
   <nav class="tabs" aria-label="화면 전환">
+    <div class="tabs-row">
     <div class="tabs-in" role="tablist">
       <button class="tab is-on" role="tab" id="tab-ongage" aria-controls="panel-map" aria-selected="true" data-tab="ongage">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-5.6 7-11.2A7 7 0 0 0 5 9.8C5 15.4 12 21 12 21Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9.6" r="2.4" fill="currentColor"/></svg>
         온가게 (가치소비) <span class="num" id="tabOgNum">0</span>
-      </button>
-      <button class="tab" role="tab" id="tab-stories" aria-controls="panel-stories" aria-selected="false" data-tab="stories">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4.6h6.2c1 0 1.8.8 1.8 1.8v12c0-1-.8-1.8-1.8-1.8H4V4.6Zm16 0h-6.2c-1 0-1.8.8-1.8 1.8v12c0-1 .8-1.8 1.8-1.8H20V4.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        📖 이야기·소식 <span class="num" id="tabStoryNum">0</span>
       </button>
       <button class="tab" role="tab" id="tab-map" aria-controls="panel-map" aria-selected="false" data-tab="map">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 4 6 2 6-2v14l-6 2-6-2-6 2V6l6-2Zm0 0v14m6-12v14" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
@@ -130,6 +130,10 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.7-3.6 3.5-5.6 7-5.6s6.3 2 7 5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span class="lbl">마이페이지</span>
       </button>
+    </div>
+    <button class="story-sep" type="button" id="storySepBtn" aria-controls="panel-stories" aria-pressed="false">
+      📖 이야기·소식 <span class="num" id="tabStoryNum">0</span>
+    </button>
     </div>
   </nav>
 
@@ -316,7 +320,7 @@
   </section>
 
   <!-- ============================================================ 이야기·소식 -->
-  <section class="wrap panel" id="panel-stories" role="tabpanel" aria-labelledby="tab-stories" tabindex="-1" hidden>
+  <section class="wrap panel" id="panel-stories" role="tabpanel" aria-label="이야기·소식" tabindex="-1" hidden>
     <div class="card stories-intro">
       <div class="si-l">
         <span class="si-kicker">📖 온가게 이야기 · 오늘 소식</span>
@@ -910,6 +914,7 @@
     <div class="links">
       <a href="survey.html" hidden style="display:none">상점주 설문 ↗</a>
       <a href="citizen-survey.html" hidden style="display:none">시민 설문 ↗</a>
+      <button type="button" id="ftUnion">온가게 소개 다시 보기</button>
       <button type="button" id="ftReset">저장된 제보 지우기</button>
     </div>
   </div>

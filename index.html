@@ -114,7 +114,16 @@ svg{display:block}
 
 /* ============================================================ tabs */
 .tabs{position:sticky;top:0;z-index:26;background:rgba(255,249,240,.97);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.tabs-in{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:8px 20px;max-width:var(--wrap);margin:0 auto}
+.tabs-row{display:flex;align-items:center;gap:8px;max-width:var(--wrap);margin:0 auto;padding:0 20px}
+.tabs-in{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:8px 0;flex:1;min-width:0}
+.story-sep{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:99px;border:1.5px solid var(--brand);background:var(--brand-50);font-weight:800;font-size:15.5px;color:var(--brand-700);white-space:nowrap;flex:none;transition:.15s}
+.story-sep:hover{background:var(--brand-100)}
+.story-sep .num{font-size:12.5px;font-weight:800;background:#fff;color:var(--brand-700);padding:2px 8px;border-radius:99px;font-variant-numeric:tabular-nums}
+.story-sep.is-on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(194,71,15,.22)}
+.story-sep.is-on .num{background:rgba(255,255,255,.24);color:#fff}
+.union-hide{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:10px;font-size:13px;font-weight:600;color:var(--ink-2,#5d4a3a);cursor:pointer}
+.union-hide input{width:16px;height:16px;accent-color:var(--brand);cursor:pointer}
+@media (max-width:699px){.tabs-row{padding:0 12px}.story-sep{padding:8px 11px;font-size:14px}}
 .tabs-in::-webkit-scrollbar{display:none}
 .tab{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:15.5px;color:var(--ink-2);white-space:nowrap;transition:.15s;letter-spacing:-.02em;flex:none}
 .tab:hover{background:var(--surface-2);border-color:#E4CFB4;text-decoration:none}
@@ -1777,8 +1786,11 @@ window.__KAKAO_READY__ = false;
         <p class="union-mark">마크가 보이면, 이웃과 온기를 나누는 가게입니다.</p>
       </div>
       <p class="union-note">지금은 시험 운영 기간이라 광명사랑화폐를 받는 광명의 가게와 사회연대경제 기업을 공개 자료로 모두 실었습니다. 앞으로는 온가게 연대에 함께하는 가게를 중심으로 꾸립니다.</p>
+      <label class="union-hide"><input type="checkbox" id="unionHide"> 더 이상 보이지 않음</label>
     </div>
   </section>
+
+  <script>try{if(localStorage.getItem('issuljido.unionHidden.v1')==='1'){var u=document.querySelector('.union');if(u)u.hidden=true;}}catch(e){}</script>
 
   <section class="hero" aria-label="서비스 소개">
     <div class="wrap hero-in">
@@ -1794,14 +1806,11 @@ window.__KAKAO_READY__ = false;
   </section>
 
   <nav class="tabs" aria-label="화면 전환">
+    <div class="tabs-row">
     <div class="tabs-in" role="tablist">
       <button class="tab is-on" role="tab" id="tab-ongage" aria-controls="panel-map" aria-selected="true" data-tab="ongage">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-5.6 7-11.2A7 7 0 0 0 5 9.8C5 15.4 12 21 12 21Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9.6" r="2.4" fill="currentColor"/></svg>
         온가게 (가치소비) <span class="num" id="tabOgNum">0</span>
-      </button>
-      <button class="tab" role="tab" id="tab-stories" aria-controls="panel-stories" aria-selected="false" data-tab="stories">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4.6h6.2c1 0 1.8.8 1.8 1.8v12c0-1-.8-1.8-1.8-1.8H4V4.6Zm16 0h-6.2c-1 0-1.8.8-1.8 1.8v12c0-1 .8-1.8 1.8-1.8H20V4.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        📖 이야기·소식 <span class="num" id="tabStoryNum">0</span>
       </button>
       <button class="tab" role="tab" id="tab-map" aria-controls="panel-map" aria-selected="false" data-tab="map">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 4 6 2 6-2v14l-6 2-6-2-6 2V6l6-2Zm0 0v14m6-12v14" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
@@ -1819,6 +1828,10 @@ window.__KAKAO_READY__ = false;
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.7-3.6 3.5-5.6 7-5.6s6.3 2 7 5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span class="lbl">마이페이지</span>
       </button>
+    </div>
+    <button class="story-sep" type="button" id="storySepBtn" aria-controls="panel-stories" aria-pressed="false">
+      📖 이야기·소식 <span class="num" id="tabStoryNum">0</span>
+    </button>
     </div>
   </nav>
 
@@ -2005,7 +2018,7 @@ window.__KAKAO_READY__ = false;
   </section>
 
   <!-- ============================================================ 이야기·소식 -->
-  <section class="wrap panel" id="panel-stories" role="tabpanel" aria-labelledby="tab-stories" tabindex="-1" hidden>
+  <section class="wrap panel" id="panel-stories" role="tabpanel" aria-label="이야기·소식" tabindex="-1" hidden>
     <div class="card stories-intro">
       <div class="si-l">
         <span class="si-kicker">📖 온가게 이야기 · 오늘 소식</span>
@@ -2599,6 +2612,7 @@ window.__KAKAO_READY__ = false;
     <div class="links">
       <a href="survey.html" hidden style="display:none">상점주 설문 ↗</a>
       <a href="citizen-survey.html" hidden style="display:none">시민 설문 ↗</a>
+      <button type="button" id="ftUnion">온가게 소개 다시 보기</button>
       <button type="button" id="ftReset">저장된 제보 지우기</button>
     </div>
   </div>
@@ -5451,6 +5465,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       t.setAttribute('aria-selected', String(on));
       t.classList.toggle('is-on', on);
     });
+    var sepBtn = $('#storySepBtn');
+    if (sepBtn) { sepBtn.classList.toggle('is-on', name === 'stories'); sepBtn.setAttribute('aria-pressed', String(name === 'stories')); }
     var ogMode = STATE.mode === 'ongage';
     var inMap = name === 'ongage' || name === 'map';
     document.body.dataset.tab = name;
@@ -5781,6 +5797,24 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     });
 
     $$('.tab').forEach(function (t) { t.addEventListener('click', function () { switchTab(t.dataset.tab); }); });
+    var storySepBtn = $('#storySepBtn');
+    if (storySepBtn) storySepBtn.addEventListener('click', function () { switchTab('stories'); });
+    /* 온가게 소개 섹션 '더 이상 보이지 않음' */
+    var unionSec = document.querySelector('.union'), unionHide = $('#unionHide');
+    function unionHidden() { try { return localStorage.getItem('issuljido.unionHidden.v1') === '1'; } catch (e) { return false; } }
+    if (unionSec && unionHidden()) unionSec.hidden = true;
+    if (unionHide) unionHide.addEventListener('change', function () {
+      if (!unionHide.checked) return;
+      try { localStorage.setItem('issuljido.unionHidden.v1', '1'); } catch (e) {}
+      if (unionSec) unionSec.hidden = true;
+      toast('온가게 소개를 숨겼어요. 푸터의 온가게 소개 다시 보기로 되돌릴 수 있어요.');
+    });
+    var ftUnion = $('#ftUnion');
+    if (ftUnion) ftUnion.addEventListener('click', function () {
+      try { localStorage.removeItem('issuljido.unionHidden.v1'); } catch (e) {}
+      if (unionHide) unionHide.checked = false;
+      if (unionSec) { unionSec.hidden = false; unionSec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
     $('#hdReport').addEventListener('click', function () { switchTab('report'); window.scrollTo({ top: 0 }); });
     var hdMy = $('#hdMy');
     if (hdMy) hdMy.addEventListener('click', function () { switchTab('my'); window.scrollTo({ top: 0 }); });

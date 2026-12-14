@@ -2689,6 +2689,8 @@
       t.setAttribute('aria-selected', String(on));
       t.classList.toggle('is-on', on);
     });
+    var sepBtn = $('#storySepBtn');
+    if (sepBtn) { sepBtn.classList.toggle('is-on', name === 'stories'); sepBtn.setAttribute('aria-pressed', String(name === 'stories')); }
     var ogMode = STATE.mode === 'ongage';
     var inMap = name === 'ongage' || name === 'map';
     document.body.dataset.tab = name;
@@ -3019,6 +3021,24 @@
     });
 
     $$('.tab').forEach(function (t) { t.addEventListener('click', function () { switchTab(t.dataset.tab); }); });
+    var storySepBtn = $('#storySepBtn');
+    if (storySepBtn) storySepBtn.addEventListener('click', function () { switchTab('stories'); });
+    /* 온가게 소개 섹션 '더 이상 보이지 않음' */
+    var unionSec = document.querySelector('.union'), unionHide = $('#unionHide');
+    function unionHidden() { try { return localStorage.getItem('issuljido.unionHidden.v1') === '1'; } catch (e) { return false; } }
+    if (unionSec && unionHidden()) unionSec.hidden = true;
+    if (unionHide) unionHide.addEventListener('change', function () {
+      if (!unionHide.checked) return;
+      try { localStorage.setItem('issuljido.unionHidden.v1', '1'); } catch (e) {}
+      if (unionSec) unionSec.hidden = true;
+      toast('온가게 소개를 숨겼어요. 푸터의 온가게 소개 다시 보기로 되돌릴 수 있어요.');
+    });
+    var ftUnion = $('#ftUnion');
+    if (ftUnion) ftUnion.addEventListener('click', function () {
+      try { localStorage.removeItem('issuljido.unionHidden.v1'); } catch (e) {}
+      if (unionHide) unionHide.checked = false;
+      if (unionSec) { unionSec.hidden = false; unionSec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
     $('#hdReport').addEventListener('click', function () { switchTab('report'); window.scrollTo({ top: 0 }); });
     var hdMy = $('#hdMy');
     if (hdMy) hdMy.addEventListener('click', function () { switchTab('my'); window.scrollTo({ top: 0 }); });
