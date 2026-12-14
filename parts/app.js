@@ -830,6 +830,21 @@
     if (!id) { id = 'g' + Math.random().toString(36).slice(2, 10); lsSet('issuljido.uid.v1', id); }
     return id;
   }
+  /* 방문 기록 — 하루에 브라우저당 한 번만 참여DB 마크투표 탭에 mark='방문'으로 남긴다.
+     이름·연락처·위치는 보내지 않고, 익명 id와 기기 구분·유입 도메인만 남긴다. */
+  function logVisit() {
+    try {
+      var d = new Date();
+      var z = function (n) { return n < 10 ? '0' + n : '' + n; };
+      var today = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+      if (lsGet('issuljido.visit.v1', '') === today) return;
+      lsSet('issuljido.visit.v1', today);
+      var ref = '직접';
+      try { if (document.referrer) ref = new URL(document.referrer).hostname || '직접'; } catch (e) {}
+      var device = (window.innerWidth <= 768 || /Mobi|Android|iPhone/i.test(navigator.userAgent || '')) ? '모바일' : '데스크톱';
+      STORE.save('vote', { mark: '방문', voter_id: guestId(), comment: device + ' · ' + ref });
+    } catch (e) {}
+  }
   function syncFav(id, action) {
     var p = findPlace(id);
     STORE.save('favorite', { placeId: id, name: p ? p.name : '', action: action, uid: guestId(), when: nowText() });
@@ -3683,6 +3698,7 @@
     switchTab('ongage');
     syncMineBtns();
     /* 서버(시트·팀 서버) 주소가 설정되어 있으면 대기열부터 다시 보낸다. */
+    logVisit();
     setTimeout(function () { STORE.flush(); }, 400);
     setTimeout(function () {
       STORE.pull('favorite').then(function (rows) {
