@@ -1012,6 +1012,42 @@ body[data-tab="stories"] .story-banner,body[data-tab="stories"] .hero{display:no
   .login-btn{flex:1 1 44%;justify-content:center;padding:0 10px;font-size:13.5px}
   .login-actions{justify-content:space-between}
 }
+
+/* ============================================================ 모바일 최적화 (768px 이하) */
+@media (max-width:768px){
+  html,body{overflow-x:hidden;max-width:100%}
+  img,svg,video{max-width:100%}
+  .wrap{padding:0 12px}
+  /* 상단 탭 줄: 가로 스크롤, 이야기·소식 버튼은 줄지 않게 */
+  .tabs-row{padding:0 10px;gap:6px}
+  .tabs-in{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs-in::-webkit-scrollbar{display:none}
+  .tab{flex:none;white-space:nowrap}
+  .story-sep{flex:none;white-space:nowrap}
+  /* 지도: 화면 너비를 꽉 채우고 높이 절반 안팎으로 온전히 */
+  .map-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .map-col{position:static;order:1;min-width:0;width:100%}
+  .list-col{order:2;min-width:0;width:100%}
+  /* 모바일에서는 지도/목록 전환으로 한쪽이 숨지 않게, 지도 아래 목록 한 열 */
+  .map-layout[data-view="map"] .list-col{display:block}
+  .map-layout[data-view="list"] .map-col{display:block}
+  #viewSeg,#viewSegOg{display:none}
+  .map-card{padding:8px}
+  .kakao-wrap{width:100%;height:52dvh;min-height:320px;max-height:560px}
+  .map-head{flex-wrap:wrap;gap:6px}
+  .legend{gap:3px 8px}
+  /* 주요 섹션 한 열 */
+  .og-grid,.ask-grid,.owner-grid,.my-grid,.rp-layout,.stories-intro,.ask-intro,.og-intro,.rp-intro{grid-template-columns:minmax(0,1fr)}
+  .og-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sign-kinds{grid-template-columns:minmax(0,1fr)}
+  .union-in{padding:14px 12px}
+  .union-card{padding:14px 12px}
+  .sb-r{max-width:none}
+  .toolbar{gap:8px}
+  .chips{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .chip{flex:none;white-space:nowrap}
+  input,select,textarea{max-width:100%}
+}
 </style>
 <!--LEAFLET_CSS-->
 <script>

@@ -1924,6 +1924,19 @@
       }, ms);
     });
   }
+
+  /* 모바일 회전·주소창 높이 변화 등 크기 변경 시 지도 재맞춤 (카카오 모드 포함) */
+  if (!MAP.__mobileResizeBound) {
+    MAP.__mobileResizeBound = true;
+    var mrt = null;
+    var onResize = function () {
+      clearTimeout(mrt);
+      mrt = setTimeout(function () { if (mapContainerVisible()) ensureMapFit(); }, 250);
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+  }
+
   /* 지도 옆 목록: 가게 목록 / 이야기 탭 */
   function storyText(p) { return (p.og && (p.og.story || p.og.desc)) || ''; }
   function renderStoryList() {

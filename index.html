@@ -114,16 +114,7 @@ svg{display:block}
 
 /* ============================================================ tabs */
 .tabs{position:sticky;top:0;z-index:26;background:rgba(255,249,240,.97);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.tabs-row{display:flex;align-items:center;gap:8px;max-width:var(--wrap);margin:0 auto;padding:0 20px}
-.tabs-in{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:8px 0;flex:1;min-width:0}
-.story-sep{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:99px;border:1.5px solid var(--brand);background:var(--brand-50);font-weight:800;font-size:15.5px;color:var(--brand-700);white-space:nowrap;flex:none;transition:.15s}
-.story-sep:hover{background:var(--brand-100)}
-.story-sep .num{font-size:12.5px;font-weight:800;background:#fff;color:var(--brand-700);padding:2px 8px;border-radius:99px;font-variant-numeric:tabular-nums}
-.story-sep.is-on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(194,71,15,.22)}
-.story-sep.is-on .num{background:rgba(255,255,255,.24);color:#fff}
-.union-hide{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:10px;font-size:13px;font-weight:600;color:var(--ink-2,#5d4a3a);cursor:pointer}
-.union-hide input{width:16px;height:16px;accent-color:var(--brand);cursor:pointer}
-@media (max-width:699px){.tabs-row{padding:0 12px}.story-sep{padding:8px 11px;font-size:14px}}
+.tabs-in{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:8px 20px;max-width:var(--wrap);margin:0 auto}
 .tabs-in::-webkit-scrollbar{display:none}
 .tab{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:99px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:15.5px;color:var(--ink-2);white-space:nowrap;transition:.15s;letter-spacing:-.02em;flex:none}
 .tab:hover{background:var(--surface-2);border-color:#E4CFB4;text-decoration:none}
@@ -1012,6 +1003,42 @@ body[data-tab="stories"] .story-banner,body[data-tab="stories"] .hero{display:no
   .login-btn{flex:1 1 44%;justify-content:center;padding:0 10px;font-size:13.5px}
   .login-actions{justify-content:space-between}
 }
+
+/* ============================================================ 모바일 최적화 (768px 이하) */
+@media (max-width:768px){
+  html,body{overflow-x:hidden;max-width:100%}
+  img,svg,video{max-width:100%}
+  .wrap{padding:0 12px}
+  /* 상단 탭 줄: 가로 스크롤, 이야기·소식 버튼은 줄지 않게 */
+  .tabs-row{padding:0 10px;gap:6px}
+  .tabs-in{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tabs-in::-webkit-scrollbar{display:none}
+  .tab{flex:none;white-space:nowrap}
+  .story-sep{flex:none;white-space:nowrap}
+  /* 지도: 화면 너비를 꽉 채우고 높이 절반 안팎으로 온전히 */
+  .map-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .map-col{position:static;order:1;min-width:0;width:100%}
+  .list-col{order:2;min-width:0;width:100%}
+  /* 모바일에서는 지도/목록 전환으로 한쪽이 숨지 않게, 지도 아래 목록 한 열 */
+  .map-layout[data-view="map"] .list-col{display:block}
+  .map-layout[data-view="list"] .map-col{display:block}
+  #viewSeg,#viewSegOg{display:none}
+  .map-card{padding:8px}
+  .kakao-wrap{width:100%;height:52dvh;min-height:320px;max-height:560px}
+  .map-head{flex-wrap:wrap;gap:6px}
+  .legend{gap:3px 8px}
+  /* 주요 섹션 한 열 */
+  .og-grid,.ask-grid,.owner-grid,.my-grid,.rp-layout,.stories-intro,.ask-intro,.og-intro,.rp-intro{grid-template-columns:minmax(0,1fr)}
+  .og-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sign-kinds{grid-template-columns:minmax(0,1fr)}
+  .union-in{padding:14px 12px}
+  .union-card{padding:14px 12px}
+  .sb-r{max-width:none}
+  .toolbar{gap:8px}
+  .chips{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .chip{flex:none;white-space:nowrap}
+  input,select,textarea{max-width:100%}
+}
 </style>
 <style>
 /* required styles */
@@ -1786,11 +1813,8 @@ window.__KAKAO_READY__ = false;
         <p class="union-mark">마크가 보이면, 이웃과 온기를 나누는 가게입니다.</p>
       </div>
       <p class="union-note">지금은 시험 운영 기간이라 광명사랑화폐를 받는 광명의 가게와 사회연대경제 기업을 공개 자료로 모두 실었습니다. 앞으로는 온가게 연대에 함께하는 가게를 중심으로 꾸립니다.</p>
-      <label class="union-hide"><input type="checkbox" id="unionHide"> 더 이상 보이지 않음</label>
     </div>
   </section>
-
-  <script>try{if(localStorage.getItem('issuljido.unionHidden.v1')==='1'){var u=document.querySelector('.union');if(u)u.hidden=true;}}catch(e){}</script>
 
   <section class="hero" aria-label="서비스 소개">
     <div class="wrap hero-in">
@@ -1806,11 +1830,14 @@ window.__KAKAO_READY__ = false;
   </section>
 
   <nav class="tabs" aria-label="화면 전환">
-    <div class="tabs-row">
     <div class="tabs-in" role="tablist">
       <button class="tab is-on" role="tab" id="tab-ongage" aria-controls="panel-map" aria-selected="true" data-tab="ongage">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-5.6 7-11.2A7 7 0 0 0 5 9.8C5 15.4 12 21 12 21Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9.6" r="2.4" fill="currentColor"/></svg>
         온가게 (가치소비) <span class="num" id="tabOgNum">0</span>
+      </button>
+      <button class="tab" role="tab" id="tab-stories" aria-controls="panel-stories" aria-selected="false" data-tab="stories">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4.6h6.2c1 0 1.8.8 1.8 1.8v12c0-1-.8-1.8-1.8-1.8H4V4.6Zm16 0h-6.2c-1 0-1.8.8-1.8 1.8v12c0-1 .8-1.8 1.8-1.8H20V4.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        📖 이야기·소식 <span class="num" id="tabStoryNum">0</span>
       </button>
       <button class="tab" role="tab" id="tab-map" aria-controls="panel-map" aria-selected="false" data-tab="map">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 4 6 2 6-2v14l-6 2-6-2-6 2V6l6-2Zm0 0v14m6-12v14" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
@@ -1828,10 +1855,6 @@ window.__KAKAO_READY__ = false;
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c.7-3.6 3.5-5.6 7-5.6s6.3 2 7 5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span class="lbl">마이페이지</span>
       </button>
-    </div>
-    <button class="story-sep" type="button" id="storySepBtn" aria-controls="panel-stories" aria-pressed="false">
-      📖 이야기·소식 <span class="num" id="tabStoryNum">0</span>
-    </button>
     </div>
   </nav>
 
@@ -2018,7 +2041,7 @@ window.__KAKAO_READY__ = false;
   </section>
 
   <!-- ============================================================ 이야기·소식 -->
-  <section class="wrap panel" id="panel-stories" role="tabpanel" aria-label="이야기·소식" tabindex="-1" hidden>
+  <section class="wrap panel" id="panel-stories" role="tabpanel" aria-labelledby="tab-stories" tabindex="-1" hidden>
     <div class="card stories-intro">
       <div class="si-l">
         <span class="si-kicker">📖 온가게 이야기 · 오늘 소식</span>
@@ -2612,7 +2635,6 @@ window.__KAKAO_READY__ = false;
     <div class="links">
       <a href="survey.html" hidden style="display:none">상점주 설문 ↗</a>
       <a href="citizen-survey.html" hidden style="display:none">시민 설문 ↗</a>
-      <button type="button" id="ftUnion">온가게 소개 다시 보기</button>
       <button type="button" id="ftReset">저장된 제보 지우기</button>
     </div>
   </div>
@@ -4700,6 +4722,19 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       }, ms);
     });
   }
+
+  /* 모바일 회전·주소창 높이 변화 등 크기 변경 시 지도 재맞춤 (카카오 모드 포함) */
+  if (!MAP.__mobileResizeBound) {
+    MAP.__mobileResizeBound = true;
+    var mrt = null;
+    var onResize = function () {
+      clearTimeout(mrt);
+      mrt = setTimeout(function () { if (mapContainerVisible()) ensureMapFit(); }, 250);
+    };
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+  }
+
   /* 지도 옆 목록: 가게 목록 / 이야기 탭 */
   function storyText(p) { return (p.og && (p.og.story || p.og.desc)) || ''; }
   function renderStoryList() {
@@ -5465,8 +5500,6 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       t.setAttribute('aria-selected', String(on));
       t.classList.toggle('is-on', on);
     });
-    var sepBtn = $('#storySepBtn');
-    if (sepBtn) { sepBtn.classList.toggle('is-on', name === 'stories'); sepBtn.setAttribute('aria-pressed', String(name === 'stories')); }
     var ogMode = STATE.mode === 'ongage';
     var inMap = name === 'ongage' || name === 'map';
     document.body.dataset.tab = name;
@@ -5797,24 +5830,6 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     });
 
     $$('.tab').forEach(function (t) { t.addEventListener('click', function () { switchTab(t.dataset.tab); }); });
-    var storySepBtn = $('#storySepBtn');
-    if (storySepBtn) storySepBtn.addEventListener('click', function () { switchTab('stories'); });
-    /* 온가게 소개 섹션 '더 이상 보이지 않음' */
-    var unionSec = document.querySelector('.union'), unionHide = $('#unionHide');
-    function unionHidden() { try { return localStorage.getItem('issuljido.unionHidden.v1') === '1'; } catch (e) { return false; } }
-    if (unionSec && unionHidden()) unionSec.hidden = true;
-    if (unionHide) unionHide.addEventListener('change', function () {
-      if (!unionHide.checked) return;
-      try { localStorage.setItem('issuljido.unionHidden.v1', '1'); } catch (e) {}
-      if (unionSec) unionSec.hidden = true;
-      toast('온가게 소개를 숨겼어요. 푸터의 온가게 소개 다시 보기로 되돌릴 수 있어요.');
-    });
-    var ftUnion = $('#ftUnion');
-    if (ftUnion) ftUnion.addEventListener('click', function () {
-      try { localStorage.removeItem('issuljido.unionHidden.v1'); } catch (e) {}
-      if (unionHide) unionHide.checked = false;
-      if (unionSec) { unionSec.hidden = false; unionSec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-    });
     $('#hdReport').addEventListener('click', function () { switchTab('report'); window.scrollTo({ top: 0 }); });
     var hdMy = $('#hdMy');
     if (hdMy) hdMy.addEventListener('click', function () { switchTab('my'); window.scrollTo({ top: 0 }); });
