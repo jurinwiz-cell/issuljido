@@ -1276,7 +1276,7 @@
       el.innerHTML = '<div class="empty"><b>조건에 맞는 곳이 아직 없어요</b><p>검색어나 조건을 바꿔 보세요. 아는 곳이 없다면 <b>제보하기</b>로 직접 알려 주세요.</p></div>';
       $('#moreWrap').hidden = true;
     } else {
-      el.innerHTML = shown.map(cardHTML).join(''); initMiniMaps(el); syncListHeight();
+      el.innerHTML = shown.map(cardHTML).join(''); 
       $('#moreWrap').hidden = shown.length >= list.length;
     }
     $('#resCount').textContent = fmt(list.length) + '곳';
@@ -2022,7 +2022,7 @@
         '<span class="st-meta">' + esc(p.dong || '') + (p.og && p.og.type ? ' · ' + esc(p.og.type) : '') + '</span>' +
         '<span class="st-quote">“' + esc(storyText(p)) + '”</span>' + miniMapHTML(p, false) + '</article>';
     }).join('');
-    initMiniMaps(el); syncListHeight();
+    
     $$('#storyList [data-story-id]').forEach(function (b) {
       b.addEventListener('click', function () { openModal(b.dataset.storyId, true); });
     });
@@ -2186,7 +2186,7 @@
     }
     if (p.summary) html += '<div class="sec"><h3>소개</h3><p style="font-size:13.5px;line-height:1.7;color:var(--ink-2)">' + esc(p.summary) + '</p></div>';
     html += '<div class="sec"><h3>길찾기·원문</h3>' + dirLinks(p) + '</div>';
-    $('#mBody').innerHTML = html; initMiniMaps($('#mBody'));
+    $('#mBody').innerHTML = html; 
 
     var m = $('#modal'); m.hidden = false;
     document.body.style.overflow = 'hidden';
