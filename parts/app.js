@@ -2106,21 +2106,21 @@
         return '<span class="og-grp"><i style="background:' + groupColor(g) + '"></i>' + esc(g) + '</span>';
       }).join(' ');
       html += '<div class="sec"><h3>어떤 온가게인가요</h3>' +
-        (og.desc ? '<p style="font-size:12.5px;line-height:1.7;color:var(--ink-2)">' + esc(og.desc) + '</p>' : '') +
+        (og.desc ? '<p style="font-size:13.5px;line-height:1.7;color:var(--ink-2)">' + esc(og.desc) + '</p>' : '') +
         '<div class="tags" style="margin-top:7px">' + grpTags + '</div>' +
-        (og.works && og.works.length ? '<div style="margin-top:8px"><span class="k" style="font-size:10.5px;font-weight:800;color:var(--brand)">이런 일을 합니다</span><ul class="plain" style="margin:4px 0 0;padding-left:16px;font-size:12px;line-height:1.65;color:var(--ink-2)">' +
+        (og.works && og.works.length ? '<div style="margin-top:8px"><span class="k" style="font-size:11.5px;font-weight:800;color:var(--brand)">이런 일을 합니다</span><ul class="plain" style="margin:4px 0 0;padding-left:16px;font-size:13px;line-height:1.65;color:var(--ink-2)">' +
           og.works.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '') +
         '</div>';
       html += '<div class="sec og-story-block"><h3>온가게 이야기</h3>' +
         (og.story ? '<p class="k">' + (og.src === 'h' ? '해봄에 공개된 미션' : '이루고 싶은 가치') + '</p><p>' + esc(og.story) + '</p>'
-          : '<p class="muted" style="font-size:12px;line-height:1.7">아직 이야기가 올라오지 않았습니다. 이 온가게가 왜 시작했고 무엇을 소중히 여기는지, 담당자가 직접 들려주는 자리입니다.</p>') +
-        (og.addr ? '<p class="k" style="margin-top:8px">찾아가는 길</p><p style="font-size:12px;color:var(--ink-2)">' + esc(og.addr) + '</p>' : '') +
+          : '<p class="muted" style="font-size:13px;line-height:1.7">아직 이야기가 올라오지 않았습니다. 이 온가게가 왜 시작했고 무엇을 소중히 여기는지, 담당자가 직접 들려주는 자리입니다.</p>') +
+        (og.addr ? '<p class="k" style="margin-top:8px">찾아가는 길</p><p style="font-size:13px;color:var(--ink-2)">' + esc(og.addr) + '</p>' : '') +
         (og.approx ? '<p class="mini-hint">주소가 확인되지 않아 동 대표 좌표로 표시했습니다.</p>' : '') +
         '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">' +
         '<button class="btn btn-ghost btn-sm" type="button" data-ognews="' + esc(p.name) + '">오늘 소식 남기기</button>' +
         '</div></div>';
       if (OG.types && OG.types[og.type]) {
-        html += '<div class="sec"><h3>' + esc(og.type) + '란?</h3><p style="font-size:12px;line-height:1.7;color:var(--ink-2)">' + esc(OG.types[og.type]) + '</p></div>';
+        html += '<div class="sec"><h3>' + esc(og.type) + '란?</h3><p style="font-size:13px;line-height:1.7;color:var(--ink-2)">' + esc(OG.types[og.type]) + '</p></div>';
       }
       html += '<div class="sec"><h3>출처</h3><p class="mini-hint">' +
         (og.src === 'h' ? '소개와 하는 일은 해봄(haebom.it)에 공개된 내용을 가져왔습니다.' :
@@ -2142,7 +2142,7 @@
       html += '<div class="sec"><h3>특징</h3><div class="tags">' +
         featShown.map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div></div>';
     }
-    if (p.summary) html += '<div class="sec"><h3>소개</h3><p style="font-size:12.5px;line-height:1.7;color:var(--ink-2)">' + esc(p.summary) + '</p></div>';
+    if (p.summary) html += '<div class="sec"><h3>소개</h3><p style="font-size:13.5px;line-height:1.7;color:var(--ink-2)">' + esc(p.summary) + '</p></div>';
     html += '<div class="sec"><h3>길찾기·원문</h3>' + dirLinks(p) + '</div>';
     $('#mBody').innerHTML = html;
 
@@ -2200,8 +2200,8 @@
         '<div class="rep-top"><span class="rep-kind">' + esc(c.label) + '</span>' +
         '<span class="where">' + esc(r.dong || '') + '</span></div>' +
         '<h4>' + esc(r.name) + (r.opened_at ? ' <span class="tag age">' + esc(r.opened_at) + ' 개업</span>' : '') + '</h4>' +
-        (r.address ? '<p class="muted" style="font-size:11.5px">' + esc(r.address) + '</p>' : '') +
-        (r.phone ? '<p style="font-size:11.5px"><a href="tel:' + esc(r.phone.replace(/[^0-9+]/g, '')) + '">' + esc(r.phone) + '</a></p>' : '') +
+        (r.address ? '<p class="muted" style="font-size:12.5px">' + esc(r.address) + '</p>' : '') +
+        (r.phone ? '<p style="font-size:12.5px"><a href="tel:' + esc(r.phone.replace(/[^0-9+]/g, '')) + '">' + esc(r.phone) + '</a></p>' : '') +
         ((r.features || []).filter(function (f) { return f !== '동 대표좌표'; }).length ? '<div class="tags" style="margin-top:5px">' + r.features.filter(function (f) { return f !== '동 대표좌표'; }).map(function (f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div>' : '') +
         '<p>' + esc(r.text) + '</p>' +
         '<div class="rep-meta"><span>' + esc(r.when) + '</span><button class="rep-del" type="button" data-del="' + esc(r.id) + '">삭제</button></div>' +
