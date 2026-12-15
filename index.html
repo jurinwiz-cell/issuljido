@@ -5752,7 +5752,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     var db = $('#dutyBtn'); if (db) db.addEventListener('click', toggleDuty);
     $$('[data-theme-q]').forEach(function(b){b.addEventListener('click',function(){var y=window.scrollY;switchTab('map');var q=document.getElementById('q');if(q){q.value=b.dataset.themeQ;q.dispatchEvent(new Event('input',{bubbles:true}));}setTimeout(function(){window.scrollTo({top:y});},60);});});
     document.addEventListener('click',function(e){if(e.target.closest('[data-theme-suggest]'))switchTab('report');});
-    var uClose=document.getElementById('unionCloseBtn'); if(uClose) uClose.addEventListener('click',function(){var u=document.querySelector('.union'); if(u)u.hidden=true;});
+    var uClose=document.getElementById('unionCloseBtn'); if(uClose) uClose.addEventListener('click',function(){['.union','.story-banner'].forEach(function(sel){var u=document.querySelector(sel); if(u)u.hidden=true;});});
     var ogClose=document.getElementById('ogCloseBtn'); if(ogClose) ogClose.addEventListener('click',function(){document.getElementById('ogSections').hidden=true;});
     $$('[data-duty-jump]').forEach(function (b) { b.addEventListener('click', function () { switchTab('map'); if (!STATE.duty) toggleDuty(); }); });
     var mbo = $('#mineBtnOg'); if (mbo) mbo.addEventListener('click', toggleMine);
@@ -6497,7 +6497,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     if (dl) dl.innerHTML = SE_PLACES.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join('');
     bind(); initExCards();
     /* 온가게 콘텐츠를 먼저 보여 주는 첫 화면 */
-    switchTab('ongage');
+    switchTab('stories');
     syncMineBtns();
     /* 서버(시트·팀 서버) 주소가 설정되어 있으면 대기열부터 다시 보낸다. */
     logVisit();
