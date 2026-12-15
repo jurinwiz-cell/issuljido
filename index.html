@@ -1042,6 +1042,9 @@ body[data-tab="stories"] .story-banner,body[data-tab="stories"] .hero{display:no
 .list-col{display:flex;flex-direction:column;min-height:0}
 .list-col .card-list{overflow-y:auto;flex:1;min-height:0;align-content:start;padding-right:4px;scrollbar-width:thin}
 @media (max-width:768px){.list-col{height:auto!important}.list-col .card-list{overflow:visible;max-height:none}}
+.card-list[hidden]{display:none!important}
+.list-col{min-height:520px}
+@media (max-width:768px){.list-col{min-height:0}}
 </style>
 <style>
 /* required styles */
@@ -4032,9 +4035,9 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     var mapCard = document.querySelector('.map-card');
     if (!col || !mapCard) return;
     if (window.innerWidth <= 768) { col.style.height = ''; return; }
-    col.style.height = mapCard.offsetHeight + 'px';
+    var h = mapCard.offsetHeight; if (h > 300) col.style.height = h + 'px';
   }
-  window.addEventListener('resize', syncListHeight);
+  window.addEventListener('resize', syncListHeight); window.addEventListener('load', function(){ setTimeout(syncListHeight,300); });
 
   function renderList() {
     var list = sorted(filtered());

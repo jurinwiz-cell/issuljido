@@ -1261,9 +1261,9 @@
     var mapCard = document.querySelector('.map-card');
     if (!col || !mapCard) return;
     if (window.innerWidth <= 768) { col.style.height = ''; return; }
-    col.style.height = mapCard.offsetHeight + 'px';
+    var h = mapCard.offsetHeight; if (h > 300) col.style.height = h + 'px';
   }
-  window.addEventListener('resize', syncListHeight);
+  window.addEventListener('resize', syncListHeight); window.addEventListener('load', function(){ setTimeout(syncListHeight,300); });
 
   function renderList() {
     var list = sorted(filtered());
