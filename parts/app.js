@@ -902,7 +902,7 @@
     openOnly: false, ogStory: false, ogVerified: false, gmoney: false, shops: false, duty: false,
     chipSort: lsGet(CHIPKEY, 'react')
   };
-  var PAGE = 40;
+  var PAGE = 10;
 
   /* ---------------------------------------------------------------- 사전계산 */
   PLACES.forEach(function (p, i) {
@@ -1254,6 +1254,16 @@
   }
 
   var CURRENT = [];
+
+  function syncListHeight() {
+    var col = document.querySelector('.list-col');
+    var mapCard = document.querySelector('.map-card');
+    if (!col || !mapCard) return;
+    if (window.innerWidth <= 768) { col.style.height = ''; return; }
+    col.style.height = mapCard.offsetHeight + 'px';
+  }
+  window.addEventListener('resize', syncListHeight);
+
   function renderList() {
     var list = sorted(filtered());
     CURRENT = list;
@@ -1265,7 +1275,7 @@
       el.innerHTML = '<div class="empty"><b>조건에 맞는 곳이 아직 없어요</b><p>검색어나 조건을 바꿔 보세요. 아는 곳이 없다면 <b>제보하기</b>로 직접 알려 주세요.</p></div>';
       $('#moreWrap').hidden = true;
     } else {
-      el.innerHTML = shown.map(cardHTML).join(''); initMiniMaps(el);
+      el.innerHTML = shown.map(cardHTML).join(''); initMiniMaps(el); syncListHeight();
       $('#moreWrap').hidden = shown.length >= list.length;
     }
     $('#resCount').textContent = fmt(list.length) + '곳';

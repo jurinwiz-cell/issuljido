@@ -1052,6 +1052,9 @@ body[data-tab="stories"] .story-banner,body[data-tab="stories"] .hero{display:no
 .mini-map--detail{height:200px;margin-top:4px}
 .mini-map .mm-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:22px;pointer-events:none;z-index:2}
 .mini-map .mm-label{position:absolute;left:8px;bottom:6px;background:rgba(255,255,255,.92);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;color:var(--ink-2);z-index:2;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-col{display:flex;flex-direction:column;min-height:0}
+.list-col .card-list{overflow-y:auto;flex:1;min-height:0;align-content:start;padding-right:4px;scrollbar-width:thin}
+@media (max-width:768px){.list-col{height:auto!important}.list-col .card-list{overflow:visible;max-height:none}}
 </style>
 <!--LEAFLET_CSS-->
 <script>
