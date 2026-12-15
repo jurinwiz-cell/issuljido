@@ -2986,6 +2986,7 @@
     var ocss = $('#ogCatSortSel'); if (ocss) ocss.addEventListener('change', function (e) { setChipSort(e.target.value); });
     var mb = $('#mineBtn'); if (mb) mb.addEventListener('click', toggleMine);
     var db = $('#dutyBtn'); if (db) db.addEventListener('click', toggleDuty);
+    var ogClose=document.getElementById('ogCloseBtn'); if(ogClose) ogClose.addEventListener('click',function(){document.getElementById('ogSections').hidden=true;});
     $$('[data-duty-jump]').forEach(function (b) { b.addEventListener('click', function () { switchTab('map'); if (!STATE.duty) toggleDuty(); }); });
     var mbo = $('#mineBtnOg'); if (mbo) mbo.addEventListener('click', toggleMine);
     ['#gmoneyBtn', '#gmoneyBtnOg'].forEach(function (s) {
@@ -3100,7 +3101,7 @@
       }, 260);
     });
 
-    $$('.tab').forEach(function (t) { t.addEventListener('click', function () { switchTab(t.dataset.tab); }); });
+    $$('.tab').forEach(function (t) { t.addEventListener('click', function () { switchTab(t.dataset.tab); if (t.dataset.tab === 'ongage' || t.dataset.tab === 'map') { var pm = document.getElementById('panel-map'); if (pm) pm.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }); });
     var storySepBtn = $('#storySepBtn');
     if (storySepBtn) storySepBtn.addEventListener('click', function () { switchTab('stories'); });
     /* 온가게 소개 섹션 '더 이상 보이지 않음' */

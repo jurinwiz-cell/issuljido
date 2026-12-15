@@ -139,7 +139,7 @@
 
   <!-- ============================================================ 생활지도 / 온가게 -->
   <section class="wrap panel" id="panel-map" role="tabpanel" aria-labelledby="tab-ongage" tabindex="-1">
-    <div class="disc-legend" id="discLegend" aria-label="설명 버튼 안내">
+    <div class="disc-legend" hidden id="discLegend" aria-label="설명 버튼 안내">
       <span class="dl-t">설명 버튼</span>
       <span class="disc disc--info is-static" data-kind="info">ℹ️ 가치·소개</span>
       <span class="disc disc--guide is-static" data-kind="guide">📋 이용·제보 안내</span>
@@ -147,7 +147,7 @@
     </div>
     <!-- 생활지도 필터 -->
     <div class="card toolbar" id="tbAll" hidden>
-      <div class="tb-top">
+      <div class="theme-row"><button class="chip chip-duty" type="button" data-duty-jump>🌙 주말·야간 당번약국</button><span class="theme-ex">비건 음식점 추천 · 반려동물 환영 · 배가 아프면</span><span class="theme-suggest">테마검색을 제안해주세요.</span></div><div class="tb-top">
         <div class="search">
           <svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <input id="q" type="search" placeholder="가게·동네·하는 일로 찾아보세요 (예: 철산 치과, 도시락, 집수리)" aria-label="장소 검색" autocomplete="off">
@@ -189,7 +189,7 @@
 
     <!-- 온가게 필터 -->
     <div class="card toolbar" id="tbOg" hidden>
-      <div class="tb-top">
+      <div class="theme-row"><button class="chip chip-duty" type="button" data-duty-jump>🌙 주말·야간 당번약국</button><span class="theme-ex">비건 음식점 추천 · 반려동물 환영 · 배가 아프면</span><span class="theme-suggest">테마검색을 제안해주세요.</span></div><div class="tb-top">
         <div class="search">
           <svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <input id="ogQ" type="search" placeholder="온가게 찾기 (예: 도시락, 청소, 공예, 돌봄)" aria-label="온가게 검색" autocomplete="off">
@@ -270,7 +270,7 @@
     </div>
 
     <!-- ======================================================== 온가게 전용 섹션 -->
-    <div id="ogSections" hidden>
+    <div id="ogSections" hidden><div style="display:flex;justify-content:flex-end;margin:10px 0 6px"><button class="btn btn-ghost btn-sm" type="button" id="ogCloseBtn">✕ 온가게 섹션 닫기</button></div>
       <div class="card og-intro">
         <div class="og-intro-l">
           <h2><span class="og-word">온가게</span> 둘러보기</h2>

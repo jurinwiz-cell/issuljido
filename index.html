@@ -1046,6 +1046,7 @@ body[data-tab="stories"] .story-banner,body[data-tab="stories"] .hero{display:no
 .mini-map img{width:100%;height:100%;object-fit:cover;display:block}
 .mini-map--detail{height:200px}
 .mini-map .mm-label{position:absolute;left:8px;bottom:6px;background:rgba(255,255,255,.92);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;color:var(--ink-2)}
+.theme-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.theme-ex{font-size:12.5px;color:var(--muted)}.theme-suggest{margin-left:auto;font-size:12.5px;color:var(--brand);font-weight:700}
 </style>
 <style>
 /* required styles */
@@ -1867,7 +1868,7 @@ window.__KAKAO_READY__ = false;
 
   <!-- ============================================================ 생활지도 / 온가게 -->
   <section class="wrap panel" id="panel-map" role="tabpanel" aria-labelledby="tab-ongage" tabindex="-1">
-    <div class="disc-legend" id="discLegend" aria-label="설명 버튼 안내">
+    <div class="disc-legend" hidden id="discLegend" aria-label="설명 버튼 안내">
       <span class="dl-t">설명 버튼</span>
       <span class="disc disc--info is-static" data-kind="info">ℹ️ 가치·소개</span>
       <span class="disc disc--guide is-static" data-kind="guide">📋 이용·제보 안내</span>
@@ -1875,7 +1876,7 @@ window.__KAKAO_READY__ = false;
     </div>
     <!-- 생활지도 필터 -->
     <div class="card toolbar" id="tbAll" hidden>
-      <div class="tb-top">
+      <div class="theme-row"><button class="chip chip-duty" type="button" data-duty-jump>🌙 주말·야간 당번약국</button><span class="theme-ex">비건 음식점 추천 · 반려동물 환영 · 배가 아프면</span><span class="theme-suggest">테마검색을 제안해주세요.</span></div><div class="tb-top">
         <div class="search">
           <svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <input id="q" type="search" placeholder="가게·동네·하는 일로 찾아보세요 (예: 철산 치과, 도시락, 집수리)" aria-label="장소 검색" autocomplete="off">
@@ -1917,7 +1918,7 @@ window.__KAKAO_READY__ = false;
 
     <!-- 온가게 필터 -->
     <div class="card toolbar" id="tbOg" hidden>
-      <div class="tb-top">
+      <div class="theme-row"><button class="chip chip-duty" type="button" data-duty-jump>🌙 주말·야간 당번약국</button><span class="theme-ex">비건 음식점 추천 · 반려동물 환영 · 배가 아프면</span><span class="theme-suggest">테마검색을 제안해주세요.</span></div><div class="tb-top">
         <div class="search">
           <svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <input id="ogQ" type="search" placeholder="온가게 찾기 (예: 도시락, 청소, 공예, 돌봄)" aria-label="온가게 검색" autocomplete="off">
@@ -1998,7 +1999,7 @@ window.__KAKAO_READY__ = false;
     </div>
 
     <!-- ======================================================== 온가게 전용 섹션 -->
-    <div id="ogSections" hidden>
+    <div id="ogSections" hidden><div style="display:flex;justify-content:flex-end;margin:10px 0 6px"><button class="btn btn-ghost btn-sm" type="button" id="ogCloseBtn">✕ 온가게 섹션 닫기</button></div>
       <div class="card og-intro">
         <div class="og-intro-l">
           <h2><span class="og-word">온가게</span> 둘러보기</h2>
@@ -5748,6 +5749,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     var ocss = $('#ogCatSortSel'); if (ocss) ocss.addEventListener('change', function (e) { setChipSort(e.target.value); });
     var mb = $('#mineBtn'); if (mb) mb.addEventListener('click', toggleMine);
     var db = $('#dutyBtn'); if (db) db.addEventListener('click', toggleDuty);
+    var ogClose=document.getElementById('ogCloseBtn'); if(ogClose) ogClose.addEventListener('click',function(){document.getElementById('ogSections').hidden=true;});
     $$('[data-duty-jump]').forEach(function (b) { b.addEventListener('click', function () { switchTab('map'); if (!STATE.duty) toggleDuty(); }); });
     var mbo = $('#mineBtnOg'); if (mbo) mbo.addEventListener('click', toggleMine);
     ['#gmoneyBtn', '#gmoneyBtnOg'].forEach(function (s) {
@@ -5862,7 +5864,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       }, 260);
     });
 
-    $$('.tab').forEach(function (t) { t.addEventListener('click', function () { switchTab(t.dataset.tab); }); });
+    $$('.tab').forEach(function (t) { t.addEventListener('click', function () { switchTab(t.dataset.tab); if (t.dataset.tab === 'ongage' || t.dataset.tab === 'map') { var pm = document.getElementById('panel-map'); if (pm) pm.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }); });
     $('#hdReport').addEventListener('click', function () { switchTab('report'); window.scrollTo({ top: 0 }); });
     var hdMy = $('#hdMy');
     if (hdMy) hdMy.addEventListener('click', function () { switchTab('my'); window.scrollTo({ top: 0 }); });
