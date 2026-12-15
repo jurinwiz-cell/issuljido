@@ -2986,12 +2986,12 @@
     var ocss = $('#ogCatSortSel'); if (ocss) ocss.addEventListener('change', function (e) { setChipSort(e.target.value); });
     var mb = $('#mineBtn'); if (mb) mb.addEventListener('click', toggleMine);
     var db = $('#dutyBtn'); if (db) db.addEventListener('click', toggleDuty);
-    $$('[data-theme-q]').forEach(function(b){b.addEventListener('click',function(){var y=window.scrollY;switchTab('map');var q=document.getElementById('q');if(q){q.value=b.dataset.themeQ;q.dispatchEvent(new Event('input',{bubbles:true}));}setTimeout(function(){window.scrollTo({top:y});},60);});});
+    $$('[data-theme-q]').forEach(function(b){b.addEventListener('click',function(){resetAllFilters();switchTab('map');var q=document.getElementById('q');if(q){q.value=b.dataset.themeQ;q.dispatchEvent(new Event('input',{bubbles:true}));}setTimeout(function(){var pm=document.getElementById('panel-map');if(pm)pm.scrollIntoView({behavior:'smooth',block:'start'});},80);});});
     document.addEventListener('click',function(e){if(e.target.closest('[data-theme-suggest]'))switchTab('report');});
     var iClose=document.getElementById('introCloseBtn'); if(iClose)iClose.addEventListener('click',function(){document.getElementById('introWrap').hidden=true;document.getElementById('introReopen').hidden=false;}); var iRe=document.getElementById('introReopenBtn'); if(iRe)iRe.addEventListener('click',function(){document.getElementById('introWrap').hidden=false;document.getElementById('introReopen').hidden=true;try{localStorage.removeItem('issuljido.unionHidden.v1');}catch(e){}});
     var uClose=document.getElementById('unionCloseBtn'); if(uClose) uClose.addEventListener('click',function(){['.union','.story-banner'].forEach(function(sel){var u=document.querySelector(sel); if(u)u.hidden=true;});});
     var ogClose=document.getElementById('ogCloseBtn'); if(ogClose) ogClose.addEventListener('click',function(){document.getElementById('ogSections').hidden=true;});
-    $$('[data-duty-jump]').forEach(function (b) { b.addEventListener('click', function () { switchTab('map'); if (!STATE.duty) toggleDuty(); }); });
+    $$('[data-duty-jump]').forEach(function (b) { b.addEventListener('click', function () { resetAllFilters(); switchTab('map'); if (!STATE.duty) toggleDuty(); setTimeout(function(){var pm=document.getElementById('panel-map');if(pm)pm.scrollIntoView({behavior:'smooth',block:'start'});},80); }); });
     var mbo = $('#mineBtnOg'); if (mbo) mbo.addEventListener('click', toggleMine);
     ['#gmoneyBtn', '#gmoneyBtnOg'].forEach(function (s) {
       var b = $(s);
