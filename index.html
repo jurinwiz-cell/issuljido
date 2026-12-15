@@ -1825,18 +1825,7 @@ window.__KAKAO_READY__ = false;
     </div>
   </section>
 
-  <div style="display:flex;justify-content:center;max-width:var(--wrap);margin:0 auto;padding:6px 20px 16px"><button class="btn btn-primary" type="button" id="introCloseBtn">다 읽었으니 닫아둘게요</button></div></div><div id="introReopen" hidden style="max-width:var(--wrap);margin:0 auto;padding:12px 20px;text-align:center"><button class="btn btn-primary" type="button" id="introReopenBtn">인사와 소개 다시 읽어볼게요</button></div><section class="hero" aria-label="서비스 소개">
-    <div class="wrap hero-in">
-      <div class="hero-l">
-        <span class="eyebrow">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-5.6 7-11.2A7 7 0 0 0 5 9.8C5 15.4 12 21 12 21Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-          광명시 생활지도 <span id="heroDate">2026.12</span>
-        </span>
-        <h2>지도 이용 안내</h2>
-        <p class="lead">아래 탭에서 온가게와 생활지도를 고르고, 동·분류 필터나 검색으로 가까운 곳을 찾아보세요. 카드를 누르면 자세한 정보를 볼 수 있습니다.</p>
-      </div>
-    </div>
-  </section>
+  <div style="display:flex;justify-content:center;max-width:var(--wrap);margin:0 auto;padding:6px 20px 16px"><button class="btn btn-primary" type="button" id="introCloseBtn">다 읽었으니 닫아둘게요</button></div></div><div id="introReopen" hidden style="max-width:var(--wrap);margin:0 auto;padding:12px 20px;text-align:center"><button class="btn btn-primary" type="button" id="introReopenBtn">인사와 소개 다시 읽어볼게요</button></div><section class="hero" aria-label="서비스 소개"><div class="wrap" style="padding:10px 20px"><button class="btn btn-ghost btn-sm" type="button" id="heroToggleBtn" aria-expanded="false">지도 이용 안내 열기</button><div id="heroBody" hidden><p class="lead">아래 탭에서 온가게와 생활지도를 고르고, 동·분류 필터나 검색으로 가까운 곳을 찾아보세요. 카드를 누르면 자세한 정보를 볼 수 있습니다.</p></div></div></section>
 
   <nav class="tabs" aria-label="화면 전환">
     <div class="tabs-in" role="tablist">
@@ -5194,7 +5183,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     if (story.length || own.length) {
       html += '<p class="mini-hint" style="margin:0 0 7px">지도에 올라온 <b>실제 온가게 이야기</b>입니다. 가게를 누르면 자세히 볼 수 있어요.</p>';
     }
-    html += story.slice(0, window.__ogStoryShown || 10).map(function (p) {
+    html += story.map(function (p) {
       return '<button type="button" class="qcard" data-id="' + esc(p.id) + '">' +
         '<span class="qt">“' + esc(p.og.story) + '”</span>' +
         '<span class="qn">' + esc(p.name) + ' · ' + esc(pGroups(p)[0]) + '</span></button>';
@@ -5207,10 +5196,8 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
           (n.word ? '<p class="k">주민에게 전하는 한마디</p><p>' + esc(n.word) + '</p>' : '') + '</div>' : '<p>' + esc(n.text || '') + '</p>') +
         '<p class="mini-hint">확인하면 이 지도에 실립니다. 지금은 이 브라우저에만 저장되었습니다.</p></div>';
     }).join('');
-    if (story.length > (window.__ogStoryShown || 10)) html += '<div style="text-align:center;margin-top:10px"><button class="btn btn-ghost btn-sm" type="button" id="ogStoryMore">10개 더 보기 (' + (window.__ogStoryShown || 10) + ' / ' + story.length + ')</button></div>';
     if (!story.length && !own.length) html += '<p class="mini-hint">아직 담당자가 올린 이야기가 없습니다. 첫 이야기의 주인공이 되어 주세요.</p>';
     el.innerHTML = html;
-    var moreBtn = document.getElementById('ogStoryMore'); if (moreBtn) moreBtn.addEventListener('click', function () { window.__ogStoryShown = (window.__ogStoryShown || 10) + 10; renderStories(); });
     $('#ogStoryCnt').textContent = (story.length + own.length) + '건';
     renderStoryCounts();
   }
@@ -5754,6 +5741,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     var db = $('#dutyBtn'); if (db) db.addEventListener('click', toggleDuty);
     $$('[data-theme-q]').forEach(function(b){b.addEventListener('click',function(){resetAllFilters();switchTab('map');var q=document.getElementById('q');if(q){q.value=b.dataset.themeQ;q.dispatchEvent(new Event('input',{bubbles:true}));}setTimeout(function(){var pm=document.getElementById('panel-map');if(pm)pm.scrollIntoView({behavior:'smooth',block:'start'});},80);});});
     document.addEventListener('click',function(e){if(e.target.closest('[data-theme-suggest]'))switchTab('report');});
+    var hT=document.getElementById('heroToggleBtn'); if(hT)hT.addEventListener('click',function(){var b=document.getElementById('heroBody');var open=b.hidden;b.hidden=!open;hT.textContent=open?'지도 이용 안내 닫기':'지도 이용 안내 열기';hT.setAttribute('aria-expanded',String(open));});
     var iClose=document.getElementById('introCloseBtn'); if(iClose)iClose.addEventListener('click',function(){document.getElementById('introWrap').hidden=true;document.getElementById('introReopen').hidden=false;}); var iRe=document.getElementById('introReopenBtn'); if(iRe)iRe.addEventListener('click',function(){document.getElementById('introWrap').hidden=false;document.getElementById('introReopen').hidden=true;try{localStorage.removeItem('issuljido.unionHidden.v1');}catch(e){}});
     var uClose=document.getElementById('unionCloseBtn'); if(uClose) uClose.addEventListener('click',function(){['.union','.story-banner'].forEach(function(sel){var u=document.querySelector(sel); if(u)u.hidden=true;});});
     var ogClose=document.getElementById('ogCloseBtn'); if(ogClose) ogClose.addEventListener('click',function(){document.getElementById('ogSections').hidden=true;});
