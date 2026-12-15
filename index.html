@@ -4790,7 +4790,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     var cnt = $('#listStoryCnt');
     if (cnt) cnt.textContent = list.length ? fmt(list.length) : '';
     if (!list.length) {
-      el.innerHTML = '<div class="empty"><b>이 위치에는 이야기가 있는 가게가 아직 없어요</b><p>지도를 옮기거나 조건을 바꿔 보세요.</p></div>';
+      el.innerHTML = '<div class="empty"><b>아직 이 테마의 가게가 없어요</b><p>아는 곳을 제안해 주세요. 제안이 모이면 검색박스 위 테마 버튼 자리에 나타납니다.</p><button class="btn btn-primary btn-sm" type="button" data-theme-suggest>테마·가게 제안하기</button></div>';
       return;
     }
     el.innerHTML = list.slice(0, 5).map(function (p) {
