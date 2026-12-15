@@ -1042,6 +1042,10 @@ body[data-tab="stories"] .story-banner,body[data-tab="stories"] .hero{display:no
 .card-list{overflow-y:auto;max-height:640px;align-content:start;padding-right:4px}
 .card-list[hidden]{display:none!important}
 @media (max-width:768px){.card-list{max-height:none;overflow:visible}}
+.mini-map{height:110px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#F3EDE3;position:relative}
+.mini-map img{width:100%;height:100%;object-fit:cover;display:block}
+.mini-map--detail{height:200px}
+.mini-map .mm-label{position:absolute;left:8px;bottom:6px;background:rgba(255,255,255,.92);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;color:var(--ink-2)}
 </style>
 <style>
 /* required styles */
@@ -3991,6 +3995,13 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       '<svg viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" aria-hidden="true"><path d="M12 20.4 10.5 19C5.8 14.8 3 12.1 3 8.8 3 6 5.2 3.9 7.9 3.9c1.6 0 3 .7 4.1 2 1.1-1.3 2.5-2 4.1-2 2.7 0 4.9 2.1 4.9 4.9 0 3.3-2.8 6-7.5 10.2Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>';
   }
 
+
+  function miniMapHTML(p, detail) {
+    if (!p.lat || !p.lng) return '';
+    var src = 'https://staticmap.openstreetmap.de/staticmap.php?center=' + p.lat + ',' + p.lng + '&zoom=16&size=640x320&markers=' + p.lat + ',' + p.lng + ',red-pushpin';
+    return '<div class="mini-map' + (detail ? ' mini-map--detail' : '') + '"><img loading="lazy" alt="' + esc(p.name) + ' 위치 약도" src="' + src + '"><span class="mm-label">' + esc(p.dong || '') + ' · ' + esc(p.name) + '</span></div>';
+  }
+
   function cardHTML(p) {
     var c = CAT[p.category] || { label: p.category, color: '#666' };
     var tel = p.phone ? '<a href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">' + esc(p.phone) + '</a>' : '<span class="muted">전화 없음</span>';
@@ -4015,7 +4026,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       : '<div class="line"><span class="k">주소</span><span>' + hl(p.address || '주소 미확인', STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</span></div>';
     return '<article class="pcard" role="button" tabindex="0" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 상세 보기">' +
       '<div class="pcard-top">' + top + '</div>' +
-      '<h3>' + hl(p.name, STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</h3>' +
+      '<h3>' + hl(p.name, STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</h3>' + miniMapHTML(p, false) +
       line +
       (works ? '<div class="line"><span class="k">주소</span><span>' + esc(p.address || '주소 미확인') + '</span></div>' : '') +
       '<div class="line"><span class="k">전화</span><span>' + tel + '</span></div>' +
@@ -4778,10 +4789,10 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       return;
     }
     el.innerHTML = list.slice(0, 5).map(function (p) {
-      return '<button type="button" class="story-card" data-story-id="' + esc(p.id) + '">' +
+      return '<article role="button" tabindex="0" class="story-card" data-story-id="' + esc(p.id) + '">' +
         '<span class="st-name">' + esc(p.name) + '</span>' +
         '<span class="st-meta">' + esc(p.dong || '') + (p.og && p.og.type ? ' · ' + esc(p.og.type) : '') + '</span>' +
-        '<span class="st-quote">“' + esc(storyText(p)) + '”</span></button>';
+        '<span class="st-quote">“' + esc(storyText(p)) + '”</span>' + miniMapHTML(p, false) + '</article>';
     }).join('');
     $$('#storyList [data-story-id]').forEach(function (b) {
       b.addEventListener('click', function () { openModal(b.dataset.storyId, true); });
@@ -4900,7 +4911,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       (p.gmoney ? '<dt>광명사랑화폐</dt><dd><b>가맹점</b>' + (p.gmoney_type ? ' <span class="muted">· ' + esc(p.gmoney_type) + '</span>' : '') + (GMD.stdDate ? ' <span class="muted">(' + esc(GMD.stdDate) + ' 기준)</span>' : (GMD.collected ? ' <span class="muted">(' + esc(GMD.collected) + ' 수집)</span>' : '')) + '</dd>' : '') +
       (!p.gmoney && p.gmoney_ambiguous ? '<dt>광명사랑화폐</dt><dd><b style="color:#8A6512">확인 필요</b>' + (p.gmoney_note ? ' <span class="muted">· ' + esc(p.gmoney_note) + '</span>' : '') + '</dd>' : '') +
       '</dl>';
-    var html = '<div class="sec"><h3>기본 정보</h3>' + kv +
+    var html = '<div class="sec"><h3>위치 약도</h3>' + miniMapHTML(p, true) + '</div>' + '<div class="sec"><h3>기본 정보</h3>' + kv +
       (!p.gmoney && p.gmoney_ambiguous ? '<p class="mini-hint">광명사랑화폐 가맹점일 수 있지만 가게 이름·주소만으로는 확정할 수 없어 「확인 필요」로만 표시했습니다. 가게에 직접 확인해 주세요.</p>' : '') + '</div>';
 
     if (og) {
