@@ -4788,10 +4788,10 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       return;
     }
     el.innerHTML = list.slice(0, 5).map(function (p) {
-      return '<button type="button" class="story-card" data-story-id="' + esc(p.id) + '">' +
+      return '<article role="button" tabindex="0" class="story-card" data-story-id="' + esc(p.id) + '">' +
         '<span class="st-name">' + esc(p.name) + '</span>' +
         '<span class="st-meta">' + esc(p.dong || '') + (p.og && p.og.type ? ' · ' + esc(p.og.type) : '') + '</span>' +
-        '<span class="st-quote">“' + esc(storyText(p)) + '”</span>' + miniMapHTML(p, false) + '</button>';
+        '<span class="st-quote">“' + esc(storyText(p)) + '”</span>' + miniMapHTML(p, false) + '</article>';
     }).join('');
     initMiniMaps(el); syncListHeight();
     $$('#storyList [data-story-id]').forEach(function (b) {
