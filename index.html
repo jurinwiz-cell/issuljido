@@ -3998,7 +3998,10 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
 
   function miniMapHTML(p, detail) {
     if (!p.lat || !p.lng) return '';
-    var src = 'https://staticmap.openstreetmap.de/staticmap.php?center=' + p.lat + ',' + p.lng + '&zoom=16&size=640x320&markers=' + p.lat + ',' + p.lng + ',red-pushpin';
+    var z = 16, n = Math.pow(2, z);
+    var tx = Math.floor((p.lng + 180) / 360 * n);
+    var ty = Math.floor((1 - Math.log(Math.tan(p.lat * Math.PI / 180) + 1 / Math.cos(p.lat * Math.PI / 180)) / Math.PI) / 2 * n);
+    var src = 'https://tile.openstreetmap.org/' + z + '/' + tx + '/' + ty + '.png';
     return '<div class="mini-map' + (detail ? ' mini-map--detail' : '') + '"><img loading="lazy" alt="' + esc(p.name) + ' 위치 약도" src="' + src + '"><span class="mm-label">' + esc(p.dong || '') + ' · ' + esc(p.name) + '</span></div>';
   }
 
