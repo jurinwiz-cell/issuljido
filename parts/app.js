@@ -3679,7 +3679,7 @@
     $('#ftCount').textContent = fmt(PLACES.length);
     $('#ftOg').textContent = fmt(SE_PLACES.length);
     $('#ftOpen').textContent = fmt(META.openedCount || 0);
-    $('#heroDate').textContent = META.collected || '';
+    var hd=$('#heroDate'); if(hd) hd.textContent = META.collected || '';
   }
 
   function iconMini(cat) {
