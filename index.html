@@ -5194,7 +5194,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     if (story.length || own.length) {
       html += '<p class="mini-hint" style="margin:0 0 7px">지도에 올라온 <b>실제 온가게 이야기</b>입니다. 가게를 누르면 자세히 볼 수 있어요.</p>';
     }
-    html += story.map(function (p) {
+    html += story.slice(0, window.__ogStoryShown || 10).map(function (p) {
       return '<button type="button" class="qcard" data-id="' + esc(p.id) + '">' +
         '<span class="qt">“' + esc(p.og.story) + '”</span>' +
         '<span class="qn">' + esc(p.name) + ' · ' + esc(pGroups(p)[0]) + '</span></button>';
@@ -5207,8 +5207,10 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
           (n.word ? '<p class="k">주민에게 전하는 한마디</p><p>' + esc(n.word) + '</p>' : '') + '</div>' : '<p>' + esc(n.text || '') + '</p>') +
         '<p class="mini-hint">확인하면 이 지도에 실립니다. 지금은 이 브라우저에만 저장되었습니다.</p></div>';
     }).join('');
+    if (story.length > (window.__ogStoryShown || 10)) html += '<div style="text-align:center;margin-top:10px"><button class="btn btn-ghost btn-sm" type="button" id="ogStoryMore">10개 더 보기 (' + (window.__ogStoryShown || 10) + ' / ' + story.length + ')</button></div>';
     if (!story.length && !own.length) html += '<p class="mini-hint">아직 담당자가 올린 이야기가 없습니다. 첫 이야기의 주인공이 되어 주세요.</p>';
     el.innerHTML = html;
+    var moreBtn = document.getElementById('ogStoryMore'); if (moreBtn) moreBtn.addEventListener('click', function () { window.__ogStoryShown = (window.__ogStoryShown || 10) + 10; renderStories(); });
     $('#ogStoryCnt').textContent = (story.length + own.length) + '건';
     renderStoryCounts();
   }
