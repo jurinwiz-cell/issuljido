@@ -1047,6 +1047,7 @@ body[data-tab="stories"] .story-banner,body[data-tab="stories"] .hero{display:no
 .mini-map--detail{height:200px}
 .mini-map .mm-label{position:absolute;left:8px;bottom:6px;background:rgba(255,255,255,.92);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;color:var(--ink-2)}
 .theme-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.theme-ex{font-size:12.5px;color:var(--muted)}.theme-suggest{margin-left:auto;font-size:12.5px;color:var(--brand);font-weight:700}
+.theme-lead{font-size:13px;font-weight:800;color:var(--ink)}
 </style>
 <style>
 /* required styles */
@@ -1876,7 +1877,7 @@ window.__KAKAO_READY__ = false;
     </div>
     <!-- 생활지도 필터 -->
     <div class="card toolbar" id="tbAll" hidden>
-      <div class="theme-row"><button class="chip chip-duty" type="button" data-duty-jump>🌙 주말·야간 당번약국</button><span class="theme-ex">비건 음식점 추천 · 반려동물 환영 · 배가 아프면</span><span class="theme-suggest">테마검색을 제안해주세요.</span></div><div class="tb-top">
+      <div class="theme-row"><span class="theme-lead">절실할 때 함께 찾고 추천해요.</span><button class="chip theme-btn" type="button" data-theme-q="약국">한밤중 아플때</button><button class="chip chip-duty" type="button" data-duty-jump>🌙 주말야간 당번약국</button><button class="chip theme-btn" type="button" data-theme-q="비건">비건음식점</button><button class="chip theme-btn" type="button" data-theme-q="유아차">유아차</button><button class="chip theme-btn" type="button" data-theme-q="반려동물">반려동물</button><span class="theme-suggest">테마검색을 제안해주세요.</span></div><div class="tb-top">
         <div class="search">
           <svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <input id="q" type="search" placeholder="가게·동네·하는 일로 찾아보세요 (예: 철산 치과, 도시락, 집수리)" aria-label="장소 검색" autocomplete="off">
@@ -1918,7 +1919,7 @@ window.__KAKAO_READY__ = false;
 
     <!-- 온가게 필터 -->
     <div class="card toolbar" id="tbOg" hidden>
-      <div class="theme-row"><button class="chip chip-duty" type="button" data-duty-jump>🌙 주말·야간 당번약국</button><span class="theme-ex">비건 음식점 추천 · 반려동물 환영 · 배가 아프면</span><span class="theme-suggest">테마검색을 제안해주세요.</span></div><div class="tb-top">
+      <div class="theme-row"><span class="theme-lead">절실할 때 함께 찾고 추천해요.</span><button class="chip theme-btn" type="button" data-theme-q="약국">한밤중 아플때</button><button class="chip chip-duty" type="button" data-duty-jump>🌙 주말야간 당번약국</button><button class="chip theme-btn" type="button" data-theme-q="비건">비건음식점</button><button class="chip theme-btn" type="button" data-theme-q="유아차">유아차</button><button class="chip theme-btn" type="button" data-theme-q="반려동물">반려동물</button><span class="theme-suggest">테마검색을 제안해주세요.</span></div><div class="tb-top">
         <div class="search">
           <svg class="ic" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <input id="ogQ" type="search" placeholder="온가게 찾기 (예: 도시락, 청소, 공예, 돌봄)" aria-label="온가게 검색" autocomplete="off">
@@ -5749,6 +5750,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
     var ocss = $('#ogCatSortSel'); if (ocss) ocss.addEventListener('change', function (e) { setChipSort(e.target.value); });
     var mb = $('#mineBtn'); if (mb) mb.addEventListener('click', toggleMine);
     var db = $('#dutyBtn'); if (db) db.addEventListener('click', toggleDuty);
+    $$('[data-theme-q]').forEach(function(b){b.addEventListener('click',function(){switchTab('map');var q=document.getElementById('q');if(q){q.value=b.dataset.themeQ;q.dispatchEvent(new Event('input',{bubbles:true}));}});});
     var ogClose=document.getElementById('ogCloseBtn'); if(ogClose) ogClose.addEventListener('click',function(){document.getElementById('ogSections').hidden=true;});
     $$('[data-duty-jump]').forEach(function (b) { b.addEventListener('click', function () { switchTab('map'); if (!STATE.duty) toggleDuty(); }); });
     var mbo = $('#mineBtnOg'); if (mbo) mbo.addEventListener('click', toggleMine);
