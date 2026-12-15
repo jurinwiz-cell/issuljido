@@ -109,6 +109,9 @@
 
   <nav class="tabs" aria-label="화면 전환">
     <div class="tabs-row">
+    <button class="story-sep" type="button" id="storySepBtn" aria-controls="panel-stories" aria-pressed="false">
+      📖 이야기·소식 <span class="num" id="tabStoryNum">0</span>
+    </button>
     <div class="tabs-in" role="tablist">
       <button class="tab is-on" role="tab" id="tab-ongage" aria-controls="panel-map" aria-selected="true" data-tab="ongage">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-5.6 7-11.2A7 7 0 0 0 5 9.8C5 15.4 12 21 12 21Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="9.6" r="2.4" fill="currentColor"/></svg>
@@ -131,9 +134,6 @@
         <span class="lbl">마이페이지</span>
       </button>
     </div>
-    <button class="story-sep" type="button" id="storySepBtn" aria-controls="panel-stories" aria-pressed="false">
-      📖 이야기·소식 <span class="num" id="tabStoryNum">0</span>
-    </button>
     </div>
   </nav>
 
@@ -320,7 +320,7 @@
   </section>
 
   <!-- ============================================================ 이야기·소식 -->
-  <section class="wrap panel" id="panel-stories" role="tabpanel" aria-label="이야기·소식" tabindex="-1" hidden>
+  <section class="wrap panel" id="panel-stories" role="tabpanel" aria-label="이야기·소식" tabindex="-1" hidden><div class="theme-row"><span class="theme-lead">절실할 때 함께 찾고 추천해요.</span><button class="chip theme-btn" type="button" data-theme-q="약국">한밤중 아플때</button><button class="chip chip-duty" type="button" data-duty-jump>🌙 주말야간 당번약국</button><button class="chip theme-btn" type="button" data-theme-q="비건">비건음식점</button><button class="chip theme-btn" type="button" data-theme-q="유아차">유아차</button><button class="chip theme-btn" type="button" data-theme-q="반려동물">반려동물</button><button class="theme-suggest" type="button" data-theme-suggest style="background:none;border:0;cursor:pointer">테마검색을 제안해주세요.</button></div>
     <div class="card stories-intro">
       <div class="si-l">
         <span class="si-kicker">📖 온가게 이야기 · 오늘 소식</span>
