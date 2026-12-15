@@ -1056,6 +1056,7 @@
       });
     }
     if (STATE.mine) out = favFirst(out);
+        out.sort(function (a, b) { return ((b.address && b.lat) ? 1 : 0) - ((a.address && a.lat) ? 1 : 0); });
     return out;
   }
 

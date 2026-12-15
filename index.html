@@ -3857,6 +3857,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       });
     }
     if (STATE.mine) out = favFirst(out);
+        out.sort(function (a, b) { return ((b.address && b.lat) ? 1 : 0) - ((a.address && a.lat) ? 1 : 0); });
     return out;
   }
 
