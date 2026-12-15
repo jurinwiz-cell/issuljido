@@ -1189,6 +1189,36 @@
       '<svg viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" aria-hidden="true"><path d="M12 20.4 10.5 19C5.8 14.8 3 12.1 3 8.8 3 6 5.2 3.9 7.9 3.9c1.6 0 3 .7 4.1 2 1.1-1.3 2.5-2 4.1-2 2.7 0 4.9 2.1 4.9 4.9 0 3.3-2.8 6-7.5 10.2Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></button>';
   }
 
+
+  function miniMapHTML(p, detail) {
+    if (!p.lat || !p.lng) return '';
+    return '<div class="mini-map' + (detail ? ' mini-map--detail' : '') + '" data-mm-lat="' + p.lat + '" data-mm-lng="' + p.lng + '" aria-label="' + esc(p.name) + ' 위치 약도">' +
+      '<span class="mm-pin">📍</span><span class="mm-label">' + esc(p.dong || '') + ' · ' + esc(p.name) + '</span></div>';
+  }
+  var mmObserver = null;
+  function initMiniMaps(root) {
+    var els = (root || document).querySelectorAll('.mini-map[data-mm-lat]:not([data-mm-done])');
+    if (!els.length) return;
+    function draw(el) {
+      if (el.dataset.mmDone) return; el.dataset.mmDone = '1';
+      var lat = parseFloat(el.dataset.mmLat), lng = parseFloat(el.dataset.mmLng);
+      if (window.kakao && kakao.maps && kakao.maps.StaticMap) {
+        try {
+          new kakao.maps.StaticMap(el, { center: new kakao.maps.LatLng(lat, lng), level: 3,
+            marker: { position: new kakao.maps.LatLng(lat, lng) } });
+          return;
+        } catch (e) {}
+      }
+      el.style.background = '#EFE6D8';
+    }
+    if ('IntersectionObserver' in window) {
+      if (!mmObserver) mmObserver = new IntersectionObserver(function (es) {
+        es.forEach(function (en) { if (en.isIntersecting) { draw(en.target); mmObserver.unobserve(en.target); } });
+      }, { rootMargin: '200px' });
+      els.forEach(function (el) { mmObserver.observe(el); });
+    } else els.forEach(draw);
+  }
+
   function cardHTML(p) {
     var c = CAT[p.category] || { label: p.category, color: '#666' };
     var tel = p.phone ? '<a href="tel:' + esc(p.phone.replace(/[^0-9+]/g, '')) + '">' + esc(p.phone) + '</a>' : '<span class="muted">전화 없음</span>';
@@ -1213,7 +1243,7 @@
       : '<div class="line"><span class="k">주소</span><span>' + hl(p.address || '주소 미확인', STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</span></div>';
     return '<article class="pcard" role="button" tabindex="0" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 상세 보기">' +
       '<div class="pcard-top">' + top + '</div>' +
-      '<h3>' + hl(p.name, STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</h3>' +
+      '<h3>' + hl(p.name, STATE.mode === 'ongage' ? STATE.ogQ : STATE.q) + '</h3>' + miniMapHTML(p, false) +
       line +
       (works ? '<div class="line"><span class="k">주소</span><span>' + esc(p.address || '주소 미확인') + '</span></div>' : '') +
       '<div class="line"><span class="k">전화</span><span>' + tel + '</span></div>' +
@@ -1235,7 +1265,7 @@
       el.innerHTML = '<div class="empty"><b>조건에 맞는 곳이 아직 없어요</b><p>검색어나 조건을 바꿔 보세요. 아는 곳이 없다면 <b>제보하기</b>로 직접 알려 주세요.</p></div>';
       $('#moreWrap').hidden = true;
     } else {
-      el.innerHTML = shown.map(cardHTML).join('');
+      el.innerHTML = shown.map(cardHTML).join(''); initMiniMaps(el);
       $('#moreWrap').hidden = shown.length >= list.length;
     }
     $('#resCount').textContent = fmt(list.length) + '곳';
@@ -2098,7 +2128,7 @@
       (p.gmoney ? '<dt>광명사랑화폐</dt><dd><b>가맹점</b>' + (p.gmoney_type ? ' <span class="muted">· ' + esc(p.gmoney_type) + '</span>' : '') + (GMD.stdDate ? ' <span class="muted">(' + esc(GMD.stdDate) + ' 기준)</span>' : (GMD.collected ? ' <span class="muted">(' + esc(GMD.collected) + ' 수집)</span>' : '')) + '</dd>' : '') +
       (!p.gmoney && p.gmoney_ambiguous ? '<dt>광명사랑화폐</dt><dd><b style="color:#8A6512">확인 필요</b>' + (p.gmoney_note ? ' <span class="muted">· ' + esc(p.gmoney_note) + '</span>' : '') + '</dd>' : '') +
       '</dl>';
-    var html = '<div class="sec"><h3>기본 정보</h3>' + kv +
+    var html = '<div class="sec"><h3>위치 약도</h3>' + miniMapHTML(p, true) + '</div>' + '<div class="sec"><h3>기본 정보</h3>' + kv +
       (!p.gmoney && p.gmoney_ambiguous ? '<p class="mini-hint">광명사랑화폐 가맹점일 수 있지만 가게 이름·주소만으로는 확정할 수 없어 「확인 필요」로만 표시했습니다. 가게에 직접 확인해 주세요.</p>' : '') + '</div>';
 
     if (og) {
@@ -2144,7 +2174,7 @@
     }
     if (p.summary) html += '<div class="sec"><h3>소개</h3><p style="font-size:13.5px;line-height:1.7;color:var(--ink-2)">' + esc(p.summary) + '</p></div>';
     html += '<div class="sec"><h3>길찾기·원문</h3>' + dirLinks(p) + '</div>';
-    $('#mBody').innerHTML = html;
+    $('#mBody').innerHTML = html; initMiniMaps($('#mBody'));
 
     var m = $('#modal'); m.hidden = false;
     document.body.style.overflow = 'hidden';
