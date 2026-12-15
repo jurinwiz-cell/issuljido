@@ -1283,7 +1283,7 @@
     var shown = list.slice(0, STATE[pg] * PAGE);
     var el = $('#cardList');
     if (!list.length) {
-      el.innerHTML = '<div class="empty"><b>조건에 맞는 곳이 아직 없어요</b><p>검색어나 조건을 바꿔 보세요. 아는 곳이 없다면 <b>제보하기</b>로 직접 알려 주세요.</p></div>';
+      el.innerHTML = '<div class="empty"><b>아직 이 테마의 가게가 없어요</b><p>아는 곳을 제안해 주세요. 제안이 모이면 검색박스 위 테마 버튼 자리에 나타납니다.</p><button class="btn btn-primary btn-sm" type="button" data-theme-suggest>테마·가게 제안하기</button></div>';
       $('#moreWrap').hidden = true;
     } else {
       el.innerHTML = shown.map(cardHTML).join(''); initMiniMaps(el); syncListHeight();
@@ -2987,6 +2987,7 @@
     var mb = $('#mineBtn'); if (mb) mb.addEventListener('click', toggleMine);
     var db = $('#dutyBtn'); if (db) db.addEventListener('click', toggleDuty);
     $$('[data-theme-q]').forEach(function(b){b.addEventListener('click',function(){switchTab('map');var q=document.getElementById('q');if(q){q.value=b.dataset.themeQ;q.dispatchEvent(new Event('input',{bubbles:true}));}});});
+    document.addEventListener('click',function(e){if(e.target.closest('[data-theme-suggest]'))switchTab('report');});
     var ogClose=document.getElementById('ogCloseBtn'); if(ogClose) ogClose.addEventListener('click',function(){document.getElementById('ogSections').hidden=true;});
     $$('[data-duty-jump]').forEach(function (b) { b.addEventListener('click', function () { switchTab('map'); if (!STATE.duty) toggleDuty(); }); });
     var mbo = $('#mineBtnOg'); if (mbo) mbo.addEventListener('click', toggleMine);
