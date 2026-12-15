@@ -902,7 +902,7 @@
     openOnly: false, ogStory: false, ogVerified: false, gmoney: false, shops: false, duty: false,
     chipSort: lsGet(CHIPKEY, 'react')
   };
-  var PAGE = 10;
+  var PAGE = 5;
 
   /* ---------------------------------------------------------------- 사전계산 */
   PLACES.forEach(function (p, i) {
@@ -2015,12 +2015,13 @@
       el.innerHTML = '<div class="empty"><b>이 위치에는 이야기가 있는 가게가 아직 없어요</b><p>지도를 옮기거나 조건을 바꿔 보세요.</p></div>';
       return;
     }
-    el.innerHTML = list.slice(0, 60).map(function (p) {
+    el.innerHTML = list.slice(0, 5).map(function (p) {
       return '<button type="button" class="story-card" data-story-id="' + esc(p.id) + '">' +
         '<span class="st-name">' + esc(p.name) + '</span>' +
         '<span class="st-meta">' + esc(p.dong || '') + (p.og && p.og.type ? ' · ' + esc(p.og.type) : '') + '</span>' +
-        '<span class="st-quote">“' + esc(storyText(p)) + '”</span></button>';
+        '<span class="st-quote">“' + esc(storyText(p)) + '”</span>' + miniMapHTML(p, false) + '</button>';
     }).join('');
+    initMiniMaps(el); syncListHeight();
     $$('#storyList [data-story-id]').forEach(function (b) {
       b.addEventListener('click', function () { openModal(b.dataset.storyId, true); });
     });
