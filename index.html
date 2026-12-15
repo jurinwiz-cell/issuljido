@@ -1039,11 +1039,9 @@ body[data-tab="stories"] .story-banner,body[data-tab="stories"] .hero{display:no
   .chip{flex:none;white-space:nowrap}
   input,select,textarea{max-width:100%}
 }
-.list-col .card-list{overflow-y:auto;max-height:640px;align-content:start;padding-right:4px;scrollbar-width:thin}
-@media (max-width:768px){.list-col{height:auto!important}.list-col .card-list{overflow:visible;max-height:none}}
+.card-list{overflow-y:auto;max-height:640px;align-content:start;padding-right:4px}
 .card-list[hidden]{display:none!important}
-.list-col{min-height:520px}
-@media (max-width:768px){.list-col{min-height:0}}
+@media (max-width:768px){.card-list{max-height:none;overflow:visible}}
 </style>
 <style>
 /* required styles */
@@ -3859,7 +3857,7 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       });
     }
     if (STATE.mine) out = favFirst(out);
-        out.sort(function (a, b) { return ((b.address && b.lat) ? 1 : 0) - ((a.address && a.lat) ? 1 : 0); });
+    out.sort(function (a, b) { return ((b.address && b.lat) ? 1 : 0) - ((a.address && a.lat) ? 1 : 0); });
     return out;
   }
 
@@ -4028,16 +4026,6 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
   }
 
   var CURRENT = [];
-
-  function syncListHeight() {
-    var col = document.querySelector('.list-col');
-    var mapCard = document.querySelector('.map-card');
-    if (!col || !mapCard) return;
-    if (window.innerWidth <= 768) { col.style.height = ''; return; }
-    var h = mapCard.offsetHeight; if (h > 300) col.style.height = h + 'px';
-  }
-  window.addEventListener('resize', syncListHeight); window.addEventListener('load', function(){ setTimeout(syncListHeight,300); });
-
   function renderList() {
     var list = sorted(filtered());
     CURRENT = list;
@@ -4790,12 +4778,11 @@ window.__ISSULJIDO__ = {"meta":{"collected":"2026.12","total":1421,"openedCount"
       return;
     }
     el.innerHTML = list.slice(0, 5).map(function (p) {
-      return '<article role="button" tabindex="0" class="story-card" data-story-id="' + esc(p.id) + '">' +
+      return '<button type="button" class="story-card" data-story-id="' + esc(p.id) + '">' +
         '<span class="st-name">' + esc(p.name) + '</span>' +
         '<span class="st-meta">' + esc(p.dong || '') + (p.og && p.og.type ? ' · ' + esc(p.og.type) : '') + '</span>' +
-        '<span class="st-quote">“' + esc(storyText(p)) + '”</span>' + miniMapHTML(p, false) + '</article>';
+        '<span class="st-quote">“' + esc(storyText(p)) + '”</span></button>';
     }).join('');
-    
     $$('#storyList [data-story-id]').forEach(function (b) {
       b.addEventListener('click', function () { openModal(b.dataset.storyId, true); });
     });
