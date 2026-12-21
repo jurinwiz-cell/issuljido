@@ -1057,6 +1057,10 @@ body[data-tab="stories"] .hero{display:none}
 .mini-map .mm-label{position:absolute;left:8px;bottom:6px;background:rgba(255,255,255,.92);border-radius:8px;padding:2px 8px;font-size:12px;font-weight:700;color:var(--ink-2)}
 .theme-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}.theme-ex{font-size:12.5px;color:var(--muted)}.theme-suggest{margin-left:auto;font-size:12.5px;color:var(--brand);font-weight:700}
 .theme-lead{font-size:13px;font-weight:800;color:var(--ink)}
+
+/* 커피 경품(기프티콘) 숨김 — 사용자 요청 전까지 (2026-12-21). 되돌리려면 이 블록과 .gift-hide 감싸기를 제거 */
+#hdGift,.gift-banner,.gift-mini,.gift-note,#giftModal,.gift-hide{display:none!important}
+.field:has(>label[for="ogStoryTel"]),#fAskStoryTel,.og-q:has(#ogDrawTel){display:none!important}
 </style>
 <!--LEAFLET_CSS-->
 <script>

@@ -469,6 +469,9 @@ select{
 .gift-note b{color:#8A4A22}
 .q-gift{margin-top:14px}
 @media (max-width:560px){.gift-note{padding:9px 10px;gap:7px}.gift-note p{font-size:12px}}
+
+/* 커피 경품(기프티콘) 숨김 — 사용자 요청 전까지 (2026-12-21). 되돌리려면 이 블록과 .gift-hide 감싸기를 제거 */
+.gift-note,.gift-hide,#drawTelWrap,#drawTelWrap+.hint,#q9,.field:has(>#contact),.opts:has(#contact)+.hint{display:none!important}
 </style>
 </head>
 <body>
@@ -525,7 +528,7 @@ select{
         <li>모르는 문항은 비워두셔도 괜찮아요. 나중에 함께 정할 수 있어요.</li>
         <li>작성 중인 내용은 이 기기 브라우저에만 잠깐 저장돼요.</li>
         <li>5~6주 실증이라 혜택은 부담 없는 선에서 정해요.</li>
-        <li><span><b>설문 참여자 중 선착순 20명에게 기프티콘</b>을 드려요. 기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요.</span></li>
+        <li class="gift-hide"><span><b>설문 참여자 중 선착순 20명에게 기프티콘</b>을 드려요. 기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요.</span></li>
       </ul>
     </div>
   </aside>
@@ -886,7 +889,7 @@ select{
         <div class="sum-body" id="sumBody"></div>
         <div class="sum-foot">
           <span aria-hidden="true">🔒</span>
-          <span>이 응답은 ‘있을지도’ 운영팀 확인용으로만 쓰여요. 가게 정보를 밖에 공개하지 않습니다. 기프티콘 선착순 안내 연락처는 선착순 안내에만 쓰고 공개하지 않습니다.</span>
+          <span>이 응답은 ‘있을지도’ 운영팀 확인용으로만 쓰여요. 가게 정보를 밖에 공개하지 않습니다.<span class="gift-hide"> 기프티콘 선착순 안내 연락처는 선착순 안내에만 쓰고 공개하지 않습니다.</span></span>
         </div>
       </div>
 

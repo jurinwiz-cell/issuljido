@@ -441,6 +441,9 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
 .gift-note p{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:0}
 .gift-note b{color:#8A4A22}
 @media (max-width:560px){.gift-note{padding:9px 10px;gap:7px}.gift-note p{font-size:12px}}
+
+/* 커피 경품(기프티콘) 숨김 — 사용자 요청 전까지 (2026-12-21). 되돌리려면 이 블록과 .gift-hide 감싸기를 제거 */
+.gift-note,.gift-hide,#drawTelWrap,#drawTelWrap+.hint,#q9,.field:has(>#contact),.opts:has(#contact)+.hint{display:none!important}
 </style>
 </head>
 <body>
@@ -495,7 +498,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
       <ul class="tips">
         <li>5~6주 무료 파일럿입니다. 참여 비용·별도 앱 설치가 없어요.</li>
         <li>응답은 사업 검토와 해봄 등록 정보 보완에만 씁니다.</li>
-        <li><span>연락처·이메일은 자유입니다. <b>설문 참여자 중 선착순 20명에게 기프티콘</b>을 드리니, 기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요.</span></li>
+        <li><span>연락처·이메일은 자유입니다.<span class="gift-hide"> <b>설문 참여자 중 선착순 20명에게 기프티콘</b>을 드리니, 기프티콘을 받으시려면 전화번호를 꼭 남겨 주세요.</span></span></li>
         <li>작성 중인 내용은 이 기기 브라우저에만 잠깐 저장돼요.</li>
       </ul>
     </div>
@@ -774,7 +777,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
         <div class="sum-body" id="sumBody"></div>
         <div class="sum-foot">
           <span aria-hidden="true">🔒</span>
-          <span>이 응답은 ‘있을지도’ 사업 검토와 해봄 등록 정보 보완에만 쓰여요. 참여자 중 선착순 20명 기프티콘 안내에만 연락처를 쓰고, 지도에는 공개되지 않습니다.</span>
+          <span>이 응답은 ‘있을지도’ 사업 검토와 해봄 등록 정보 보완에만 쓰여요.<span class="gift-hide"> 참여자 중 선착순 20명 기프티콘 안내에만 연락처를 쓰고, 지도에는 공개되지 않습니다.</span></span>
         </div>
       </div>
 

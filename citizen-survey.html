@@ -442,6 +442,9 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
 .gift-note p{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin:0}
 .gift-note b{color:#8A4A22}
 @media (max-width:560px){.gift-note{padding:9px 10px;gap:7px}.gift-note p{font-size:12px}}
+
+/* 커피 경품(기프티콘) 숨김 — 사용자 요청 전까지 (2026-12-21). 되돌리려면 이 블록과 .gift-hide 감싸기를 제거 */
+.gift-note,.gift-hide,#drawTelWrap,#drawTelWrap+.hint,#q9,.field:has(>#contact),.opts:has(#contact)+.hint{display:none!important}
 </style>
 </head>
 <body>
@@ -495,7 +498,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
       <div class="side-h">알아두세요</div>
       <ul class="tips">
         <li>응답은 사업 검토·통계 목적으로만 쓰고, 개인을 특정해 공개하지 않아요.</li>
-        <li><span>이름은 묻지 않아요. <b>기프티콘을 받으시려면 전화번호를 꼭</b> 남겨 주세요(추첨 안내용·공개되지 않음).</span></li>
+        <li><span>이름은 묻지 않아요.<span class="gift-hide"> <b>기프티콘을 받으시려면 전화번호를 꼭</b> 남겨 주세요(추첨 안내용·공개되지 않음).</span></span></li>
         <li>작성 중인 내용은 이 기기 브라우저에만 잠깐 저장돼요.</li>
         <li>소요 시간은 약 2분, 부담 없이 골라 주세요.</li>
       </ul>
@@ -793,7 +796,7 @@ label.chip:focus-within{outline:2.5px solid var(--brand);outline-offset:2px}
         <div class="sum-body" id="sumBody"></div>
         <div class="sum-foot">
           <span aria-hidden="true">🔒</span>
-          <span>이 응답은 ‘있을지도’ 사업 검토용으로만 쓰여요. 이름은 받지 않고, 개인을 특정해 공개하지 않습니다. 기프티콘 선착순 연락처는 선착순 안내에만 씁니다.</span>
+          <span>이 응답은 ‘있을지도’ 사업 검토용으로만 쓰여요. 이름은 받지 않고, 개인을 특정해 공개하지 않습니다.<span class="gift-hide"> 기프티콘 선착순 연락처는 선착순 안내에만 씁니다.</span></span>
         </div>
       </div>
 
